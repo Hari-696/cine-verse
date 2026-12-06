@@ -1,0 +1,185 @@
+import {
+  parseMediaSearchResponse,
+  parseRank,
+  RANKS,
+  type MediaSummaryDTO,
+  type Rank,
+} from "@cine-verse/contracts";
+import { useQuery } from "@tanstack/react-query";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useDismissedIds, useWatchlistAction } from "../hooks/useWatchlist";
+import { edgeGet } from "../lib/edge";
+import { errorMessage, mediaKindLabel } from "../lib/format";
+import { Poster } from "./Poster";
+
+function SearchResult({ item, close }: { item: MediaSummaryDTO; close: () => void }) {
+  const [rank, setRank] = useState<Rank>(3);
+  const [added, setAdded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const action = useWatchlistAction();
+
+  async function run(type: "add" | "dismiss") {
+    setError(null);
+    try {
+      await action.mutateAsync(type === "add" ? { type, mediaId: item.id, rank } : { type, mediaId: item.id });
+      if (type === "add") setAdded(true);
+    } catch (reason) {
+      setError(errorMessage(reason));
+    }
+  }
+
+  return (
+    <article className="border-b border-line/70 p-3 last:border-0 hover:bg-white/[2%]">
+      <div className="flex gap-3">
+        <Link to={`/title/${item.id}`} onClick={close} className="shrink-0">
+          <Poster title={item.title} url={item.posterUrl} className="h-[92px] w-[64px] rounded-lg" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <Link to={`/title/${item.id}`} onClick={close} className="line-clamp-2 text-sm font-bold leading-snug hover:text-accent-bright">
+                {item.title}
+              </Link>
+              <p className="mt-1 text-[11px] text-muted">
+                {mediaKindLabel(item.kind)}{item.year ? ` · ${item.year}` : ""} · {item.source === "tmdb" ? "TMDB" : "AniList"}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="shrink-0 rounded-md px-1.5 py-1 text-xs text-muted hover:bg-white/5 hover:text-white"
+              title="Dismiss this title"
+              aria-label={`Dismiss ${item.title}`}
+              disabled={action.isPending}
+              onClick={() => void run("dismiss")}
+            >
+              ×
+            </button>
+          </div>
+          {item.matchedSeason && (
+            <span className="mt-1.5 inline-flex rounded-full bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
+              Matched: {item.matchedSeason}
+            </span>
+          )}
+          <div className="mt-2.5 flex items-center gap-2">
+            <select
+              className="field min-w-0 flex-1 px-2 py-1.5 text-xs"
+              value={rank}
+              aria-label={`Priority for ${item.title}`}
+              onChange={(event) => setRank(parseRank(Number(event.target.value)))}
+              disabled={action.isPending || added}
+            >
+              {RANKS.map((option) => <option key={option} value={option}>Rank {option}</option>)}
+            </select>
+            <button
+              type="button"
+              className={added ? "button-secondary border-emerald-400/30 px-3 py-1.5 text-xs text-emerald-300" : "button-primary px-3 py-1.5 text-xs"}
+              disabled={action.isPending || added}
+              onClick={() => void run("add")}
+            >
+              {added ? "✓ Added" : action.isPending ? "Saving…" : "+ Add"}
+            </button>
+          </div>
+          {error && <p className="mt-2 text-xs text-rose-300" role="alert">{error}</p>}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function SearchPalette() {
+  const [input, setInput] = useState("");
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState(false);
+  const deferredQuery = useDeferredValue(input.trim());
+  const container = useRef<HTMLDivElement>(null);
+  const dismissed = useDismissedIds();
+
+  const search = useQuery({
+    queryKey: ["media-search", deferredQuery, page],
+    enabled: open && deferredQuery.length >= 2,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async ({ signal }) => {
+      const body = await edgeGet<unknown>("media-search", { q: deferredQuery, page }, signal);
+      return parseMediaSearchResponse(body);
+    },
+  });
+
+  useEffect(() => {
+    function closeOutside(event: PointerEvent) {
+      if (!container.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, []);
+
+  const items = useMemo(
+    () => search.data?.items.filter((item) => !dismissed.data?.has(item.id)) ?? [],
+    [search.data, dismissed.data],
+  );
+
+  return (
+    <div ref={container} className="relative mx-auto w-full max-w-2xl">
+      <form onSubmit={(event) => event.preventDefault()} role="search">
+        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true">⌕</span>
+        <input
+          className="field h-11 rounded-xl bg-surface/90 pl-10 pr-10 text-sm"
+          type="search"
+          value={input}
+          placeholder="Search movies, series, anime…"
+          aria-label="Search the global media catalog"
+          aria-expanded={open && deferredQuery.length >= 2}
+          aria-controls="media-search-results"
+          autoComplete="off"
+          onFocus={() => setOpen(true)}
+          onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
+          onChange={(event) => {
+            setInput(event.target.value);
+            setPage(1);
+            setOpen(true);
+          }}
+        />
+        {search.isFetching && (
+          <span className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border border-muted border-t-accent" aria-label="Searching" />
+        )}
+      </form>
+
+      {open && deferredQuery.length >= 2 && (
+        <div id="media-search-results" className="panel absolute left-0 right-0 top-[calc(100%+10px)] z-50 max-h-[min(680px,75vh)] overflow-y-auto bg-[#10131f]/[98%] shadow-2xl">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <p className="truncate text-xs text-muted">Global results for <span className="font-semibold text-soft">“{deferredQuery}”</span></p>
+            <span className="ml-2 shrink-0 text-[10px] font-bold uppercase tracking-wider text-muted">TMDB + AniList</span>
+          </div>
+          {search.isPending ? (
+            <div className="space-y-4 p-5" role="status">
+              {[1, 2, 3].map((row) => <div key={row} className="h-[92px] animate-pulse rounded-xl bg-white/4" />)}
+            </div>
+          ) : search.error ? (
+            <div className="p-6 text-center">
+              <p className="text-sm text-rose-300">{errorMessage(search.error)}</p>
+              <button className="button-secondary mt-4 text-xs" onClick={() => void search.refetch()}>Try again</button>
+            </div>
+          ) : items.length === 0 ? (
+            <p className="p-8 text-center text-sm text-muted">No titles found. Try another title or spelling.</p>
+          ) : (
+            <div>
+              {items.map((item) => <SearchResult key={item.id} item={item} close={() => setOpen(false)} />)}
+            </div>
+          )}
+          {search.data && (
+            <div className="border-t border-line px-4 py-3">
+              {search.data.warnings.map((warning) => <p key={warning} className="mb-2 text-[11px] text-amber-200">{warning}</p>)}
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-muted">Page {search.data.page}</span>
+                <div className="flex gap-2">
+                  <button className="button-secondary px-2.5 py-1 text-xs" disabled={page === 1 || search.isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</button>
+                  <button className="button-secondary px-2.5 py-1 text-xs" disabled={!search.data.hasMore || search.isFetching} onClick={() => setPage((value) => value + 1)}>Next</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

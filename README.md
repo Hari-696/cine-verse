@@ -26,10 +26,10 @@ Prerequisites: Node.js 20.19+, pnpm 10, and the Supabase CLI for local database/
 
 ```sh
 pnpm install
-cp .env.example apps/web/.env.local
+cp .env.example .env.local
 supabase start
 supabase db reset
-supabase functions serve --no-verify-jwt
+supabase functions serve --env-file .env.local
 pnpm --filter @cine-verse/web dev
 ```
 
