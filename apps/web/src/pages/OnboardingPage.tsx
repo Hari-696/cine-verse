@@ -35,7 +35,7 @@ function OnboardingForm({
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
-  const [displayName, setDisplayName] = useState(profile.displayName);
+  const [displayName, setDisplayName] = useState(profile.displayName ?? "");
   const [country, setCountry] = useState(profile.country ?? "");
   const [selectedProviders, setSelectedProviders] = useState(new Set(ownedProviders));
   const [decay, setDecay] = useState(() => initialDecay(settings));

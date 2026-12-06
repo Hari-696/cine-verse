@@ -82,7 +82,7 @@ export interface RankSettingDTO {
 
 export interface ProfileDTO {
   id: string;
-  displayName: string;
+  displayName: string | null;
   country: string | null;
   onboardingCompletedAt: string | null;
 }

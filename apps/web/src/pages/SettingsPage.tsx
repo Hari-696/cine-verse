@@ -22,7 +22,7 @@ function decayValues(settings: RankSettingDTO[]): RankDecayValues {
 
 function ProfileSettings({ profile }: { profile: ProfileDTO }) {
   const update = useUpdateProfile();
-  const [displayName, setDisplayName] = useState(profile.displayName);
+  const [displayName, setDisplayName] = useState(profile.displayName ?? "");
   const [country, setCountry] = useState(profile.country ?? "");
   const [message, setMessage] = useState<string | null>(null);
   return (

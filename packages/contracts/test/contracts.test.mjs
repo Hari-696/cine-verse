@@ -111,3 +111,13 @@ test("profiles require uppercase ISO country codes or a nullable onboarding coun
   assert.equal(parseProfile({ id: media.id, displayName: "A", country: "IN", onboardingCompletedAt: null }).country, "IN");
   assert.throws(() => parseProfile({ id: media.id, displayName: "A", country: "in", onboardingCompletedAt: null }));
 });
+
+test("profile runtime validation accepts a null display name", () => {
+  const profile = parseProfile({
+    id: media.id,
+    displayName: null,
+    country: null,
+    onboardingCompletedAt: null,
+  });
+  assert.equal(profile.displayName, null);
+});

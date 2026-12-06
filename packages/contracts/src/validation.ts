@@ -202,7 +202,7 @@ export function parseProfile(value: unknown): ProfileDTO {
   }
   return {
     id: string(input.id, "profile.id"),
-    displayName: string(input.displayName, "profile.displayName"),
+    displayName: nullableString(input.displayName, "profile.displayName"),
     country,
     onboardingCompletedAt: nullableIsoDateTime(
       input.onboardingCompletedAt,
