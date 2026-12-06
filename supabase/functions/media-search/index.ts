@@ -1,12 +1,21 @@
 import { requireUser } from "../_shared/auth.ts";
 import { searchAniList } from "../_shared/anilist.ts";
-import { persistMediaSummary, persistSeriesMembers } from "../_shared/catalog.ts";
+import {
+  attachExternalIdentity,
+  persistMediaSummary,
+  persistSeriesMembers,
+} from "../_shared/catalog.ts";
 import {
   type AniListMedia,
   buildAnimeClusters,
+  compareRankedMediaCandidates,
+  matchAnimeMoviesToTmdb,
+  type MediaRankCandidate,
+  type MediaRankScore,
   type MediaSummary,
   normalizeStandaloneAnime,
   normalizeTmdbSummary,
+  rankMediaResults,
   resolveCanonicalAnimeSeries,
   type ResolvedAnimeSeries,
   type TmdbSearchResult,
@@ -122,9 +131,47 @@ async function persistAnimeSeries(series: ResolvedAnimeSeries): Promise<MediaSum
   return saved;
 }
 
-function uniqueByCanonicalId(items: MediaSummary[]): MediaSummary[] {
-  const unique = new Map<string, MediaSummary>();
-  for (const item of items) if (!unique.has(item.id)) unique.set(item.id, item);
+type SearchOrigin =
+  | { type: "tmdb"; result: TmdbSearchResult }
+  | { type: "series"; series: ResolvedAnimeSeries }
+  | { type: "standalone-anime"; entry: AniListMedia };
+
+type SearchCandidate = MediaRankCandidate & { origin: SearchOrigin };
+type RankedSearchCandidate = SearchCandidate & MediaRankScore;
+
+async function persistCandidate(
+  candidate: RankedSearchCandidate,
+): Promise<RankedSearchCandidate> {
+  let summary: MediaSummary;
+  switch (candidate.origin.type) {
+    case "tmdb":
+      summary = await persistMediaSummary(candidate.summary, {
+        source: "tmdb",
+        externalId: String(candidate.origin.result.id),
+        mediaKind: candidate.origin.result.media_type === "movie" ? "movie" : "tv",
+      });
+      break;
+    case "series":
+      summary = await persistAnimeSeries(candidate.origin.series);
+      break;
+    case "standalone-anime":
+      summary = await persistMediaSummary(candidate.summary, {
+        source: "anilist",
+        externalId: String(candidate.origin.entry.id),
+        mediaKind: "anime",
+      });
+      break;
+  }
+  return { ...candidate, summary };
+}
+
+function uniqueByCanonicalId<T extends { summary: MediaSummary }>(
+  items: readonly T[],
+): T[] {
+  const unique = new Map<string, T>();
+  for (const item of items) {
+    if (!unique.has(item.summary.id)) unique.set(item.summary.id, item);
+  }
   return [...unique.values()];
 }
 
@@ -174,57 +221,118 @@ Deno.serve(async (request) => {
     );
     const matches = await resolveMatches(clusters, warnings);
     const resolvedSeries = resolveCanonicalAnimeSeries(clusters, matches);
-    const standaloneAnime = animeEntries
-      .filter((entry) => !SERIES_FORMATS.has(entry.format ?? ""))
-      .map(normalizeStandaloneAnime);
-
-    const directJobs = tmdbResults.map(async (result) => {
-      const summary = normalizeTmdbSummary(result);
-      return await persistMediaSummary(summary, {
-        source: "tmdb",
-        externalId: String(result.id),
-        mediaKind: result.media_type === "movie" ? "movie" : "tv",
-      });
-    });
-    const seriesJobs = resolvedSeries.map(persistAnimeSeries);
-    const standaloneJobs = standaloneAnime.map((summary) =>
-      persistMediaSummary(summary, {
-        source: "anilist",
-        externalId: summary.id.replace(/^anilist:/, ""),
-        mediaKind: "anime",
-      })
+    const movieMatches = matchAnimeMoviesToTmdb(tmdbResults, animeEntries);
+    const movieMatchByAniListId = new Map(
+      movieMatches.map((match) => [match.anilistId, match]),
     );
-    const [direct, series, standalone] = await Promise.all([
-      Promise.allSettled(directJobs),
-      Promise.allSettled(seriesJobs),
-      Promise.allSettled(standaloneJobs),
-    ]);
+    const animeMoviePopularity = new Map<number, number>();
+    for (const match of movieMatches) {
+      const entry = animeEntries.find((anime) => anime.id === match.anilistId);
+      const popularity = entry?.popularity ?? 0;
+      animeMoviePopularity.set(
+        match.tmdbMovieId,
+        Math.max(animeMoviePopularity.get(match.tmdbMovieId) ?? 0, popularity),
+      );
+    }
 
-    if (
-      direct.some((result) => result.status === "rejected") ||
-      series.some((result) => result.status === "rejected") ||
-      standalone.some((result) => result.status === "rejected")
-    ) {
+    const candidates: SearchCandidate[] = [
+      ...tmdbResults.map((result): SearchCandidate => ({
+        summary: normalizeTmdbSummary(result),
+        tmdb: result,
+        anilistPopularity: animeMoviePopularity.get(result.id) ?? null,
+        canonicalTmdbLinked: true,
+        origin: { type: "tmdb", result },
+      })),
+      ...resolvedSeries.map((series): SearchCandidate => ({
+        summary: series.summary,
+        tmdb: tmdbResults.find((result) =>
+          result.media_type === "tv" && result.id === series.tmdbTvId
+        ) ?? null,
+        anilistPopularity: Math.max(
+          0,
+          ...series.members.map((member) =>
+            member.media.popularity ?? 0
+          ),
+        ),
+        canonicalTmdbLinked: series.tmdbTvId !== null,
+        origin: { type: "series", series },
+      })),
+      ...animeEntries
+        .filter((entry) => !SERIES_FORMATS.has(entry.format ?? ""))
+        .map((entry): SearchCandidate => ({
+          summary: normalizeStandaloneAnime(entry),
+          tmdb: null,
+          anilistPopularity: entry.popularity ?? null,
+          canonicalTmdbLinked: false,
+          origin: { type: "standalone-anime", entry },
+        })),
+    ];
+    const ranked = rankMediaResults(query, candidates);
+
+    // Persist TMDB and canonical series first. A matched AniList movie is only
+    // suppressed when its preferred TMDB card was persisted successfully.
+    const primary = ranked.filter((candidate) =>
+      candidate.origin.type !== "standalone-anime"
+    );
+    const primaryResults = await Promise.allSettled(primary.map(persistCandidate));
+    const savedPrimary = primaryResults.flatMap((result) =>
+      result.status === "fulfilled" ? [result.value] : []
+    );
+    const tmdbCanonicalIds = new Map<number, string>();
+    for (const candidate of savedPrimary) {
+      if (candidate.origin.type === "tmdb") {
+        tmdbCanonicalIds.set(candidate.origin.result.id, candidate.summary.id);
+      }
+    }
+
+    const standaloneToPersist = ranked.filter((candidate) => {
+      if (candidate.origin.type !== "standalone-anime") return false;
+      const movieMatch = movieMatchByAniListId.get(candidate.origin.entry.id);
+      return !movieMatch || !tmdbCanonicalIds.has(movieMatch.tmdbMovieId);
+    });
+    const standaloneResults = await Promise.allSettled(
+      standaloneToPersist.map(persistCandidate),
+    );
+    const allResults = [...primaryResults, ...standaloneResults];
+    if (allResults.some((result) => result.status === "rejected")) {
       warnings.push(
         "Some results could not be saved to the canonical catalog and were omitted.",
       );
     }
-    for (const result of [...direct, ...series, ...standalone]) {
+    for (const result of allResults) {
       if (result.status === "rejected") {
         console.error("Catalog result persistence", result.reason);
       }
     }
 
-    const animeItems = [...series, ...standalone].flatMap((result) =>
-      result.status === "fulfilled" ? [result.value] : []
+    const movieLinks = await Promise.allSettled(movieMatches.map(async (match) => {
+      const mediaId = tmdbCanonicalIds.get(match.tmdbMovieId);
+      if (!mediaId) return;
+      await attachExternalIdentity(mediaId, {
+        source: "anilist",
+        externalId: String(match.anilistId),
+        mediaKind: "anime",
+      });
+    }));
+    if (movieLinks.some((result) => result.status === "rejected")) {
+      warnings.push("Some deduplicated anime movie source links could not be saved.");
+    }
+
+    const saved = [
+      ...savedPrimary,
+      ...standaloneResults.flatMap((result) =>
+        result.status === "fulfilled" ? [result.value] : []
+      ),
+    ];
+    const animeIds = new Set(
+      saved.filter((candidate) => candidate.origin.type !== "tmdb")
+        .map((candidate) => candidate.summary.id),
     );
-    const animeIds = new Set(animeItems.map((item) => item.id));
-    const directItems = direct.flatMap((result) =>
-      result.status === "fulfilled" && !animeIds.has(result.value.id)
-        ? [result.value]
-        : []
+    const merged = saved.filter((candidate) =>
+      candidate.origin.type !== "tmdb" || !animeIds.has(candidate.summary.id)
     );
-    const items = uniqueByCanonicalId([...directItems, ...animeItems]);
+    const items = uniqueByCanonicalId(merged.sort(compareRankedMediaCandidates))
+      .map((candidate) => candidate.summary);
     const hasMore =
       (tmdb.status === "fulfilled" && tmdb.value.page < tmdb.value.total_pages) ||
       (anilist.status === "fulfilled" && anilist.value.hasMore);

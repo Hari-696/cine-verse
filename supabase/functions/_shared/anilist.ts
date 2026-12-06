@@ -18,6 +18,7 @@ const CORE_FIELDS = `
   episodes
   duration
   averageScore
+  popularity
   genres
   coverImage { extraLarge large }
   bannerImage

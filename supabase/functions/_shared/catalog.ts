@@ -101,6 +101,36 @@ export async function persistMediaSummary(
   throw new HttpError(500, "CATALOG_WRITE_FAILED", "Catalog identity insert failed.");
 }
 
+/** Preserve an additional upstream identity on an already canonical media item. */
+export async function attachExternalIdentity(
+  mediaId: string,
+  identity: ExternalIdentity,
+): Promise<void> {
+  const existingId = await findCanonicalId(identity);
+  if (existingId === mediaId) return;
+  if (existingId) {
+    throw new HttpError(
+      409,
+      "EXTERNAL_IDENTITY_CONFLICT",
+      "The upstream identity is already linked to another catalog item.",
+    );
+  }
+  const { error } = await serviceClient().from("media_external_ids").insert({
+    media_id: mediaId,
+    source: identity.source,
+    external_id: identity.externalId,
+    media_kind: identity.mediaKind,
+  });
+  if (error && error.code !== "23505") {
+    console.error("Catalog identity attachment", error);
+    throw new HttpError(
+      500,
+      "CATALOG_WRITE_FAILED",
+      "Catalog identity attachment failed.",
+    );
+  }
+}
+
 export async function persistSeriesMembers(rows: SeriesMemberRow[]): Promise<void> {
   if (rows.length === 0) return;
   const { error } = await serviceClient()

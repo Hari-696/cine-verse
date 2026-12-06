@@ -1,8 +1,10 @@
 import {
   buildAnimeClusters,
+  matchAnimeMoviesToTmdb,
   normalizeStandaloneAnime,
   normalizeTmdbImagePath,
   normalizeTmdbSummary,
+  rankMediaResults,
   resolveCanonicalAnimeSeries,
 } from "./normalize.ts";
 import type {
@@ -314,4 +316,96 @@ Deno.test("representative-only TMDB match still badges the searched later season
   );
   assertEquals(resolved.length, 1);
   assertEquals(resolved[0]?.summary.matchedSeason, "Season Two");
+});
+
+Deno.test("exact high-popularity series outranks low-engagement movies and specials", () => {
+  const flagship = {
+    id: 100,
+    media_type: "tv",
+    name: "Attack on Titan",
+    first_air_date: "2013-04-07",
+    popularity: 350,
+    vote_count: 18_000,
+  };
+  const liveAction = {
+    id: 200,
+    media_type: "movie",
+    title: "Attack on Titan",
+    release_date: "2015-08-01",
+    popularity: 2,
+    vote_count: 12,
+  };
+  const special = {
+    ...anime(300, { format: "SPECIAL", title: "Attack on Titan" }),
+    popularity: 10,
+  };
+  const recap = {
+    ...anime(400, { format: "MOVIE", title: "Attack on Titan: Chronicle" }),
+    popularity: 25,
+  };
+  const ranked = rankMediaResults("attack on titan", [
+    {
+      summary: normalizeStandaloneAnime(recap),
+      anilistPopularity: recap.popularity,
+      canonicalTmdbLinked: false,
+    },
+    {
+      summary: normalizeTmdbSummary(liveAction),
+      tmdb: liveAction,
+      canonicalTmdbLinked: true,
+    },
+    {
+      summary: normalizeStandaloneAnime(special),
+      anilistPopularity: special.popularity,
+      canonicalTmdbLinked: false,
+    },
+    {
+      summary: normalizeTmdbSummary(flagship),
+      tmdb: flagship,
+      anilistPopularity: 800_000,
+      canonicalTmdbLinked: true,
+    },
+  ]);
+
+  const winner = ranked[0];
+  assert(winner !== undefined);
+  assertEquals(winner.summary.id, "tmdb:tv:100");
+  assertEquals(winner.titleTier, 3);
+  assert(winner.score > (ranked[1]?.score ?? -Infinity));
+  assert(
+    ranked.every((candidate) =>
+      candidate.summary.id !== "anilist:400" || candidate.titleTier === 2
+    ),
+  );
+});
+
+Deno.test("duplicate TMDB and AniList anime movies collapse into one TMDB card", () => {
+  const tmdbMovie = {
+    id: 500,
+    media_type: "movie",
+    title: "Attack on Titan: ~ Wings of Freedom ~ Part I",
+    release_date: "2014-11-22",
+  };
+  const anilistMovie = anime(700, {
+    format: "MOVIE",
+    title: "Attack on Titan: Wings of Freedom Part 1",
+    date: { year: 2015, month: 1, day: 1 },
+  });
+  const matches = matchAnimeMoviesToTmdb([tmdbMovie], [anilistMovie]);
+  assertEquals(matches, [{
+    anilistId: 700,
+    tmdbMovieId: 500,
+    matchType: "normalized",
+  }]);
+
+  const duplicateIds = new Set(matches.map((movie) => movie.anilistId));
+  const merged = [
+    normalizeTmdbSummary(tmdbMovie),
+    ...[anilistMovie]
+      .filter((movie) => !duplicateIds.has(movie.id))
+      .map(normalizeStandaloneAnime),
+  ];
+  assertEquals(merged.length, 1);
+  assertEquals(merged[0]?.id, "tmdb:movie:500");
+  assertEquals(merged[0]?.source, "tmdb");
 });

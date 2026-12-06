@@ -24,6 +24,8 @@ export interface TmdbSearchResult {
   backdrop_path?: string | null;
   release_date?: string | null;
   first_air_date?: string | null;
+  popularity?: number | null;
+  vote_count?: number | null;
 }
 
 export interface AniListDate {
@@ -81,6 +83,7 @@ export interface AniListMedia {
   startDate?: AniListDate | null;
   season?: string | null;
   seasonYear?: number | null;
+  popularity?: number | null;
   relations?: AniListRelationConnection | null;
 }
 
@@ -367,6 +370,216 @@ export function normalizeTmdbTvResult(
     matchedSeason,
   );
   return { ...normalized, id: `tmdb:tv:${tmdbId}`, kind: "tv" };
+}
+
+/** Accent/case/punctuation-insensitive title normalization for search ranking. */
+export function normalizeSearchTitle(value: string | null | undefined): string {
+  return (value ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("en")
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+export type TitleMatchTier = 0 | 1 | 2 | 3;
+
+/** Exact > starts-with > contains > other, across display and original titles. */
+export function mediaTitleMatchTier(
+  query: string,
+  summary: Pick<MediaSummary, "title" | "originalTitle">,
+): TitleMatchTier {
+  const needle = normalizeSearchTitle(query);
+  if (!needle) return 0;
+  let tier: TitleMatchTier = 0;
+  for (const title of [summary.title, summary.originalTitle]) {
+    const candidate = normalizeSearchTitle(title);
+    if (!candidate) continue;
+    const nextTier: TitleMatchTier = candidate === needle
+      ? 3
+      : candidate.startsWith(needle)
+      ? 2
+      : candidate.includes(needle)
+      ? 1
+      : 0;
+    if (nextTier > tier) tier = nextTier;
+  }
+  return tier;
+}
+
+export interface MediaRankCandidate {
+  summary: MediaSummary;
+  /** TMDB engagement is read from popularity and vote_count only. */
+  tmdb?: Pick<TmdbSearchResult, "popularity" | "vote_count"> | null;
+  anilistPopularity?: number | null;
+  canonicalTmdbLinked?: boolean;
+}
+
+export interface MediaRankScore {
+  score: number;
+  titleTier: TitleMatchTier;
+  engagement: number;
+}
+
+export type RankedMediaCandidate = MediaRankCandidate & MediaRankScore;
+
+function boundedLogSignal(value: number | null | undefined, scale: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return 0;
+  return Math.min(1, Math.log1p(value) / Math.log1p(scale));
+}
+
+function engagementScore(candidate: MediaRankCandidate): number {
+  const tmdbPopularity = boundedLogSignal(candidate.tmdb?.popularity, 500);
+  const tmdbVotes = boundedLogSignal(candidate.tmdb?.vote_count, 20_000);
+  const tmdb = tmdbPopularity * 0.45 + tmdbVotes * 0.55;
+  const anilist = boundedLogSignal(candidate.anilistPopularity, 1_000_000);
+  return Math.max(tmdb, anilist);
+}
+
+/** Higher score first, then TMDB-linked, newer release, title, and stable ID. */
+export function compareRankedMediaCandidates(
+  left: RankedMediaCandidate,
+  right: RankedMediaCandidate,
+): number {
+  const linkedLeft = left.canonicalTmdbLinked ?? left.summary.source === "tmdb";
+  const linkedRight = right.canonicalTmdbLinked ?? right.summary.source === "tmdb";
+  return right.score - left.score ||
+    Number(linkedRight) - Number(linkedLeft) ||
+    (right.summary.year ?? 0) - (left.summary.year ?? 0) ||
+    normalizeSearchTitle(left.summary.title).localeCompare(
+      normalizeSearchTitle(right.summary.title),
+      "en",
+    ) ||
+    left.summary.id.localeCompare(right.summary.id, "en");
+}
+
+/**
+ * Unified cross-source scoring. Fixed log scales keep TMDB and AniList signals
+ * comparable without letting a single runaway popularity value dominate.
+ */
+export function rankMediaResults<T extends MediaRankCandidate>(
+  query: string,
+  candidates: readonly T[],
+): (T & MediaRankScore)[] {
+  return candidates.map((candidate) => {
+    const titleTier = mediaTitleMatchTier(query, candidate.summary);
+    const engagement = engagementScore(candidate);
+    return {
+      ...candidate,
+      titleTier,
+      engagement,
+      score: Number((titleTier * 1_000 + engagement * 100).toFixed(6)),
+    };
+  }).sort(compareRankedMediaCandidates);
+}
+
+export interface AnimeMovieMatch {
+  anilistId: number;
+  tmdbMovieId: number;
+  matchType: "exact" | "normalized";
+}
+
+function aniListMovieTitles(media: AniListMedia): string[] {
+  return [
+    media.title?.english,
+    media.title?.romaji,
+    media.title?.native,
+    media.title?.userPreferred,
+  ].filter((title): title is string => Boolean(nonEmpty(title)));
+}
+
+function tmdbMovieTitles(result: TmdbSearchResult): string[] {
+  return [result.title, result.name, result.original_title, result.original_name]
+    .filter((title): title is string => Boolean(nonEmpty(title)));
+}
+
+function relaxedMovieTitles(title: string): Set<string> {
+  const variants = new Set<string>();
+  const withoutPart = (value: string) =>
+    value.replace(/\b(?:part|chapter|episode)\s+(?:\d+|[ivx]+)$/, "").trim();
+  const full = normalizeSearchTitle(title);
+  if (full) {
+    variants.add(withoutPart(full));
+    // Subtitle removal is only a fallback; global one-to-one uniqueness below
+    // prevents unrelated movies from being merged merely by franchise name.
+    const prefix = title.split(/\s*(?::|~|–|—)\s*/, 1)[0];
+    const normalizedPrefix = withoutPart(normalizeSearchTitle(prefix));
+    if (normalizedPrefix.length >= 4) variants.add(normalizedPrefix);
+  }
+  variants.delete("");
+  return variants;
+}
+
+function releaseYear(value: string | null | undefined): number | null {
+  const normalized = normalizeTmdbDate(value);
+  return normalized ? Number(normalized.slice(0, 4)) : null;
+}
+
+/**
+ * Match only clear, unique AniList MOVIE <-> TMDB movie pairs. TV clustering is
+ * deliberately separate and untouched. Exact titles are considered first;
+ * subtitle/part-normalized titles are a conservative fallback with +/-1 year.
+ */
+export function matchAnimeMoviesToTmdb(
+  tmdbResults: readonly TmdbSearchResult[],
+  animeEntries: readonly AniListMedia[],
+): AnimeMovieMatch[] {
+  const movies = tmdbResults.filter((result) => result.media_type === "movie");
+  const animeMovies = animeEntries.filter((entry) => entry.format === "MOVIE");
+  const tentative: AnimeMovieMatch[] = [];
+
+  for (const anime of animeMovies) {
+    const animeYear = validYear(anime.startDate?.year)
+      ? anime.startDate.year
+      : validYear(anime.seasonYear)
+      ? anime.seasonYear
+      : null;
+    if (animeYear === null) continue;
+    const animeTitles = aniListMovieTitles(anime);
+    const exactTitles = new Set(animeTitles.map(normalizeSearchTitle));
+    const relaxedTitles = new Set(
+      animeTitles.flatMap((title) => [...relaxedMovieTitles(title)]),
+    );
+    const inYearWindow = movies.filter((movie) => {
+      const movieYear = releaseYear(movie.release_date ?? movie.first_air_date);
+      return movieYear !== null && Math.abs(movieYear - animeYear) <= 1;
+    });
+
+    const exact = inYearWindow.filter((movie) =>
+      tmdbMovieTitles(movie).some((title) => exactTitles.has(normalizeSearchTitle(title)))
+    );
+    const relaxed = exact.length > 0
+      ? []
+      : inYearWindow.filter((movie) =>
+        tmdbMovieTitles(movie).some((title) =>
+          [...relaxedMovieTitles(title)].some((variant) => relaxedTitles.has(variant))
+        )
+      );
+    const matchType = exact.length > 0 ? "exact" : "normalized";
+    const uniqueIds = new Set(
+      (exact.length > 0 ? exact : relaxed).map((movie) => movie.id),
+    );
+    if (uniqueIds.size === 1) {
+      tentative.push({
+        anilistId: anime.id,
+        tmdbMovieId: uniqueIds.values().next().value as number,
+        matchType,
+      });
+    }
+  }
+
+  const byTmdbId = new Map<number, AnimeMovieMatch[]>();
+  for (const match of tentative) {
+    const entries = byTmdbId.get(match.tmdbMovieId) ?? [];
+    entries.push(match);
+    byTmdbId.set(match.tmdbMovieId, entries);
+  }
+  return tentative
+    .filter((match) => byTmdbId.get(match.tmdbMovieId)?.length === 1)
+    .sort((left, right) =>
+      left.anilistId - right.anilistId || left.tmdbMovieId - right.tmdbMovieId
+    );
 }
 
 export function isAnimeSeriesFormat(
