@@ -1,0 +1,20 @@
+{
+  "name": "cine-verse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source global media discovery and priority-based watchlists.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.24.0",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm --filter @cine-verse/contracts build && pnpm -r --if-present typecheck"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  }
+}
