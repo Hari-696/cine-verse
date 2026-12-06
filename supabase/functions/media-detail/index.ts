@@ -1,0 +1,369 @@
+import { requireUser, serviceClient } from "../_shared/auth.ts";
+import { anilistDetail, type AniListDetailMedia } from "../_shared/anilist.ts";
+import { type CatalogMediaRow, loadCatalogMedia } from "../_shared/catalog.ts";
+import {
+  errorResponse,
+  HttpError,
+  jsonResponse,
+  preflight,
+  requireMethod,
+} from "../_shared/http.ts";
+import {
+  tmdbCredits,
+  tmdbDetails,
+  tmdbVideos,
+  tmdbWatchProviders,
+} from "../_shared/tmdb.ts";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const OFFER_TYPES = ["flatrate", "free", "ads", "rent", "buy"] as const;
+
+function record(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function list(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.map(record) : [];
+}
+
+function text(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function numberValue(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function tmdbImage(path: unknown, width: "w500" | "w1280"): string | null {
+  const value = text(path);
+  return value ? `https://image.tmdb.org/t/p/${width}${value}` : null;
+}
+
+function anilistDate(media: AniListDetailMedia): string | null {
+  const year = media.startDate?.year;
+  if (!year) return null;
+  return `${year}-${String(media.startDate?.month ?? 1).padStart(2, "0")}-${
+    String(media.startDate?.day ?? 1).padStart(2, "0")
+  }`;
+}
+
+function cleanDescription(value: string | null | undefined): string {
+  return (value ?? "")
+    .replace(/<br\s*\/?\s*>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;|&apos;/g, "'")
+    .replace(/&amp;/g, "&")
+    .trim();
+}
+
+async function persistTmdbCredits(
+  mediaId: string,
+  body: Record<string, unknown>,
+): Promise<void> {
+  const cast = list(body.cast).slice(0, 12).map((credit, index) => ({
+    credit,
+    index,
+    role: "cast",
+  }));
+  const crew = list(body.crew)
+    .filter((credit) =>
+      ["Director", "Creator", "Writer", "Screenplay"].includes(String(credit.job))
+    )
+    .slice(0, 8)
+    .map((credit, index) => ({ credit, index, role: "crew" }));
+  const entries = [...cast, ...crew];
+  if (entries.length === 0) return;
+
+  const peopleRows = entries.map(({ credit }) => ({
+    tmdb_id: numberValue(credit.id),
+    name: text(credit.name) ?? "Unknown",
+    profile_url: tmdbImage(credit.profile_path, "w500"),
+  })).filter((person) => person.tmdb_id !== null);
+  const { data: people, error: peopleError } = await serviceClient()
+    .from("people")
+    .upsert(peopleRows, { onConflict: "tmdb_id" })
+    .select("id, tmdb_id");
+  if (peopleError) throw peopleError;
+  const personIds = new Map(
+    (people ?? []).map((person) => [Number(person.tmdb_id), String(person.id)]),
+  );
+
+  const rows = entries.map(({ credit, index, role }) => {
+    const tmdbId = numberValue(credit.id);
+    const personId = tmdbId === null ? undefined : personIds.get(tmdbId);
+    if (!personId) return null;
+    return {
+      media_id: mediaId,
+      person_id: personId,
+      credit_key: `tmdb:${text(credit.credit_id) ?? `${tmdbId}:${role}:${index}`}`,
+      role,
+      character_or_job: text(role === "cast" ? credit.character : credit.job),
+      display_order: index,
+    };
+  }).filter((row) => row !== null);
+  if (rows.length) {
+    const { error } = await serviceClient()
+      .from("media_credits")
+      .upsert(rows, { onConflict: "media_id,credit_key" });
+    if (error) throw error;
+  }
+}
+
+async function persistTmdbProviders(
+  mediaId: string,
+  body: Record<string, unknown>,
+  country: string | null,
+): Promise<void> {
+  if (!country) return;
+  const regional = record(record(body.results)[country]);
+  const link = text(regional.link);
+  const providers = new Map<number, Record<string, unknown>>();
+  for (const offerType of OFFER_TYPES) {
+    for (const provider of list(regional[offerType])) {
+      providers.set(Number(provider.provider_id), provider);
+    }
+  }
+  if (providers.size === 0) return;
+
+  const providerRows = Array.from(providers.values(), (provider) => ({
+    id: Number(provider.provider_id),
+    name: text(provider.provider_name) ?? "Unknown provider",
+    logo_url: tmdbImage(provider.logo_path, "w500"),
+    display_priority: numberValue(provider.display_priority) ?? 1000,
+  }));
+  const { error: providerError } = await serviceClient()
+    .from("streaming_providers")
+    .upsert(providerRows, { onConflict: "id" });
+  if (providerError) throw providerError;
+  const { error: coverageError } = await serviceClient().from("watch_provider_coverage")
+    .upsert(
+      providerRows.map((provider) => ({ provider_id: provider.id, country })),
+      { onConflict: "provider_id,country" },
+    );
+  if (coverageError) throw coverageError;
+
+  const availabilityRows = OFFER_TYPES.flatMap((offerType) =>
+    list(regional[offerType]).map((provider) => ({
+      media_id: mediaId,
+      provider_id: Number(provider.provider_id),
+      country,
+      offer_type: offerType,
+      watch_url: link,
+    }))
+  );
+  const { error } = await serviceClient()
+    .from("media_watch_providers")
+    .upsert(availabilityRows, { onConflict: "media_id,provider_id,country,offer_type" });
+  if (error) throw error;
+}
+
+async function refreshTmdb(
+  row: CatalogMediaRow,
+  kind: "movie" | "tv",
+  tmdbId: number,
+  country: string | null,
+): Promise<string[]> {
+  const [details, videos, credits, providers] = await Promise.allSettled([
+    tmdbDetails(kind, tmdbId),
+    tmdbVideos(kind, tmdbId),
+    tmdbCredits(kind, tmdbId),
+    tmdbWatchProviders(kind, tmdbId),
+  ]);
+  const warnings: string[] = [];
+
+  if (details.status === "fulfilled") {
+    const body = details.value;
+    const releaseDate = text(kind === "movie" ? body.release_date : body.first_air_date);
+    const runtimes = Array.isArray(body.episode_run_time) ? body.episode_run_time : [];
+    const { error } = await serviceClient().from("media_items").update({
+      title: text(kind === "movie" ? body.title : body.name) ?? row.title,
+      original_title: text(kind === "movie" ? body.original_title : body.original_name),
+      overview: text(body.overview) ?? "",
+      poster_url: tmdbImage(body.poster_path, "w500") ?? row.poster_url,
+      backdrop_url: tmdbImage(body.backdrop_path, "w1280") ?? row.backdrop_url,
+      release_date: releaseDate,
+      year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
+      runtime_minutes: numberValue(body.runtime) ?? numberValue(runtimes[0]),
+      episode_count: numberValue(body.number_of_episodes),
+      vote_average: numberValue(body.vote_average),
+      genres: list(body.genres).map((genre) => text(genre.name)).filter((name) =>
+        name !== null
+      ),
+    }).eq("id", row.id);
+    if (error) throw error;
+  } else {
+    warnings.push("TMDB details could not be refreshed; showing cached metadata.");
+  }
+
+  if (videos.status === "fulfilled") {
+    const trailer = list(videos.value.results).find((video) =>
+      video.site === "YouTube" && video.type === "Trailer" && video.official === true
+    ) ?? list(videos.value.results).find((video) =>
+      video.site === "YouTube" && (video.type === "Trailer" || video.type === "Teaser")
+    );
+    if (trailer) {
+      const { error } = await serviceClient().from("media_items")
+        .update({ trailer_youtube_id: text(trailer.key) }).eq("id", row.id);
+      if (error) {
+        throw error;
+      }
+    }
+  } else {
+    warnings.push("Trailer information is temporarily unavailable.");
+  }
+
+  if (credits.status === "fulfilled") {
+    await persistTmdbCredits(row.id, credits.value);
+  } else {
+    warnings.push("Credits are temporarily unavailable.");
+  }
+  if (providers.status === "fulfilled") {
+    await persistTmdbProviders(row.id, providers.value, country);
+  } else if (country) {
+    warnings.push("Regional watch providers are temporarily unavailable.");
+  }
+  return warnings;
+}
+
+async function refreshAnime(row: CatalogMediaRow, anilistId: number): Promise<string[]> {
+  try {
+    const media = await anilistDetail(anilistId);
+    const title = media.title?.english ?? media.title?.romaji ?? media.title?.native ??
+      row.title;
+    const releaseDate = anilistDate(media);
+    const { error } = await serviceClient().from("media_items").update({
+      title,
+      original_title: media.title?.romaji ?? media.title?.native,
+      overview: cleanDescription(media.description),
+      poster_url: media.coverImage?.extraLarge ?? media.coverImage?.large,
+      backdrop_url: media.bannerImage,
+      release_date: releaseDate,
+      year: media.startDate?.year ?? null,
+      runtime_minutes: media.duration,
+      episode_count: media.episodes,
+      vote_average: media.averageScore === null ? null : media.averageScore / 10,
+      genres: media.genres,
+    }).eq("id", row.id);
+    if (error) throw error;
+
+    const studios = media.studios.nodes.filter((studio) => studio.isAnimationStudio);
+    if (studios.length) {
+      const { data, error: studioError } = await serviceClient().from("studios").upsert(
+        studios.map((studio) => ({
+          source: "anilist",
+          external_id: String(studio.id),
+          name: studio.name,
+        })),
+        { onConflict: "source,external_id" },
+      ).select("id, external_id");
+      if (studioError) throw studioError;
+      const { error: linkError } = await serviceClient().from("media_studios").upsert(
+        (data ?? []).map((studio) => ({
+          media_id: row.id,
+          studio_id: studio.id,
+          is_primary: true,
+        })),
+        { onConflict: "media_id,studio_id" },
+      );
+      if (linkError) throw linkError;
+    }
+    return [];
+  } catch (error) {
+    console.error("AniList detail refresh", error);
+    return ["AniList details could not be refreshed; showing cached metadata."];
+  }
+}
+
+function detailResponse(
+  row: CatalogMediaRow,
+  country: string | null,
+  warnings: string[],
+) {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    originalTitle: row.original_title,
+    overview: row.overview,
+    posterUrl: row.poster_url,
+    backdropUrl: row.backdrop_url,
+    releaseDate: row.release_date,
+    year: row.year,
+    source: row.canonical_source,
+    matchedSeason: null,
+    genres: row.genres,
+    runtimeMinutes: row.runtime_minutes,
+    episodeCount: row.episode_count,
+    voteAverage: row.vote_average === null ? null : Number(row.vote_average),
+    trailerYoutubeId: row.trailer_youtube_id,
+    studios: row.media_studios.map((entry) => entry.studios?.name).filter((name) =>
+      name !== undefined
+    ),
+    credits: row.media_credits
+      .sort((a, b) => a.display_order - b.display_order)
+      .map((credit) => ({
+        personId: credit.people?.id ?? null,
+        name: credit.people?.name ?? "Unknown",
+        role: credit.role,
+        characterOrJob: credit.character_or_job,
+        profileUrl: credit.people?.profile_url ?? null,
+      })),
+    watchProviders: country
+      ? row.media_watch_providers
+        .filter((provider) =>
+          provider.country === country && provider.streaming_providers
+        )
+        .map((provider) => ({
+          id: provider.provider_id,
+          name: provider.streaming_providers?.name ?? "Unknown provider",
+          logoUrl: provider.streaming_providers?.logo_url ?? null,
+          offerType: provider.offer_type,
+        }))
+      : [],
+    warnings,
+  };
+}
+
+Deno.serve(async (request) => {
+  const options = preflight(request);
+  if (options) return options;
+  try {
+    requireMethod(request, "GET");
+    await requireUser(request);
+    const url = new URL(request.url);
+    const id = url.searchParams.get("id") ?? "";
+    if (!UUID.test(id)) {
+      throw new HttpError(400, "INVALID_MEDIA_ID", "A canonical media UUID is required.");
+    }
+    const country = url.searchParams.get("country")?.toUpperCase() ?? null;
+    if (country && !/^[A-Z]{2}$/.test(country)) {
+      throw new HttpError(400, "INVALID_COUNTRY", "Country must be an ISO alpha-2 code.");
+    }
+
+    const initial = await loadCatalogMedia(id);
+    if (!initial) {
+      throw new HttpError(404, "MEDIA_NOT_FOUND", "This title is not in the catalog.");
+    }
+    const tmdb = initial.media_external_ids.find((external) =>
+      external.source === "tmdb"
+    );
+    const anilist = initial.media_external_ids.find((external) =>
+      external.source === "anilist"
+    );
+    let warnings: string[] = [];
+    if (tmdb) {
+      const kind = tmdb.media_kind === "movie" ? "movie" : "tv";
+      warnings = await refreshTmdb(initial, kind, Number(tmdb.external_id), country);
+    } else if (anilist) {
+      warnings = await refreshAnime(initial, Number(anilist.external_id));
+    }
+
+    const refreshed = await loadCatalogMedia(id);
+    return jsonResponse(request, detailResponse(refreshed ?? initial, country, warnings));
+  } catch (error) {
+    return errorResponse(request, error);
+  }
+});

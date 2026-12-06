@@ -15,6 +15,7 @@
     "typecheck": "pnpm --filter @cine-verse/contracts build && pnpm -r --if-present typecheck"
   },
   "devDependencies": {
+    "deno": "2.5.6",
     "typescript": "~5.9.3"
   }
 }

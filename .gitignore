@@ -2,6 +2,7 @@
 node_modules/
 .pnpm-store/
 .npm-cache/
+.deno-cache/
 
 # Builds and test output
 dist/
