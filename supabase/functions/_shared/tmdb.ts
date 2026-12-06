@@ -3,7 +3,13 @@ import { edgeEnv } from "./env.ts";
 import { HttpError } from "./http.ts";
 import type { TmdbSearchResult } from "./normalize.ts";
 
-const API_ROOT = "https://api.themoviedb.org/3";
+export const DEFAULT_TMDB_API_BASE_URL = "https://api.themoviedb.org/3";
+
+/** Optional local-development proxy; production defaults to TMDB directly. */
+export function tmdbApiBaseUrl(): string {
+  const configured = Deno.env.get("TMDB_API_BASE_URL")?.trim();
+  return (configured || DEFAULT_TMDB_API_BASE_URL).replace(/\/+$/, "");
+}
 
 export interface TmdbPage<T> {
   page: number;
@@ -17,7 +23,7 @@ export async function tmdbFetch<T>(
   parameters: Record<string, string | number | undefined> = {},
   ttlSeconds = 21_600,
 ): Promise<T> {
-  const url = new URL(`${API_ROOT}/${path.replace(/^\//, "")}`);
+  const url = new URL(`${tmdbApiBaseUrl()}/${path.replace(/^\/+/, "")}`);
   for (const [key, value] of Object.entries(parameters)) {
     if (value !== undefined) url.searchParams.set(key, String(value));
   }
