@@ -1,5 +1,5 @@
 -- Cine-Verse catalog. Only trusted server roles may write these tables.
-CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA pg_catalog;
+-- gen_random_uuid() is built into PostgreSQL 15; no extension is required.
 
 CREATE TABLE public.media_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -300,3 +300,18 @@ Deno.test("a single member with ambiguous TMDB IDs remains reviewable anime-only
   assertEquals(resolved[0]?.tmdbTvId, null);
   assertEquals(resolved[0]?.requiresReview, true);
 });
+
+Deno.test("representative-only TMDB match still badges the searched later season", () => {
+  const seasonOne = anime(1, { title: "Season One", date: { year: 2000 } });
+  const seasonTwo = anime(2, {
+    title: "Season Two",
+    date: { year: 2001 },
+    relations: { edges: [{ relationType: "PREQUEL", node: seasonOne }] },
+  });
+  const resolved = resolveCanonicalAnimeSeries(
+    buildAnimeClusters([seasonTwo]),
+    [match(1, 123)],
+  );
+  assertEquals(resolved.length, 1);
+  assertEquals(resolved[0]?.summary.matchedSeason, "Season Two");
+});

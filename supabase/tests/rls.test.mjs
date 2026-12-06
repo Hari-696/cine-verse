@@ -1,0 +1,211 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { after, before, beforeEach, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { PGlite } from "@electric-sql/pglite";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const USER_A = "11111111-1111-4111-8111-111111111111";
+const USER_B = "22222222-2222-4222-8222-222222222222";
+const MEDIA_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const MEDIA_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+let db;
+
+async function asPostgres() {
+  await db.exec("RESET ROLE; SELECT set_config('request.jwt.claim.sub', '', false);");
+}
+
+async function asUser(userId) {
+  await asPostgres();
+  await db.query("SELECT set_config('request.jwt.claim.sub', $1, false)", [userId]);
+  await db.exec("SET ROLE authenticated");
+}
+
+async function insertMedia(mediaId, title = "Test title") {
+  await db.query(
+    "INSERT INTO public.media_items (id, kind, title, canonical_source) VALUES ($1, 'tv', $2, 'tmdb')",
+    [mediaId, title],
+  );
+}
+
+before(async () => {
+  db = new PGlite();
+  await db.waitReady;
+  await db.exec(await readFile(new URL("./fixtures/auth_bootstrap.sql", import.meta.url), "utf8"));
+  for (const name of [
+    "00001_catalog_schema.sql",
+    "00002_user_watchlist_schema.sql",
+    "00003_rls_and_grants.sql",
+    "00004_watchlist_rpcs.sql",
+  ]) {
+    try {
+      await db.exec(await readFile(`${root}supabase/migrations/${name}`, "utf8"));
+    } catch (error) {
+      throw new Error(`Failed applying ${name}: ${error.message}`, { cause: error });
+    }
+  }
+});
+
+beforeEach(async () => {
+  await asPostgres();
+  await db.exec("TRUNCATE auth.users CASCADE; TRUNCATE public.media_items CASCADE;");
+  for (const [id, email, name] of [
+    [USER_A, "a@example.test", "User A"],
+    [USER_B, "b@example.test", "User B"],
+  ]) {
+    await db.query(
+      "INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, $2, jsonb_build_object('display_name', $3::text))",
+      [id, email, name],
+    );
+  }
+  await insertMedia(MEDIA_A, "Shared series");
+  await insertMedia(MEDIA_B, "Second series");
+});
+
+after(async () => {
+  await db?.close();
+});
+
+test("auth bootstrap creates profiles and only Rank 1-4 defaults", async () => {
+  const profiles = await db.query("SELECT id, display_name, country FROM public.profiles ORDER BY id");
+  assert.equal(profiles.rows.length, 2);
+  assert.equal(profiles.rows[0].display_name, "User A");
+  assert.equal(profiles.rows[0].country, null);
+  const settings = await db.query("SELECT rank, decay_days FROM public.user_rank_settings WHERE user_id = $1 ORDER BY rank", [USER_A]);
+  assert.deepEqual(settings.rows.map((row) => [row.rank, row.decay_days]), [[1, 14], [2, 30], [3, 60], [4, 90]]);
+  const rankFive = await db.query("SELECT count(*)::int AS count FROM public.user_rank_settings WHERE rank = 5");
+  assert.equal(rankFive.rows[0].count, 0);
+});
+
+test("RLS isolates two users and direct watchlist mutations are denied", async () => {
+  await asUser(USER_A);
+  await db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 1)", [MEDIA_A]);
+  const ownA = await db.query("SELECT rank, user_id FROM public.watchlist_items");
+  assert.equal(ownA.rows.length, 1);
+  assert.equal(ownA.rows[0].user_id, USER_A);
+  const hiddenB = await db.query("SELECT count(*)::int AS count FROM public.watchlist_items WHERE user_id = $1", [USER_B]);
+  assert.equal(hiddenB.rows[0].count, 0);
+  await assert.rejects(
+    db.query("INSERT INTO public.watchlist_items (user_id, media_id, rank) VALUES ($1, $2, 3)", [USER_A, MEDIA_B]),
+    /permission denied/,
+  );
+  await assert.rejects(db.query("UPDATE public.watchlist_items SET rank = 4"), /permission denied/);
+
+  await asUser(USER_B);
+  const isolated = await db.query("SELECT count(*)::int AS count FROM public.watchlist_items");
+  assert.equal(isolated.rows[0].count, 0);
+  await assert.rejects(
+    db.query("SELECT * FROM public.set_watchlist_rank($1::uuid, 4)", [MEDIA_A]),
+    /Watchlist item not found/,
+  );
+  await db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 5)", [MEDIA_A]);
+  const ownB = await db.query("SELECT rank, decay_days, decay_due_at FROM public.watchlist_items");
+  assert.equal(ownB.rows.length, 1);
+  assert.equal(ownB.rows[0].rank, 5);
+  assert.equal(ownB.rows[0].decay_days, null);
+  assert.equal(ownB.rows[0].decay_due_at, null);
+
+  await asPostgres();
+  const ranks = await db.query("SELECT user_id, rank FROM public.watchlist_items ORDER BY user_id");
+  assert.deepEqual(ranks.rows.map((row) => [row.user_id, row.rank]), [[USER_A, 1], [USER_B, 5]]);
+});
+
+test("Rank 5 invariants and decay RPC validation hold inside PostgreSQL", async () => {
+  await asUser(USER_A);
+  await db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 1)", [MEDIA_A]);
+  const initial = await db.query("SELECT decay_days, decay_due_at > now() AS future FROM public.watchlist_items");
+  assert.equal(initial.rows[0].decay_days, 14);
+  assert.equal(initial.rows[0].future, true);
+  await db.query("SELECT * FROM public.set_watchlist_rank($1::uuid, 5)", [MEDIA_A]);
+  const floor = await db.query("SELECT rank, decay_days, decay_due_at FROM public.watchlist_items");
+  assert.deepEqual(floor.rows[0], { rank: 5, decay_days: null, decay_due_at: null });
+  await assert.rejects(db.query("SELECT * FROM public.set_rank_decay(5, 30)"), /Ranks 1-4/);
+  await assert.rejects(db.query("SELECT * FROM public.set_rank_decay(1, 0)"), /between 1 and 365/);
+  await assert.rejects(db.query("SELECT * FROM public.set_rank_decay(1, 366)"), /between 1 and 365/);
+  await assert.rejects(db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 6)", [MEDIA_B]), /Rank must be between/);
+
+  await asPostgres();
+  await assert.rejects(
+    db.query("INSERT INTO public.watchlist_items (user_id, media_id, rank, decay_days) VALUES ($1, $2, 5, 14)", [USER_A, MEDIA_B]),
+    /check constraint/,
+  );
+  await assert.rejects(
+    db.query("INSERT INTO public.watchlist_items (user_id, media_id, rank, decay_days, decay_due_at) VALUES ($1, $2, 1, 14, NULL)", [USER_A, MEDIA_B]),
+    /check constraint/,
+  );
+});
+
+test("custom decay recalculates deadlines and watched/restore preserves invariants", async () => {
+  await asUser(USER_A);
+  await db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 2)", [MEDIA_A]);
+  await db.query("SELECT * FROM public.set_rank_decay(2, 45)");
+  const changed = await db.query(`
+    SELECT decay_days,
+      abs(extract(epoch FROM (decay_due_at - (rank_entered_at + interval '45 days')))) < 1 AS recalculated
+    FROM public.watchlist_items
+  `);
+  assert.equal(changed.rows[0].decay_days, 45);
+  assert.equal(changed.rows[0].recalculated, true);
+
+  await db.query("SELECT * FROM public.mark_watchlist_watched($1::uuid)", [MEDIA_A]);
+  const watched = await db.query("SELECT status, decay_days, decay_due_at FROM public.watchlist_items");
+  assert.equal(watched.rows[0].status, "watched");
+  assert.equal(watched.rows[0].decay_days, 45);
+  assert.equal(watched.rows[0].decay_due_at, null);
+
+  await db.query("SELECT * FROM public.restore_watchlist_item($1::uuid)", [MEDIA_A]);
+  const restored = await db.query("SELECT status, decay_days, decay_due_at > now() AS future FROM public.watchlist_items");
+  assert.equal(restored.rows[0].status, "active");
+  assert.equal(restored.rows[0].decay_days, 45);
+  assert.equal(restored.rows[0].future, true);
+
+  await db.query("SELECT * FROM public.set_watchlist_rank($1::uuid, 5)", [MEDIA_A]);
+  await db.query("SELECT * FROM public.mark_watchlist_watched($1::uuid)", [MEDIA_A]);
+  await db.query("SELECT * FROM public.restore_watchlist_item($1::uuid)", [MEDIA_A]);
+  const floor = await db.query("SELECT status, rank, decay_days, decay_due_at FROM public.watchlist_items");
+  assert.deepEqual(floor.rows[0], { status: "active", rank: 5, decay_days: null, decay_due_at: null });
+});
+
+test("dismissal and undo affect only the caller and never restore implicitly", async () => {
+  await asUser(USER_A);
+  await db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 3)", [MEDIA_A]);
+  await asUser(USER_B);
+  await db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 4)", [MEDIA_A]);
+  await asUser(USER_A);
+  await db.query("SELECT public.dismiss_media($1::uuid)", [MEDIA_A]);
+  const own = await db.query("SELECT count(*)::int AS count FROM public.watchlist_items");
+  const dismissed = await db.query("SELECT count(*)::int AS count FROM public.dismissed_media");
+  assert.equal(own.rows[0].count, 0);
+  assert.equal(dismissed.rows[0].count, 1);
+
+  await asUser(USER_B);
+  const other = await db.query("SELECT rank FROM public.watchlist_items");
+  const hiddenDismissal = await db.query("SELECT count(*)::int AS count FROM public.dismissed_media");
+  assert.equal(other.rows.length, 1);
+  assert.equal(other.rows[0].rank, 4);
+  assert.equal(hiddenDismissal.rows[0].count, 0);
+
+  await asUser(USER_A);
+  await db.query("SELECT public.undo_dismissal($1::uuid)", [MEDIA_A]);
+  const afterUndo = await db.query("SELECT (SELECT count(*)::int FROM public.watchlist_items) AS items, (SELECT count(*)::int FROM public.dismissed_media) AS dismissals");
+  assert.deepEqual(afterUndo.rows[0], { items: 0, dismissals: 0 });
+});
+
+test("profile updates are caller-scoped and anonymous RPC calls are rejected", async () => {
+  await asUser(USER_A);
+  await db.query("SELECT * FROM public.update_profile('New name', 'IN', NULL, true)");
+  const own = await db.query("SELECT display_name, country, onboarding_completed_at IS NOT NULL AS complete FROM public.profiles");
+  assert.deepEqual(own.rows[0], { display_name: "New name", country: "IN", complete: true });
+  await asUser(USER_B);
+  const other = await db.query("SELECT count(*)::int AS count FROM public.profiles WHERE id = $1", [USER_A]);
+  assert.equal(other.rows[0].count, 0);
+  await asPostgres();
+  const untouched = await db.query("SELECT display_name, country FROM public.profiles WHERE id = $1", [USER_B]);
+  assert.deepEqual(untouched.rows[0], { display_name: "User B", country: null });
+
+  await asPostgres();
+  await db.exec("SET ROLE authenticated");
+  const anonymousRows = await db.query("SELECT count(*)::int AS count FROM public.watchlist_items");
+  assert.equal(anonymousRows.rows[0].count, 0);
+  await assert.rejects(db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 3)", [MEDIA_A]), /Authentication required/);
+});

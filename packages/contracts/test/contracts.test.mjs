@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  ContractValidationError,
+  DEFAULT_DECAY_DAYS,
+  MAX_DECAY_DAYS,
+  MIN_DECAY_DAYS,
+  RANKS,
+  RANK_DEFINITIONS,
+  RANK_LABELS,
+  defaultDecayDaysFor,
+  isDecayRank,
+  isRank,
+  isValidDecayDays,
+  parseDecayDays,
+  parseMediaSearchResponse,
+  parseProfile,
+  parseRank,
+  parseRankSetting,
+  parseWatchlistItem,
+  rankAfterPriorityDrop,
+} from "../dist/index.js";
+
+const media = {
+  id: "e1a19f84-cf9d-4e59-a2b1-cdf41808a55d",
+  kind: "tv",
+  title: "Example Series",
+  originalTitle: null,
+  overview: "A synopsis",
+  posterUrl: null,
+  backdropUrl: null,
+  releaseDate: "2024-01-31",
+  year: 2024,
+  source: "tmdb",
+  matchedSeason: null,
+};
+
+function watchlist(overrides = {}) {
+  return {
+    id: "bb77c255-e1bf-45f5-a38e-b52797e58d2a",
+    mediaId: media.id,
+    rank: 1,
+    status: "active",
+    rankEnteredAt: "2026-01-01T00:00:00.000Z",
+    decayDays: 14,
+    decayDueAt: "2026-01-15T00:00:00.000Z",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    media,
+    ...overrides,
+  };
+}
+
+test("rank contracts preserve Rank 1 highest and Rank 5 floor semantics", () => {
+  assert.deepEqual(RANKS, [1, 2, 3, 4, 5]);
+  assert.deepEqual(DEFAULT_DECAY_DAYS, { 1: 14, 2: 30, 3: 60, 4: 90 });
+  assert.equal(RANK_LABELS[1], "Must-Watch Now");
+  assert.equal(defaultDecayDaysFor(5), null);
+  assert.equal(RANK_DEFINITIONS[4]?.isBacklogFloor, true);
+  assert.deepEqual([1, 2, 3, 4, 5].map((rank) => rankAfterPriorityDrop(parseRank(rank))), [2, 3, 4, 5, 5]);
+});
+
+test("rank and decay guards reject out-of-range and non-integer values", () => {
+  for (const rank of RANKS) assert.equal(isRank(rank), true);
+  for (const rank of [0, 6, 1.5, "1", null]) assert.equal(isRank(rank), false);
+  assert.equal(isDecayRank(4), true);
+  assert.equal(isDecayRank(5), false);
+  assert.equal(MIN_DECAY_DAYS, 1);
+  assert.equal(MAX_DECAY_DAYS, 365);
+  assert.equal(isValidDecayDays(1), true);
+  assert.equal(isValidDecayDays(365), true);
+  for (const days of [0, 366, 2.5, Number.NaN, "30"]) assert.equal(isValidDecayDays(days), false);
+  assert.throws(() => parseDecayDays(0), ContractValidationError);
+});
+
+test("search response runtime validation preserves canonical cards and partial source status", () => {
+  const result = parseMediaSearchResponse({
+    items: [{ ...media, matchedSeason: "Season Two" }],
+    page: 2,
+    hasMore: true,
+    sources: { tmdb: true, anilist: false },
+    warnings: ["AniList unavailable"],
+  });
+  assert.equal(result.items[0]?.matchedSeason, "Season Two");
+  assert.equal(result.sources.anilist, false);
+  assert.throws(() => parseMediaSearchResponse({ items: [], page: 0, hasMore: false, sources: { tmdb: true, anilist: true }, warnings: [] }));
+  assert.throws(() => parseMediaSearchResponse({ items: [{ ...media, releaseDate: "01/31/2024" }], page: 1, hasMore: false, sources: { tmdb: true, anilist: true }, warnings: [] }));
+});
+
+test("Rank 5 DTOs require both decay fields to be null", () => {
+  const backlog = parseWatchlistItem(watchlist({ rank: 5, decayDays: null, decayDueAt: null }));
+  assert.equal(backlog.rank, 5);
+  assert.throws(() => parseWatchlistItem(watchlist({ rank: 5, decayDays: 14, decayDueAt: null })), /NULL decay fields/);
+  assert.throws(() => parseWatchlistItem(watchlist({ rank: 5, decayDays: null, decayDueAt: "2026-02-01T00:00:00Z" })), /NULL decay fields/);
+});
+
+test("watched Ranks 1-4 may pause their deadline but retain their decay interval", () => {
+  const watched = parseWatchlistItem(watchlist({ status: "watched", decayDueAt: null }));
+  assert.equal(watched.status, "watched");
+  assert.equal(watched.decayDays, 14);
+  assert.throws(() => parseWatchlistItem(watchlist({ decayDays: 400 })), /1 to 365/);
+});
+
+test("rank settings accept only Ranks 1-4", () => {
+  assert.deepEqual(parseRankSetting({ rank: 4, decayDays: 90 }), { rank: 4, decayDays: 90 });
+  assert.throws(() => parseRankSetting({ rank: 5, decayDays: 90 }), /1 to 4/);
+});
+
+test("profiles require uppercase ISO country codes or a nullable onboarding country", () => {
+  assert.equal(parseProfile({ id: media.id, displayName: "A", country: null, onboardingCompletedAt: null }).country, null);
+  assert.equal(parseProfile({ id: media.id, displayName: "A", country: "IN", onboardingCompletedAt: null }).country, "IN");
+  assert.throws(() => parseProfile({ id: media.id, displayName: "A", country: "in", onboardingCompletedAt: null }));
+});
