@@ -1,5 +1,4 @@
 import {
-  parseProfile,
   parseRankSetting,
   type ProfileDTO,
   type RankSettingDTO,
@@ -7,6 +6,7 @@ import {
   type UpdateProfileInput,
 } from "@cine-verse/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { mapProfileRow } from "../lib/mappers";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "./useAuth";
 
@@ -18,7 +18,7 @@ export function useProfile() {
     queryFn: async (): Promise<ProfileDTO> => {
       const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).single();
       if (error) throw error;
-      return parseProfile(data);
+      return mapProfileRow(data);
     },
   });
 }
@@ -84,7 +84,7 @@ export function useUpdateProfile() {
         p_complete_onboarding: input.completeOnboarding ?? false,
       });
       if (error) throw error;
-      return parseProfile(data);
+      return mapProfileRow(data);
     },
     onSuccess: (profile) => {
       queryClient.setQueryData(["profile", userId], profile);
