@@ -1,0 +1,90 @@
+# Cine-Verse Agent Guide
+
+## Keeping This File Current
+
+- Active user instructions always take precedence over `AGENTS.md`.
+- Whenever the user explicitly changes a core invariant, rank rule, naming convention, or workflow documented in `AGENTS.md`, update `AGENTS.md` in the same commit so future sessions stay in sync.
+- Keep this guide aligned with the actual files and scripts; do not document planned features as though they already exist.
+
+## Monorepo Layout
+
+- `apps/web` — Vite + React + TypeScript frontend (`@cine-verse/web`). Uses TanStack Query for server state and Zustand only for UI preferences.
+- `packages/contracts` — Shared TypeScript DTOs, rank constants, and runtime validators (`@cine-verse/contracts`). Rebuild this package before testing consumers; the root verification scripts do this where required.
+- `supabase/migrations` and `supabase/tests` — PostgreSQL schema, RLS policies, caller-scoped RPCs, and the embedded PostgreSQL DB/RLS test suite. The migrations are currently ordered `00001` through `00004`; `tests/rls.test.mjs` runs them against PGlite with a minimal Supabase Auth fixture.
+- `supabase/functions` — Deno Edge Functions: `media-search`, `media-detail`, shared `_shared` modules, and future jobs/dispatchers. Shared normalization, upstream clients, catalog persistence, authentication, caching, and their Deno tests live here.
+- `supabase/config.toml` and `supabase/seed.sql` — Local Supabase configuration and the small onboarding streaming-provider seed catalog.
+
+## Core Domain Invariants
+
+### 5-Rank Priority System
+
+R1 is highest priority and R5 is lowest. Sort highest priority first with `rank ASC`.
+
+| Rank | Label | Default decay |
+| --- | --- | --- |
+| R1 | Must-Watch Now | 14 days |
+| R2 | Highly Anticipated | 30 days |
+| R3 | Normal | 60 days |
+| R4 | Low Priority | 90 days |
+| R5 | Backlog / Maybe | Never decays; no deadline timer |
+
+- Custom decay settings are allowed only for R1–R4 and must be whole days from 1 through 365.
+- R5 is the floor: `decay_days` and `decay_due_at` must always be `NULL`.
+- UI copy must say **"priority drops"**, not "rank drops", because a priority drop increases the numeric rank.
+
+### Anime Deduplication and Search Ranking
+
+- Preserve the undirected `PREQUEL`/`SEQUEL` component-clustering algorithm for AniList `TV`, `ONA`, and `TV_SHORT` series in `supabase/functions/_shared/normalize.ts`.
+- Do not merge movies, OVAs, specials, side stories, or spin-offs into those TV-series components.
+- Preserve deterministic representatives, many-to-one `anime_series_members` mappings, and conflict isolation for review.
+- Preserve TMDB ↔ AniList anime movie deduplication. Movie matches must remain conservative, title/year aware, and one-to-one; keep the TMDB card and its attribution while retaining the AniList external identity.
+- Preserve unified relevance + popularity ranking across TMDB movies, TMDB TV, and AniList: normalized title-match tier, log-scaled engagement, and deterministic tie-breakers.
+
+## Architecture, Data and Security Rules
+
+### RLS via RPCs
+
+- Keep Row Level Security enabled on all user tables.
+- Protected watchlist/profile mutations go through caller-scoped PostgreSQL `SECURITY DEFINER` RPCs rather than direct client table mutations.
+- RPCs must check `auth.uid()`, pin `search_path` to `pg_catalog, public`, and must not accept a caller-selected user ID.
+- Preserve explicit client mutation revokes and self-scoped RLS policies. Never expose the Supabase service-role key to the browser.
+
+### DTO Mapping
+
+- PostgreSQL columns are `snake_case`; frontend contracts are `camelCase`.
+- Always map raw Supabase rows before passing them into `@cine-verse/contracts` validators. For example, `mapProfileRow` maps `display_name` to `displayName` and `onboarding_completed_at` to `onboardingCompletedAt`.
+- Apply the same explicit mapping discipline to watchlist, rank settings, providers, media summaries, and RPC responses.
+- `profile.displayName` is `string | null`; validators and controlled form inputs must handle `null` correctly.
+
+### $0 Free-Tier Constraints
+
+- Avoid paid APIs, auto-scaling paid services, DRM-violating embeds, and heavy Node SDKs in Edge Functions.
+- Keep upstream TMDB and AniList access behind Supabase Edge Functions and retain caching plus partial-failure handling.
+- For future push notifications (FCM), use native Deno WebCrypto for JWT signing and the HTTP v1 API instead of the Node Firebase Admin SDK.
+
+### TMDB Local Override and Secrets
+
+- Keep optional `TMDB_API_BASE_URL` support in `supabase/functions/_shared/tmdb.ts` for local development behind ISP blocks.
+- The variable is trimmed and trailing slashes are removed. When unset or blank, requests default directly to `https://api.themoviedb.org/3` in production.
+- Its example in `supabase/.env.example` stays commented out by default.
+- Never commit real tokens, service-role keys, `.env`, `.env.local`, or other secret environment files. Only browser-safe `VITE_` settings may reach frontend code.
+
+## Verification and Git Workflow
+
+Run these verification commands from the repository root:
+
+```sh
+npx pnpm exec deno fmt supabase/functions
+npx pnpm typecheck
+npx pnpm lint
+npx pnpm test
+```
+
+- `typecheck` builds contracts, typechecks workspace packages, and runs strict Deno checks for both Edge Function entry points.
+- `lint` runs workspace linters, Deno lint, and Deno formatting checks.
+- `test` runs contract tests, web mapper tests, Deno normalization/TMDB tests, and the PGlite DB/RLS suite. It does not require a hosted Supabase project.
+- Useful focused commands are `npx pnpm test:edge`, `npx pnpm test:db`, and `npx pnpm --filter @cine-verse/contracts build`.
+- Use `npx pnpm build` for the workspace production build.
+- Keep commits small, focused, and conventional. Stage intended files explicitly and inspect `git status` before committing.
+- Do not stage unrelated local configuration changes or untracked secret files.
+- Never write UTF-8 BOM characters when creating `.env` or configuration files on Windows.
