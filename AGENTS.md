@@ -10,8 +10,8 @@
 
 - `apps/web` — Vite + React + TypeScript frontend (`@cine-verse/web`). Uses TanStack Query for server state and Zustand only for UI preferences.
 - `packages/contracts` — Shared TypeScript DTOs, rank constants, and runtime validators (`@cine-verse/contracts`). Rebuild this package before testing consumers; the root verification scripts do this where required.
-- `supabase/migrations` and `supabase/tests` — PostgreSQL schema, RLS policies, caller-scoped RPCs, and the embedded PostgreSQL DB/RLS test suite. The migrations are currently ordered `00001` through `00005`; `tests/rls.test.mjs` runs them against PGlite with a minimal Supabase Auth fixture.
-- `supabase/functions` — Deno Edge Functions: `media-search`, `media-detail`, shared `_shared` modules, and future jobs/dispatchers. Shared normalization, upstream clients, catalog persistence, authentication, caching, and their Deno tests live here.
+- `supabase/migrations` and `supabase/tests` — PostgreSQL schema, RLS policies, caller-scoped RPCs, and the embedded PostgreSQL DB/RLS test suite. The migrations are currently ordered `00001` through `00006`; `tests/rls.test.mjs` runs them against PGlite with a minimal Supabase Auth fixture.
+- `supabase/functions` — Deno Edge Functions: `media-search`, `media-detail`, `fcm-dispatcher`, and shared `_shared` modules. Shared normalization, upstream clients, catalog persistence, authentication, caching, native WebCrypto FCM helpers, and their Deno tests live here.
 - `supabase/config.toml` and `supabase/seed.sql` — Local Supabase configuration and the small onboarding streaming-provider seed catalog.
 
 ## Core Domain Invariants

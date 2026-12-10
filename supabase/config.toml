@@ -47,3 +47,8 @@ entrypoint = "./functions/media-search/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/media-detail/index.ts"
+
+[functions.fcm-dispatcher]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/fcm-dispatcher/index.ts"

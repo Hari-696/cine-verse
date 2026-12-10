@@ -38,6 +38,7 @@ before(async () => {
     "00003_rls_and_grants.sql",
     "00004_watchlist_rpcs.sql",
     "00005_priority_decay.sql",
+    "00006_push_tokens.sql",
   ]) {
     try {
       await db.exec(await readFile(`${root}supabase/migrations/${name}`, "utf8"));
@@ -253,6 +254,34 @@ test("priority decay demotes overdue active items and isolates notifications", a
   await asUser(USER_B);
   const hiddenNotifications = await db.query("SELECT count(*)::int AS count FROM public.notifications");
   assert.equal(hiddenNotifications.rows[0].count, 0);
+});
+
+test("push token registration is caller-scoped through protected RPCs", async () => {
+  const token = "fcm-test-token-user-a";
+  await asUser(USER_A);
+  const registered = await db.query(
+    "SELECT user_id, token, platform FROM public.register_push_token($1::text, 'web')",
+    [token],
+  );
+  assert.deepEqual(registered.rows, [{ user_id: USER_A, token, platform: "web" }]);
+  await assert.rejects(
+    db.query(
+      "INSERT INTO public.push_tokens (user_id, token) VALUES ($1, $2)",
+      [USER_A, "direct-insert-token"],
+    ),
+    /permission denied/,
+  );
+
+  await asUser(USER_B);
+  const hidden = await db.query("SELECT count(*)::int AS count FROM public.push_tokens");
+  assert.equal(hidden.rows[0].count, 0);
+  await db.query("SELECT public.unregister_push_token($1::text)", [token]);
+  await asUser(USER_A);
+  const stillRegistered = await db.query("SELECT count(*)::int AS count FROM public.push_tokens");
+  assert.equal(stillRegistered.rows[0].count, 1);
+  await db.query("SELECT public.unregister_push_token($1::text)", [token]);
+  const removed = await db.query("SELECT count(*)::int AS count FROM public.push_tokens");
+  assert.equal(removed.rows[0].count, 0);
 });
 
 test("profile updates are caller-scoped and anonymous RPC calls are rejected", async () => {
