@@ -37,6 +37,7 @@ before(async () => {
     "00002_user_watchlist_schema.sql",
     "00003_rls_and_grants.sql",
     "00004_watchlist_rpcs.sql",
+    "00005_priority_decay.sql",
   ]) {
     try {
       await db.exec(await readFile(`${root}supabase/migrations/${name}`, "utf8"));
@@ -189,6 +190,69 @@ test("dismissal and undo affect only the caller and never restore implicitly", a
   await db.query("SELECT public.undo_dismissal($1::uuid)", [MEDIA_A]);
   const afterUndo = await db.query("SELECT (SELECT count(*)::int FROM public.watchlist_items) AS items, (SELECT count(*)::int FROM public.dismissed_media) AS dismissals");
   assert.deepEqual(afterUndo.rows[0], { items: 0, dismissals: 0 });
+});
+
+test("priority decay demotes overdue active items and isolates notifications", async () => {
+  await asUser(USER_A);
+  await db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 1)", [MEDIA_A]);
+  await db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 4)", [MEDIA_B]);
+  await asUser(USER_B);
+  await db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 5)", [MEDIA_A]);
+  await db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 1)", [MEDIA_B]);
+  await db.query("SELECT * FROM public.mark_watchlist_watched($1::uuid)", [MEDIA_B]);
+
+  await asPostgres();
+  await db.query(
+    "UPDATE public.user_rank_settings SET decay_days = 45 WHERE user_id = $1 AND rank = 2",
+    [USER_A],
+  );
+  await db.query(
+    "UPDATE public.watchlist_items SET decay_due_at = now() - interval '1 hour' WHERE user_id = $1 AND status = 'active'",
+    [USER_A],
+  );
+  const processed = await db.query("SELECT public.process_watchlist_decay() AS count");
+  assert.equal(processed.rows[0].count, 2);
+
+  const aItems = await db.query(
+    "SELECT rank, decay_days, decay_due_at, status FROM public.watchlist_items WHERE user_id = $1 ORDER BY rank",
+    [USER_A],
+  );
+  assert.equal(aItems.rows.length, 2);
+  assert.equal(aItems.rows[0].rank, 2);
+  assert.equal(aItems.rows[0].decay_days, 45);
+  assert.equal(aItems.rows[0].decay_due_at > new Date(), true);
+  assert.equal(aItems.rows[1].rank, 5);
+  assert.equal(aItems.rows[1].decay_days, null);
+  assert.equal(aItems.rows[1].decay_due_at, null);
+
+  const bItems = await db.query(
+    "SELECT rank, decay_days, decay_due_at, status FROM public.watchlist_items WHERE user_id = $1 ORDER BY rank",
+    [USER_B],
+  );
+  assert.deepEqual(bItems.rows, [
+    { rank: 1, decay_days: 14, decay_due_at: null, status: "watched" },
+    { rank: 5, decay_days: null, decay_due_at: null, status: "active" },
+  ]);
+
+  await asUser(USER_A);
+  const ownNotifications = await db.query(
+    "SELECT previous_rank, new_rank, event_type, status FROM public.notifications ORDER BY previous_rank",
+  );
+  assert.deepEqual(ownNotifications.rows, [
+    { previous_rank: 1, new_rank: 2, event_type: "priority_decay", status: "pending" },
+    { previous_rank: 4, new_rank: 5, event_type: "priority_decay", status: "pending" },
+  ]);
+  await assert.rejects(
+    db.query(
+      "INSERT INTO public.notifications (user_id, media_id, previous_rank, new_rank, title, body) VALUES ($1, $2, 1, 2, 'x', 'y')",
+      [USER_A, MEDIA_A],
+    ),
+    /permission denied/,
+  );
+
+  await asUser(USER_B);
+  const hiddenNotifications = await db.query("SELECT count(*)::int AS count FROM public.notifications");
+  assert.equal(hiddenNotifications.rows[0].count, 0);
 });
 
 test("profile updates are caller-scoped and anonymous RPC calls are rejected", async () => {
