@@ -59,6 +59,15 @@ const DETAIL_QUERY = `
     Media(id: $id, type: ANIME) {
       ${CORE_FIELDS}
       ${RELATIONS}
+      externalLinks { site url type icon language }
+    }
+  }
+`;
+
+const STREAMING_LINKS_QUERY = `
+  query CineVerseAnimeStreamingLinks($id: Int!) {
+    Media(id: $id, type: ANIME) {
+      externalLinks { site url type icon language }
     }
   }
 `;
@@ -66,6 +75,51 @@ const DETAIL_QUERY = `
 interface AniListResponse<T> {
   data?: T;
   errors?: { message: string }[];
+}
+
+export interface AniListStreamingLink {
+  site: string;
+  url: string;
+  type: "STREAMING";
+  icon: string | null;
+  language: string | null;
+}
+
+function optionalText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function httpUrl(value: unknown): string | null {
+  const trimmed = optionalText(value);
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === "https:" || url.protocol === "http:" ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keep only AniList links that explicitly represent a streaming service. */
+export function filterAniListStreamingLinks(value: unknown): AniListStreamingLink[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (typeof entry !== "object" || entry === null) return [];
+    const link = entry as Record<string, unknown>;
+    if (link.type !== "STREAMING") return [];
+    const site = optionalText(link.site);
+    const url = httpUrl(link.url);
+    if (!site || !url) return [];
+    return [{
+      site,
+      url,
+      type: "STREAMING",
+      icon: optionalText(link.icon),
+      language: optionalText(link.language),
+    }];
+  });
 }
 
 export interface AniListSearchPage {
@@ -82,6 +136,7 @@ export interface AniListDetailMedia extends AniListMedia {
   studios: {
     nodes: { id: number; name: string; isAnimationStudio: boolean }[];
   };
+  externalLinks: unknown[];
 }
 
 async function anilistFetch<T>(
@@ -156,4 +211,11 @@ export async function searchAniList(
 export async function anilistDetail(id: number): Promise<AniListDetailMedia> {
   const data = await anilistFetch<{ Media: AniListDetailMedia }>(DETAIL_QUERY, { id });
   return data.Media;
+}
+
+export async function anilistStreamingLinks(id: number): Promise<AniListStreamingLink[]> {
+  const data = await anilistFetch<{
+    Media: { externalLinks: unknown[] };
+  }>(STREAMING_LINKS_QUERY, { id });
+  return filterAniListStreamingLinks(data.Media.externalLinks);
 }

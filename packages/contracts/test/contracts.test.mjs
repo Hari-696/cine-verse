@@ -13,6 +13,7 @@ import {
   isRank,
   isValidDecayDays,
   parseDecayDays,
+  parseExternalStreamingLinks,
   parseMediaSearchResponse,
   parseProfile,
   parseRank,
@@ -119,6 +120,32 @@ test("watch providers validate normalized identifiers, offer types, and optional
   assert.equal(provider.watchUrl, "https://www.themoviedb.org/movie/42/watch");
   assert.throws(() => parseWatchProvider({ ...provider, offerType: "unknown" }));
   assert.throws(() => parseWatchProvider({ ...provider, id: 0 }));
+});
+
+test("external streaming links require safe URLs and the STREAMING type", () => {
+  const links = parseExternalStreamingLinks([{
+    site: "Netflix",
+    url: "https://www.netflix.com/title/80057281",
+    type: "STREAMING",
+    icon: null,
+    language: "Japanese",
+  }]);
+  assert.equal(links[0]?.site, "Netflix");
+  assert.equal(links[0]?.type, "STREAMING");
+  assert.throws(() => parseExternalStreamingLinks([{
+    site: "Unsafe",
+    url: "javascript:alert(1)",
+    type: "STREAMING",
+    icon: null,
+    language: null,
+  }]), /HTTP\(S\) URL/);
+  assert.throws(() => parseExternalStreamingLinks([{
+    site: "Social",
+    url: "https://example.test/social",
+    type: "SOCIAL",
+    icon: null,
+    language: null,
+  }]), /STREAMING/);
 });
 
 test("profiles require uppercase ISO country codes or a nullable onboarding country", () => {

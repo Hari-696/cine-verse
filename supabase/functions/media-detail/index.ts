@@ -3,7 +3,13 @@ import {
   requireUser,
   serviceClient,
 } from "../_shared/auth.ts";
-import { anilistDetail, type AniListDetailMedia } from "../_shared/anilist.ts";
+import {
+  anilistDetail,
+  type AniListDetailMedia,
+  type AniListStreamingLink,
+  anilistStreamingLinks,
+  filterAniListStreamingLinks,
+} from "../_shared/anilist.ts";
 import { type CatalogMediaRow, loadCatalogMedia } from "../_shared/catalog.ts";
 import {
   errorResponse,
@@ -24,7 +30,10 @@ import {
   type TmdbPeopleUpsertRow,
   type TmdbProviderUpsertRow,
 } from "../_shared/upsert.ts";
-import { normalizeWatchProviders } from "../_shared/watch-providers.ts";
+import {
+  buildWatchProviderUrl,
+  normalizeWatchProviders,
+} from "../_shared/watch-providers.ts";
 import {
   tmdbCredits,
   tmdbDetails,
@@ -51,6 +60,11 @@ function text(value: unknown): string | null {
 
 function numberValue(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function positiveInteger(value: unknown): number | null {
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
 function tmdbImage(path: unknown, width: "w500" | "w1280"): string | null {
@@ -145,6 +159,7 @@ async function persistTmdbProviders(
   mediaId: string,
   body: Record<string, unknown>,
   country: string | null,
+  title: string,
 ): Promise<void> {
   if (!country) return;
   const regional = record(record(body.results)[country]);
@@ -194,7 +209,12 @@ async function persistTmdbProviders(
         provider_id: providerId,
         country,
         offer_type: offerType,
-        watch_url: link,
+        watch_url: buildWatchProviderUrl({
+          tmdbProviderId: providerId,
+          providerName: text(provider.provider_name) ?? "Unknown provider",
+          title,
+          tmdbWatchLink: link,
+        }),
       }];
     }),
     ["media_id", "provider_id", "country", "offer_type"],
@@ -221,9 +241,11 @@ async function refreshTmdb(
   ]);
   const warnings: string[] = [];
   let watchProviderCountry = country;
+  let searchTitle = row.title;
 
   if (details.status === "fulfilled") {
     const body = details.value;
+    searchTitle = text(kind === "movie" ? body.title : body.name) ?? row.title;
     const releaseDate = text(kind === "movie" ? body.release_date : body.first_air_date);
     const runtimes = Array.isArray(body.episode_run_time) ? body.episode_run_time : [];
     const { error } = await serviceClient().from("media_items").update({
@@ -269,19 +291,40 @@ async function refreshTmdb(
     warnings.push("Credits are temporarily unavailable.");
   }
   if (providers.status === "fulfilled") {
-    let available = normalizeWatchProviders(providers.value, watchProviderCountry);
+    let available = normalizeWatchProviders(
+      providers.value,
+      watchProviderCountry,
+      searchTitle,
+    );
     if (available.length === 0 && watchProviderCountry === "IN") {
       watchProviderCountry = "US";
-      available = normalizeWatchProviders(providers.value, watchProviderCountry);
+      available = normalizeWatchProviders(
+        providers.value,
+        watchProviderCountry,
+        searchTitle,
+      );
     }
-    await persistTmdbProviders(row.id, providers.value, watchProviderCountry);
+    await persistTmdbProviders(
+      row.id,
+      providers.value,
+      watchProviderCountry,
+      searchTitle,
+    );
   } else {
     warnings.push("Regional watch providers are temporarily unavailable.");
   }
   return { warnings, watchProviderCountry };
 }
 
-async function refreshAnime(row: CatalogMediaRow, anilistId: number): Promise<string[]> {
+interface AnimeRefreshResult {
+  warnings: string[];
+  externalStreamingLinks: AniListStreamingLink[];
+}
+
+async function refreshAnime(
+  row: CatalogMediaRow,
+  anilistId: number,
+): Promise<AnimeRefreshResult> {
   try {
     const media = await anilistDetail(anilistId);
     const title = media.title?.english ?? media.title?.romaji ?? media.title?.native ??
@@ -333,17 +376,24 @@ async function refreshAnime(row: CatalogMediaRow, anilistId: number): Promise<st
           is_primary: existing.is_primary || incoming.is_primary,
         }),
       );
-      if (mediaStudioRows.length === 0) return [];
-      const { error: linkError } = await serviceClient().from("media_studios").upsert(
-        mediaStudioRows,
-        { onConflict: "media_id,studio_id" },
-      );
-      if (linkError) throw linkError;
+      if (mediaStudioRows.length > 0) {
+        const { error: linkError } = await serviceClient().from("media_studios").upsert(
+          mediaStudioRows,
+          { onConflict: "media_id,studio_id" },
+        );
+        if (linkError) throw linkError;
+      }
     }
-    return [];
+    return {
+      warnings: [],
+      externalStreamingLinks: filterAniListStreamingLinks(media.externalLinks),
+    };
   } catch (error) {
     console.error("AniList detail refresh", error);
-    return ["AniList details could not be refreshed; showing cached metadata."];
+    return {
+      warnings: ["AniList details could not be refreshed; showing cached metadata."],
+      externalStreamingLinks: [],
+    };
   }
 }
 
@@ -351,7 +401,25 @@ function detailResponse(
   row: CatalogMediaRow,
   country: string,
   warnings: string[],
+  externalStreamingLinks: AniListStreamingLink[],
 ) {
+  const tmdbIdentity = row.media_external_ids.find((external) =>
+    external.source === "tmdb"
+  );
+  const anilistIdentity = row.media_external_ids.find((external) =>
+    external.source === "anilist"
+  );
+  const representative = row.anime_series_members.find((member) =>
+    member.is_representative
+  );
+  const tmdbId = positiveInteger(tmdbIdentity?.external_id);
+  const anilistId = positiveInteger(anilistIdentity?.external_id) ??
+    positiveInteger(representative?.anilist_id);
+  const tmdbMediaKind = tmdbIdentity?.media_kind === "movie" ||
+      tmdbIdentity?.media_kind === "tv"
+    ? tmdbIdentity.media_kind
+    : null;
+
   return {
     id: row.id,
     kind: row.kind,
@@ -389,8 +457,17 @@ function detailResponse(
         name: provider.streaming_providers?.name ?? "Unknown provider",
         logoUrl: provider.streaming_providers?.logo_url ?? null,
         offerType: provider.offer_type,
-        watchUrl: provider.watch_url,
+        watchUrl: buildWatchProviderUrl({
+          tmdbProviderId: provider.provider_id,
+          providerName: provider.streaming_providers?.name ?? "Unknown provider",
+          title: row.title,
+          tmdbWatchLink: provider.watch_url,
+        }),
       })),
+    externalStreamingLinks,
+    tmdbId,
+    tmdbMediaKind,
+    anilistId,
     warnings,
   };
 }
@@ -443,8 +520,14 @@ Deno.serve(async (request) => {
     const anilist = initial.media_external_ids.find((external) =>
       external.source === "anilist"
     );
+    const representative = initial.anime_series_members.find((member) =>
+      member.is_representative
+    );
+    const resolvedAnilistId = positiveInteger(anilist?.external_id) ??
+      positiveInteger(representative?.anilist_id);
     let warnings: string[] = [];
     let watchProviderCountry = country;
+    let externalStreamingLinks: AniListStreamingLink[] = [];
     if (tmdb) {
       const kind = tmdb.media_kind === "movie" ? "movie" : "tv";
       const refreshedTmdb = await refreshTmdb(
@@ -455,14 +538,29 @@ Deno.serve(async (request) => {
       );
       warnings = refreshedTmdb.warnings;
       watchProviderCountry = refreshedTmdb.watchProviderCountry;
-    } else if (anilist) {
-      warnings = await refreshAnime(initial, Number(anilist.external_id));
+    }
+    if (!tmdb && resolvedAnilistId !== null) {
+      const refreshedAnime = await refreshAnime(initial, resolvedAnilistId);
+      warnings = refreshedAnime.warnings;
+      externalStreamingLinks = refreshedAnime.externalStreamingLinks;
+    } else if (tmdb && resolvedAnilistId !== null) {
+      try {
+        externalStreamingLinks = await anilistStreamingLinks(resolvedAnilistId);
+      } catch (error) {
+        console.error("AniList streaming links refresh", error);
+        warnings.push("AniList streaming links are temporarily unavailable.");
+      }
     }
 
     const refreshed = await loadCatalogMedia(id);
     return jsonResponse(
       request,
-      detailResponse(refreshed ?? initial, watchProviderCountry, warnings),
+      detailResponse(
+        refreshed ?? initial,
+        watchProviderCountry,
+        warnings,
+        externalStreamingLinks,
+      ),
     );
   } catch (error) {
     return errorResponse(request, error);

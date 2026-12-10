@@ -25,6 +25,16 @@ const providerGroups: Array<{
     description: "Included with a streaming subscription",
   },
   {
+    offerType: "free",
+    label: "Free",
+    description: "Available to watch for free",
+  },
+  {
+    offerType: "ads",
+    label: "With ads",
+    description: "Available with advertising",
+  },
+  {
     offerType: "rent",
     label: "Rent",
     description: "Available as a timed rental",
@@ -59,9 +69,17 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
   }, [onClose]);
 
   const tmdbSearch = `https://www.themoviedb.org/search?query=${encodeURIComponent(item.media.title)}`;
-  const anilistSearch = `https://anilist.co/search/anime?search=${encodeURIComponent(item.media.title)}`;
   const selectedCountry = detail.data?.watchProviderCountry ?? country ?? "IN";
   const providers = detail.data?.watchProviders ?? [];
+  const streamingLinks = detail.data?.externalStreamingLinks ?? [];
+  const tmdbLink = detail.data?.tmdbId
+    ? detail.data.tmdbMediaKind
+      ? `https://www.themoviedb.org/${detail.data.tmdbMediaKind}/${detail.data.tmdbId}`
+      : tmdbSearch
+    : null;
+  const anilistLink = detail.data?.anilistId
+    ? `https://anilist.co/anime/${detail.data.anilistId}`
+    : null;
 
   return (
     <div
@@ -131,7 +149,8 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
                           className="flex items-center gap-3 rounded-xl border border-line bg-[#0d101b] p-3 transition hover:border-accent/50 hover:bg-accent/5"
                           href={href}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
+                          onMouseDown={(event) => event.stopPropagation()}
                         >
                           {provider.logoUrl
                             ? (
@@ -158,7 +177,43 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
               );
             })}
 
-            {providers.length === 0 && (
+            {streamingLinks.length > 0 && (
+              <section aria-labelledby="watch-anilist-streaming-heading">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 id="watch-anilist-streaming-heading" className="font-bold">
+                    Streaming Platforms (AniList)
+                  </h3>
+                  <p className="text-[11px] text-muted">Exact AniList listings</p>
+                </div>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {streamingLinks.map((link) => (
+                    <a
+                      key={`${link.site}-${link.url}-${link.language ?? ""}`}
+                      className="flex items-center gap-3 rounded-xl border border-line bg-[#0d101b] p-3 transition hover:border-accent/50 hover:bg-accent/5"
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onMouseDown={(event) => event.stopPropagation()}
+                    >
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/5 text-xs font-bold text-soft">
+                        {link.site.slice(0, 2).toUpperCase()}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-soft">
+                          {link.site}
+                        </span>
+                        {link.language && (
+                          <span className="block text-[11px] text-muted">{link.language}</span>
+                        )}
+                      </span>
+                      <span className="text-xs text-muted">↗</span>
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {providers.length === 0 && streamingLinks.length === 0 && (
               <div className="rounded-xl border border-dashed border-line bg-white/[2%] p-5 text-center">
                 <p className="text-sm font-semibold text-soft">No streaming offers are listed for {selectedCountry}.</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted">
@@ -167,14 +222,32 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2">
-              <a className="button-secondary text-xs" href={tmdbSearch} target="_blank" rel="noreferrer">
-                Find on TMDB ↗
-              </a>
-              <a className="button-secondary text-xs" href={anilistSearch} target="_blank" rel="noreferrer">
-                Find on AniList ↗
-              </a>
-            </div>
+            {(tmdbLink || anilistLink) && (
+              <footer className="flex flex-wrap gap-2">
+                {tmdbLink && (
+                  <a
+                    className="button-secondary text-xs"
+                    href={tmdbLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onMouseDown={(event) => event.stopPropagation()}
+                  >
+                    Find on TMDB ↗
+                  </a>
+                )}
+                {anilistLink && (
+                  <a
+                    className="button-secondary text-xs"
+                    href={anilistLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onMouseDown={(event) => event.stopPropagation()}
+                  >
+                    Find on AniList ↗
+                  </a>
+                )}
+              </footer>
+            )}
           </div>
         )}
 

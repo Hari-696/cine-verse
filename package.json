@@ -13,7 +13,7 @@
     "check:edge": "deno check --config supabase/functions/deno.json supabase/functions/media-search/index.ts supabase/functions/media-detail/index.ts supabase/functions/fcm-dispatcher/index.ts",
     "lint": "pnpm -r --if-present lint && deno lint --config supabase/functions/deno.json supabase/functions && deno fmt --check supabase/functions",
     "test": "pnpm -r --if-present test && pnpm test:edge && pnpm test:db",
-    "test:edge": "deno test --allow-env --config supabase/functions/deno.json supabase/functions/_shared/normalize_test.ts supabase/functions/_shared/tmdb_test.ts supabase/functions/_shared/watch-providers_test.ts supabase/functions/_shared/upsert_test.ts supabase/functions/_shared/fcm_test.ts",
+    "test:edge": "deno test --allow-env --config supabase/functions/deno.json supabase/functions/_shared/normalize_test.ts supabase/functions/_shared/tmdb_test.ts supabase/functions/_shared/anilist_test.ts supabase/functions/_shared/watch-providers_test.ts supabase/functions/_shared/upsert_test.ts supabase/functions/_shared/fcm_test.ts",
     "test:db": "node --test supabase/tests/rls.test.mjs",
     "typecheck": "pnpm --filter @cine-verse/contracts build && pnpm -r --if-present typecheck && pnpm check:edge"
   },

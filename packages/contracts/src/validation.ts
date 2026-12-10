@@ -1,4 +1,5 @@
 import type {
+  ExternalStreamingLinkDTO,
   MediaSearchResponseDTO,
   MediaSummaryDTO,
   ProfileDTO,
@@ -40,6 +41,12 @@ function string(value: unknown, path: string): string {
 function nullableString(value: unknown, path: string): string | null {
   if (value === null) return null;
   return string(value, path);
+}
+
+function httpUrl(value: unknown, path: string): string {
+  const result = string(value, path);
+  if (!/^https?:\/\/[^\s]+$/i.test(result)) fail(path, "an HTTP(S) URL");
+  return result;
 }
 
 function nullableNumber(value: unknown, path: string): number | null {
@@ -226,6 +233,30 @@ export function parseWatchProviders(value: unknown): WatchProviderDTO[] {
   if (!Array.isArray(value)) fail("watchProviders", "an array");
   return value.map((provider, index) =>
     parseWatchProvider(provider, `watchProviders[${index}]`)
+  );
+}
+
+export function parseExternalStreamingLink(
+  value: unknown,
+  path = "externalStreamingLink",
+): ExternalStreamingLinkDTO {
+  const input = record(value, path);
+  const site = string(input.site, `${path}.site`);
+  if (site.trim().length === 0) fail(`${path}.site`, "a non-empty string");
+  if (input.type !== "STREAMING") fail(`${path}.type`, "STREAMING");
+  return {
+    site,
+    url: httpUrl(input.url, `${path}.url`),
+    type: "STREAMING",
+    icon: nullableString(input.icon, `${path}.icon`),
+    language: nullableString(input.language, `${path}.language`),
+  };
+}
+
+export function parseExternalStreamingLinks(value: unknown): ExternalStreamingLinkDTO[] {
+  if (!Array.isArray(value)) fail("externalStreamingLinks", "an array");
+  return value.map((link, index) =>
+    parseExternalStreamingLink(link, `externalStreamingLinks[${index}]`)
   );
 }
 

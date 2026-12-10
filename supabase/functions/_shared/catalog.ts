@@ -180,6 +180,10 @@ export interface CatalogMediaRow {
     external_id: string;
     media_kind: "movie" | "tv" | "anime";
   }[];
+  anime_series_members: {
+    anilist_id: number;
+    is_representative: boolean;
+  }[];
   media_credits: {
     credit_key: string;
     role: "cast" | "crew";
@@ -209,6 +213,7 @@ export async function loadCatalogMedia(id: string): Promise<CatalogMediaRow | nu
       release_date, year, runtime_minutes, episode_count, vote_average,
       trailer_youtube_id, genres, canonical_source,
       media_external_ids(source, external_id, media_kind),
+      anime_series_members(anilist_id, is_representative),
       media_credits(credit_key, role, character_or_job, display_order, people(id, name, profile_url)),
       media_studios(studios(name)),
       media_watch_providers(provider_id, country, offer_type, watch_url, streaming_providers(tmdb_provider_id, name, logo_url))

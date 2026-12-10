@@ -50,6 +50,14 @@ export interface WatchProviderDTO {
   watchUrl: string | null;
 }
 
+export interface ExternalStreamingLinkDTO {
+  site: string;
+  url: string;
+  type: "STREAMING";
+  icon: string | null;
+  language: string | null;
+}
+
 export interface MediaDetailDTO extends MediaSummaryDTO {
   genres: string[];
   runtimeMinutes: number | null;
@@ -60,6 +68,10 @@ export interface MediaDetailDTO extends MediaSummaryDTO {
   credits: PersonCreditDTO[];
   watchProviderCountry: string;
   watchProviders: WatchProviderDTO[];
+  externalStreamingLinks: ExternalStreamingLinkDTO[];
+  tmdbId: number | null;
+  tmdbMediaKind: "movie" | "tv" | null;
+  anilistId: number | null;
 }
 
 export interface SourceAvailabilityDTO {
