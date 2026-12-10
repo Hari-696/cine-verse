@@ -42,6 +42,10 @@ R1 is highest priority and R5 is lowest. Sort highest priority first with `rank 
 
 ## Architecture, Data and Security Rules
 
+### Edge Function Isolation
+
+- Edge Functions under `supabase/functions/` must never import files outside `supabase/functions/`; keep their runtime code and shared modules self-contained for isolated local and cloud runtimes.
+
 ### RLS via RPCs
 
 - Keep Row Level Security enabled on all user tables.
@@ -80,9 +84,9 @@ npx pnpm lint
 npx pnpm test
 ```
 
-- `typecheck` builds contracts, typechecks workspace packages, and runs strict Deno checks for both Edge Function entry points.
+- `typecheck` builds contracts, typechecks workspace packages, and runs strict Deno checks for all Edge Function entry points.
 - `lint` runs workspace linters, Deno lint, and Deno formatting checks.
-- `test` runs contract tests, web mapper tests, Deno normalization/TMDB tests, and the PGlite DB/RLS suite. It does not require a hosted Supabase project.
+- `test` runs contract tests, web mapper tests, Deno normalization/TMDB/watch-provider/FCM tests, and the PGlite DB/RLS suite. It does not require a hosted Supabase project.
 - Useful focused commands are `npx pnpm test:edge`, `npx pnpm test:db`, and `npx pnpm --filter @cine-verse/contracts build`.
 - Use `npx pnpm build` for the workspace production build.
 - Keep commits small, focused, and conventional. Stage intended files explicitly and inspect `git status` before committing.

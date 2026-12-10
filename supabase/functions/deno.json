@@ -6,7 +6,6 @@
     "lib": ["deno.window", "dom", "dom.iterable", "es2022"]
   },
   "imports": {
-    "@cine-verse/contracts": "../../packages/contracts/dist/index.js",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.81.1"
   },
   "fmt": {

@@ -1,6 +1,20 @@
-import { parseWatchProviders, WATCH_PROVIDER_OFFER_TYPES } from "@cine-verse/contracts";
+const WATCH_PROVIDER_OFFER_TYPES = [
+  "flatrate",
+  "free",
+  "ads",
+  "rent",
+  "buy",
+] as const;
 
-type WatchProviderDTO = ReturnType<typeof parseWatchProviders>[number];
+type WatchProviderOfferType = (typeof WATCH_PROVIDER_OFFER_TYPES)[number];
+
+export interface WatchProviderDTO {
+  id: number;
+  name: string;
+  logoUrl: string | null;
+  offerType: WatchProviderOfferType;
+  watchUrl: string | null;
+}
 
 function record(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null
@@ -25,9 +39,47 @@ function tmdbImage(path: unknown): string | null {
   return value ? `https://image.tmdb.org/t/p/w500${value}` : null;
 }
 
+function parseWatchProvider(value: unknown, index: number): WatchProviderDTO {
+  const input = record(value);
+  const id = input.id;
+  if (typeof id !== "number" || !Number.isInteger(id) || id <= 0) {
+    throw new Error(`watchProviders[${index}].id must be a positive integer.`);
+  }
+  if (typeof input.name !== "string") {
+    throw new Error(`watchProviders[${index}].name must be a string.`);
+  }
+  if (input.logoUrl !== null && typeof input.logoUrl !== "string") {
+    throw new Error(`watchProviders[${index}].logoUrl must be a string or null.`);
+  }
+  if (input.watchUrl !== null && typeof input.watchUrl !== "string") {
+    throw new Error(`watchProviders[${index}].watchUrl must be a string or null.`);
+  }
+  if (
+    typeof input.offerType !== "string" ||
+    !WATCH_PROVIDER_OFFER_TYPES.some((offerType) => offerType === input.offerType)
+  ) {
+    throw new Error(`watchProviders[${index}].offerType is invalid.`);
+  }
+
+  return {
+    id,
+    name: input.name,
+    logoUrl: input.logoUrl,
+    offerType: input.offerType as WatchProviderOfferType,
+    watchUrl: input.watchUrl,
+  };
+}
+
+function parseWatchProviders(value: unknown): WatchProviderDTO[] {
+  if (!Array.isArray(value)) {
+    throw new Error("watchProviders must be an array.");
+  }
+  return value.map(parseWatchProvider);
+}
+
 /**
- * Normalize TMDB's snake_case watch/providers payload to the shared camelCase
- * DTO before runtime contract validation.
+ * Normalize TMDB's snake_case watch/providers payload to the camelCase DTO
+ * shape returned by the shared web contracts.
  */
 export function normalizeWatchProviders(
   body: unknown,
