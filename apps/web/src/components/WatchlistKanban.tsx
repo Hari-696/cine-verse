@@ -25,7 +25,7 @@ import {
   type WatchlistItemDTO,
 } from "@cine-verse/contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useRankSettings } from "../hooks/useProfile";
 import { useWatchlistAction } from "../hooks/useWatchlist";
@@ -51,28 +51,32 @@ function SortableWatchlistCard({ item, compact }: { item: WatchlistItemDTO; comp
     data: { rank: item.rank },
   });
 
+  const setCombinedRef = useCallback((node: HTMLDivElement | null) => {
+    setNodeRef(node);
+    setActivatorNodeRef(node);
+  }, [setActivatorNodeRef, setNodeRef]);
+
   const dragHandle = (
-    <button
-      ref={setActivatorNodeRef}
-      type="button"
+    <span
       className="cursor-grab rounded-md px-1.5 py-0.5 text-sm leading-none text-muted hover:bg-white/5 hover:text-white active:cursor-grabbing"
       title="Drag to change priority"
-      aria-label={`Drag ${item.media.title} to another priority`}
-      {...attributes}
-      {...(listeners ?? {})}
+      aria-hidden="true"
     >
       ⠿
-    </button>
+    </span>
   );
 
   return (
     <div
-      ref={setNodeRef}
+      ref={setCombinedRef}
+      className="cursor-grab rounded-[1.25rem] active:cursor-grabbing"
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
         opacity: isDragging ? 0.35 : 1,
       }}
+      {...attributes}
+      {...(listeners ?? {})}
     >
       <WatchlistCard item={item} compact={compact} dragHandle={dragHandle} />
     </div>

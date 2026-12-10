@@ -1,6 +1,11 @@
 import { formatDate, mediaKindLabel, errorMessage } from "../lib/format";
 import { parseRank, RANKS, type Rank, type WatchlistItemDTO } from "@cine-verse/contracts";
-import { useState, type ReactNode } from "react";
+import {
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { Link } from "react-router-dom";
 import { useWatchlistAction, type WatchlistAction } from "../hooks/useWatchlist";
 import { Poster } from "./Poster";
@@ -12,6 +17,18 @@ interface WatchlistCardProps {
   compact: boolean;
   dragHandle?: ReactNode;
   overlay?: boolean;
+}
+
+function stopInteractiveEvent(
+  event: ReactPointerEvent<HTMLElement> | ReactKeyboardEvent<HTMLElement>,
+): void {
+  const target = event.target;
+  if (
+    target instanceof Element &&
+    target.closest("button, select, a, input")
+  ) {
+    event.stopPropagation();
+  }
 }
 
 export function WatchlistCard({ item, compact, dragHandle, overlay = false }: WatchlistCardProps) {
@@ -29,10 +46,18 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
   }
 
   return (
-    <article className={`panel relative overflow-hidden ${compact ? "p-3" : "p-4"}`}>
+    <article
+      className={`panel relative overflow-hidden ${compact ? "p-3" : "p-4"}`}
+      onPointerDown={stopInteractiveEvent}
+      onKeyDownCapture={stopInteractiveEvent}
+    >
       <div className={`absolute inset-x-0 top-0 h-0.5 rank-stripe-${item.rank}`} />
       <div className="flex gap-4">
-        <Link to={`/title/${item.mediaId}`} className="shrink-0">
+        <Link
+          to={`/title/${item.mediaId}`}
+          className="shrink-0"
+          onPointerDown={stopInteractiveEvent}
+        >
           <Poster title={item.media.title} url={item.media.posterUrl} className={`${compact ? "h-[104px] w-[72px]" : "h-[148px] w-[102px]"} rounded-xl`} />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -45,11 +70,16 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
                 title="Dismiss and remove from watchlist"
                 aria-label={`Dismiss ${item.media.title}`}
                 disabled={action.isPending || overlay}
+                onPointerDown={stopInteractiveEvent}
                 onClick={() => void run({ type: "dismiss", mediaId: item.mediaId })}
               >×</button>
             </div>
           </div>
-          <Link to={`/title/${item.mediaId}`} className={`${compact ? "mt-2 text-sm" : "mt-3 text-base"} line-clamp-2 font-bold leading-snug hover:text-accent-bright`}>
+          <Link
+            to={`/title/${item.mediaId}`}
+            className={`${compact ? "mt-2 text-sm" : "mt-3 text-base"} line-clamp-2 font-bold leading-snug hover:text-accent-bright`}
+            onPointerDown={stopInteractiveEvent}
+          >
             {item.media.title}
           </Link>
           <p className="mt-1 text-xs text-muted">{mediaKindLabel(item.media.kind)}{item.media.year ? ` · ${item.media.year}` : ""}</p>
@@ -70,6 +100,7 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
           className="field min-w-0 flex-1 px-2.5 py-2 text-xs"
           value={item.rank}
           disabled={action.isPending || overlay}
+          onPointerDown={stopInteractiveEvent}
           aria-label={`Change priority for ${item.media.title}`}
           onChange={(event) => {
             const rank: Rank = parseRank(Number(event.target.value));
@@ -81,17 +112,18 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
         {!overlay && (
           <button
             className="button-secondary px-3 py-2 text-xs"
+            onPointerDown={stopInteractiveEvent}
             onClick={() => setWatchNowOpen(true)}
           >
             ▶ Watch now
           </button>
         )}
         {item.status === "active" ? (
-          <button className="button-secondary px-3 py-2 text-xs" disabled={action.isPending || overlay} onClick={() => void run({ type: "watched", mediaId: item.mediaId })}>
+          <button className="button-secondary px-3 py-2 text-xs" disabled={action.isPending || overlay} onPointerDown={stopInteractiveEvent} onClick={() => void run({ type: "watched", mediaId: item.mediaId })}>
             {action.isPending ? "Saving…" : "✓ Watched"}
           </button>
         ) : (
-          <button className="button-secondary px-3 py-2 text-xs" disabled={action.isPending || overlay} onClick={() => void run({ type: "restore", mediaId: item.mediaId })}>
+          <button className="button-secondary px-3 py-2 text-xs" disabled={action.isPending || overlay} onPointerDown={stopInteractiveEvent} onClick={() => void run({ type: "restore", mediaId: item.mediaId })}>
             {action.isPending ? "Saving…" : "↶ Restore"}
           </button>
         )}
