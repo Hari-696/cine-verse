@@ -47,8 +47,21 @@ const providerGroups: Array<{
   },
 ];
 
+function anilistFaviconUrl(url: string): string | null {
+  try {
+    const hostname = new URL(url).hostname;
+    if (!hostname) return null;
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=128`;
+  } catch {
+    return null;
+  }
+}
+
 function AniListStreamingLinkTile({ link }: { link: ExternalStreamingLinkDTO }) {
+  const [faviconFailed, setFaviconFailed] = useState(false);
   const [iconFailed, setIconFailed] = useState(false);
+  const faviconUrl = anilistFaviconUrl(link.url);
+  const usingAniListIcon = (!faviconUrl || faviconFailed) && Boolean(link.icon) && !iconFailed;
   const label = link.notes ? `${link.site} (${link.notes})` : link.site;
 
   return (
@@ -60,16 +73,25 @@ function AniListStreamingLinkTile({ link }: { link: ExternalStreamingLinkDTO }) 
       onMouseDown={(event) => event.stopPropagation()}
     >
       <span
-        className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg"
-        style={{ backgroundColor: link.color ?? "rgba(255, 255, 255, 0.05)" }}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 p-1.5"
+        style={usingAniListIcon && link.color ? { backgroundColor: link.color } : undefined}
         aria-hidden="true"
       >
-        {link.icon && !iconFailed
+        {faviconUrl && !faviconFailed
+          ? (
+            <img
+              src={faviconUrl}
+              alt=""
+              className="h-full w-full object-contain"
+              onError={() => setFaviconFailed(true)}
+            />
+          )
+          : link.icon && !iconFailed
           ? (
             <img
               src={link.icon}
               alt=""
-              className="h-full w-full object-contain"
+              className="h-full w-full p-1.5 object-contain"
               onError={() => setIconFailed(true)}
             />
           )
