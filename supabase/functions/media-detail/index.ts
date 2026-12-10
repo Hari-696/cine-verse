@@ -18,6 +18,7 @@ import {
   mergeTmdbCreditRows,
   mergeTmdbPeopleRows,
   mergeTmdbProviderRows,
+  TMDB_PROVIDER_CONFLICT_COLUMNS,
   type TmdbAvailabilityUpsertRow,
   type TmdbCreditUpsertRow,
   type TmdbPeopleUpsertRow,
@@ -157,7 +158,7 @@ async function persistTmdbProviders(
       if (id === null || !Number.isInteger(id) || id <= 0) return [];
       const displayPriority = numberValue(provider.display_priority);
       return [{
-        id,
+        tmdb_provider_id: id,
         name: text(provider.provider_name) ?? "Unknown provider",
         logo_url: tmdbImage(provider.logo_path, "w500"),
         display_priority: displayPriority !== null && Number.isInteger(displayPriority)
@@ -165,17 +166,17 @@ async function persistTmdbProviders(
           : 1000,
       }];
     }),
-    ["id"],
+    TMDB_PROVIDER_CONFLICT_COLUMNS,
     mergeTmdbProviderRows,
   );
   if (providerRows.length === 0) return;
 
   const { error: providerError } = await serviceClient()
     .from("streaming_providers")
-    .upsert(providerRows, { onConflict: "id" });
+    .upsert(providerRows, { onConflict: TMDB_PROVIDER_CONFLICT_COLUMNS.join(",") });
   if (providerError) throw providerError;
   const coverageRows = deduplicateUpsertRows(
-    providerRows.map((provider) => ({ provider_id: provider.id, country })),
+    providerRows.map((provider) => ({ provider_id: provider.tmdb_provider_id, country })),
     ["provider_id", "country"],
   );
   const { error: coverageError } = await serviceClient().from("watch_provider_coverage")

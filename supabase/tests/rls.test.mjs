@@ -39,6 +39,7 @@ before(async () => {
     "00004_watchlist_rpcs.sql",
     "00005_priority_decay.sql",
     "00006_push_tokens.sql",
+    "00007_streaming_provider_name_uniqueness.sql",
   ]) {
     try {
       await db.exec(await readFile(`${root}supabase/migrations/${name}`, "utf8"));
@@ -282,6 +283,71 @@ test("push token registration is caller-scoped through protected RPCs", async ()
   await db.query("SELECT public.unregister_push_token($1::text)", [token]);
   const removed = await db.query("SELECT count(*)::int AS count FROM public.push_tokens");
   assert.equal(removed.rows[0].count, 0);
+});
+
+test("distinct TMDB provider IDs can share the same streaming provider name", async () => {
+  await asPostgres();
+  await db.query(`
+    INSERT INTO public.streaming_providers (tmdb_provider_id, name, display_priority)
+    VALUES
+      (9100, 'Amazon Prime Video', 10),
+      (9101, 'Amazon Prime Video', 20)
+  `);
+
+  const providers = await db.query(`
+    SELECT tmdb_provider_id, name
+    FROM public.streaming_providers
+    WHERE tmdb_provider_id IN (9100, 9101)
+    ORDER BY tmdb_provider_id
+  `);
+  assert.deepEqual(providers.rows, [
+    { tmdb_provider_id: 9100, name: "Amazon Prime Video" },
+    { tmdb_provider_id: 9101, name: "Amazon Prime Video" },
+  ]);
+
+  await db.query(`
+    INSERT INTO public.watch_provider_coverage (provider_id, country)
+    VALUES (9100, 'IN'), (9101, 'IN')
+  `);
+  await db.query(`
+    INSERT INTO public.media_watch_providers (media_id, provider_id, country, offer_type)
+    VALUES ($1, 9100, 'IN', 'flatrate'), ($1, 9101, 'IN', 'flatrate')
+  `, [MEDIA_A]);
+  const availability = await db.query(`
+    SELECT provider_id
+    FROM public.media_watch_providers
+    WHERE media_id = $1
+    ORDER BY provider_id
+  `, [MEDIA_A]);
+  assert.deepEqual(availability.rows, [{ provider_id: 9100 }, { provider_id: 9101 }]);
+
+  await asUser(USER_A);
+  await db.query(
+    "SELECT * FROM public.update_profile('User A', 'IN', ARRAY[9100, 9101]::integer[], true)",
+  );
+  const selectedProviders = await db.query(`
+    SELECT provider_id
+    FROM public.user_providers
+    WHERE user_id = $1
+    ORDER BY provider_id
+  `, [USER_A]);
+  assert.deepEqual(selectedProviders.rows, [{ provider_id: 9100 }, { provider_id: 9101 }]);
+
+  await asPostgres();
+  await db.query(`
+    INSERT INTO public.streaming_providers (tmdb_provider_id, name, display_priority)
+    VALUES (9100, 'Amazon Prime Video', 5)
+    ON CONFLICT (tmdb_provider_id) DO UPDATE
+    SET display_priority = EXCLUDED.display_priority
+  `);
+  const updated = await db.query(`
+    SELECT display_priority
+    FROM public.streaming_providers
+    WHERE tmdb_provider_id = 9100
+  `);
+  assert.equal(updated.rows[0].display_priority, 5);
+
+  await db.query("DELETE FROM public.streaming_providers WHERE tmdb_provider_id IN (9100, 9101)");
 });
 
 test("profile updates are caller-scoped and anonymous RPC calls are rejected", async () => {

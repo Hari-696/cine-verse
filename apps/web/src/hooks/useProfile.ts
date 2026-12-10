@@ -44,17 +44,21 @@ export function useStreamingProviders() {
     staleTime: 24 * 60 * 60 * 1000,
     queryFn: async (): Promise<StreamingProviderDTO[]> => {
       const { data, error } = await supabase.from("streaming_providers")
-        .select("id, name, logo_url, display_priority")
+        .select("tmdb_provider_id, name, logo_url, display_priority")
         .order("display_priority")
         .order("name");
       if (error) throw error;
-      return (data as { id: number; name: string; logo_url: string | null; display_priority: number }[])
-        .map((provider) => ({
-          id: provider.id,
-          name: provider.name,
-          logoUrl: provider.logo_url,
-          displayPriority: provider.display_priority,
-        }));
+      return (data as {
+        tmdb_provider_id: number;
+        name: string;
+        logo_url: string | null;
+        display_priority: number;
+      }[]).map((provider) => ({
+        id: provider.tmdb_provider_id,
+        name: provider.name,
+        logoUrl: provider.logo_url,
+        displayPriority: provider.display_priority,
+      }));
     },
   });
 }
