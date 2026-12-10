@@ -8,6 +8,7 @@ Deno.test("AniList external links retain only valid STREAMING entries", () => {
       type: "STREAMING",
       icon: "https://example.test/netflix.png",
       language: "Japanese",
+      notes: "Official",
     },
     {
       site: "Crunchyroll",
@@ -15,6 +16,7 @@ Deno.test("AniList external links retain only valid STREAMING entries", () => {
       type: "STREAMING",
       icon: null,
       language: null,
+      notes: null,
     },
     {
       site: "Official Site",
@@ -46,6 +48,7 @@ Deno.test("AniList external links retain only valid STREAMING entries", () => {
       type: "STREAMING",
       icon: "https://example.test/netflix.png",
       language: "Japanese",
+      notes: "Official",
     },
     {
       site: "Crunchyroll",
@@ -53,6 +56,7 @@ Deno.test("AniList external links retain only valid STREAMING entries", () => {
       type: "STREAMING",
       icon: null,
       language: null,
+      notes: null,
     },
   ];
   if (JSON.stringify(links) !== JSON.stringify(expected)) {

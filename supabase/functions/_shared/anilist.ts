@@ -59,7 +59,7 @@ const DETAIL_QUERY = `
     Media(id: $id, type: ANIME) {
       ${CORE_FIELDS}
       ${RELATIONS}
-      externalLinks { site url type icon language }
+      externalLinks { site url type icon language notes }
     }
   }
 `;
@@ -67,7 +67,7 @@ const DETAIL_QUERY = `
 const STREAMING_LINKS_QUERY = `
   query CineVerseAnimeStreamingLinks($id: Int!) {
     Media(id: $id, type: ANIME) {
-      externalLinks { site url type icon language }
+      externalLinks { site url type icon language notes }
     }
   }
 `;
@@ -83,6 +83,7 @@ export interface AniListStreamingLink {
   type: "STREAMING";
   icon: string | null;
   language: string | null;
+  notes: string | null;
 }
 
 function optionalText(value: unknown): string | null {
@@ -118,6 +119,7 @@ export function filterAniListStreamingLinks(value: unknown): AniListStreamingLin
       type: "STREAMING",
       icon: optionalText(link.icon),
       language: optionalText(link.language),
+      notes: optionalText(link.notes),
     }];
   });
 }

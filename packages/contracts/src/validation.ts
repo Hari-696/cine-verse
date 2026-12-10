@@ -250,6 +250,7 @@ export function parseExternalStreamingLink(
     type: "STREAMING",
     icon: nullableString(input.icon, `${path}.icon`),
     language: nullableString(input.language, `${path}.language`),
+    notes: nullableString(input.notes, `${path}.notes`),
   };
 }
 

@@ -129,9 +129,11 @@ test("external streaming links require safe URLs and the STREAMING type", () => 
     type: "STREAMING",
     icon: null,
     language: "Japanese",
+    notes: "Official",
   }]);
   assert.equal(links[0]?.site, "Netflix");
   assert.equal(links[0]?.type, "STREAMING");
+  assert.equal(links[0]?.notes, "Official");
   assert.throws(() => parseExternalStreamingLinks([{
     site: "Unsafe",
     url: "javascript:alert(1)",

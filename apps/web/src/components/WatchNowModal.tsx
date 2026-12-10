@@ -1,10 +1,11 @@
 import type {
+  ExternalStreamingLinkDTO,
   MediaDetailDTO,
   WatchlistItemDTO,
   WatchProviderOfferType,
 } from "@cine-verse/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useProfile } from "../hooks/useProfile";
 import { edgeGet } from "../lib/edge";
 import { errorMessage } from "../lib/format";
@@ -45,6 +46,45 @@ const providerGroups: Array<{
     description: "Available for a one-time purchase",
   },
 ];
+
+function AniListStreamingLinkTile({ link }: { link: ExternalStreamingLinkDTO }) {
+  const [iconFailed, setIconFailed] = useState(false);
+  const label = link.notes ? `${link.site} (${link.notes})` : link.site;
+
+  return (
+    <a
+      className="flex items-center gap-3 rounded-xl border border-line bg-[#0d101b] p-3 transition hover:border-accent/50 hover:bg-accent/5"
+      href={link.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onMouseDown={(event) => event.stopPropagation()}
+    >
+      {link.icon && !iconFailed
+        ? (
+          <img
+            src={link.icon}
+            alt=""
+            className="h-9 w-9 rounded-lg bg-white/5 object-contain"
+            onError={() => setIconFailed(true)}
+          />
+        )
+        : (
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/5 text-xs font-bold text-soft">
+            {link.site.slice(0, 2).toUpperCase()}
+          </span>
+        )}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-soft" title={label}>
+          {label}
+        </span>
+        {link.language && (
+          <span className="block text-[11px] text-muted">{link.language}</span>
+        )}
+      </span>
+      <span className="text-xs text-muted">↗</span>
+    </a>
+  );
+}
 
 export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
   const profile = useProfile();
@@ -183,31 +223,16 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
                   <h3 id="watch-anilist-streaming-heading" className="font-bold">
                     Streaming Platforms (AniList)
                   </h3>
-                  <p className="text-[11px] text-muted">Exact AniList listings</p>
+                  <p className="text-[11px] text-muted">
+                    Global AniList listings · availability varies by region
+                  </p>
                 </div>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {streamingLinks.map((link) => (
-                    <a
-                      key={`${link.site}-${link.url}-${link.language ?? ""}`}
-                      className="flex items-center gap-3 rounded-xl border border-line bg-[#0d101b] p-3 transition hover:border-accent/50 hover:bg-accent/5"
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onMouseDown={(event) => event.stopPropagation()}
-                    >
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/5 text-xs font-bold text-soft">
-                        {link.site.slice(0, 2).toUpperCase()}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-soft">
-                          {link.site}
-                        </span>
-                        {link.language && (
-                          <span className="block text-[11px] text-muted">{link.language}</span>
-                        )}
-                      </span>
-                      <span className="text-xs text-muted">↗</span>
-                    </a>
+                  {streamingLinks.map((link, index) => (
+                    <AniListStreamingLinkTile
+                      key={`${link.site}-${link.url}-${link.language ?? ""}-${link.notes ?? ""}-${link.icon ?? ""}-${index}`}
+                      link={link}
+                    />
                   ))}
                 </div>
               </section>

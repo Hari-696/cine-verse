@@ -56,6 +56,7 @@ export interface ExternalStreamingLinkDTO {
   type: "STREAMING";
   icon: string | null;
   language: string | null;
+  notes: string | null;
 }
 
 export interface MediaDetailDTO extends MediaSummaryDTO {
