@@ -55,6 +55,7 @@ export interface ExternalStreamingLinkDTO {
   url: string;
   type: "STREAMING";
   icon: string | null;
+  color: string | null;
   language: string | null;
   notes: string | null;
 }

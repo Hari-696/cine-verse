@@ -249,6 +249,7 @@ export function parseExternalStreamingLink(
     url: httpUrl(input.url, `${path}.url`),
     type: "STREAMING",
     icon: nullableString(input.icon, `${path}.icon`),
+    color: nullableString(input.color, `${path}.color`),
     language: nullableString(input.language, `${path}.language`),
     notes: nullableString(input.notes, `${path}.notes`),
   };

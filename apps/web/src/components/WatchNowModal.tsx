@@ -59,20 +59,26 @@ function AniListStreamingLinkTile({ link }: { link: ExternalStreamingLinkDTO }) 
       rel="noopener noreferrer"
       onMouseDown={(event) => event.stopPropagation()}
     >
-      {link.icon && !iconFailed
-        ? (
-          <img
-            src={link.icon}
-            alt=""
-            className="h-9 w-9 rounded-lg bg-white/5 object-contain"
-            onError={() => setIconFailed(true)}
-          />
-        )
-        : (
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/5 text-xs font-bold text-soft">
-            {link.site.slice(0, 2).toUpperCase()}
-          </span>
-        )}
+      <span
+        className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg"
+        style={{ backgroundColor: link.color ?? "rgba(255, 255, 255, 0.05)" }}
+        aria-hidden="true"
+      >
+        {link.icon && !iconFailed
+          ? (
+            <img
+              src={link.icon}
+              alt=""
+              className="h-full w-full object-contain"
+              onError={() => setIconFailed(true)}
+            />
+          )
+          : (
+            <span className="text-xs font-bold text-soft">
+              {link.site.slice(0, 2).toUpperCase()}
+            </span>
+          )}
+      </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-soft" title={label}>
           {label}
@@ -230,7 +236,7 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {streamingLinks.map((link, index) => (
                     <AniListStreamingLinkTile
-                      key={`${link.site}-${link.url}-${link.language ?? ""}-${link.notes ?? ""}-${link.icon ?? ""}-${index}`}
+                      key={`${link.site}-${link.url}-${link.color ?? ""}-${link.language ?? ""}-${link.notes ?? ""}-${link.icon ?? ""}-${index}`}
                       link={link}
                     />
                   ))}
