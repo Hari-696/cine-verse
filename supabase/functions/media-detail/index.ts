@@ -12,6 +12,17 @@ import {
   preflight,
   requireMethod,
 } from "../_shared/http.ts";
+import {
+  deduplicateUpsertRows,
+  mergeTmdbAvailabilityRows,
+  mergeTmdbCreditRows,
+  mergeTmdbPeopleRows,
+  mergeTmdbProviderRows,
+  type TmdbAvailabilityUpsertRow,
+  type TmdbCreditUpsertRow,
+  type TmdbPeopleUpsertRow,
+  type TmdbProviderUpsertRow,
+} from "../_shared/upsert.ts";
 import { normalizeWatchProviders } from "../_shared/watch-providers.ts";
 import {
   tmdbCredits,
@@ -82,11 +93,19 @@ async function persistTmdbCredits(
   const entries = [...cast, ...crew];
   if (entries.length === 0) return;
 
-  const peopleRows = entries.map(({ credit }) => ({
-    tmdb_id: numberValue(credit.id),
-    name: text(credit.name) ?? "Unknown",
-    profile_url: tmdbImage(credit.profile_path, "w500"),
-  })).filter((person) => person.tmdb_id !== null);
+  const peopleRows = deduplicateUpsertRows<TmdbPeopleUpsertRow>(
+    entries.flatMap(({ credit }) => {
+      const tmdbId = numberValue(credit.id);
+      if (tmdbId === null) return [];
+      return [{
+        tmdb_id: tmdbId,
+        name: text(credit.name) ?? "Unknown",
+        profile_url: tmdbImage(credit.profile_path, "w500"),
+      }];
+    }),
+    ["tmdb_id"],
+    mergeTmdbPeopleRows,
+  );
   const { data: people, error: peopleError } = await serviceClient()
     .from("people")
     .upsert(peopleRows, { onConflict: "tmdb_id" })
@@ -96,19 +115,23 @@ async function persistTmdbCredits(
     (people ?? []).map((person) => [Number(person.tmdb_id), String(person.id)]),
   );
 
-  const rows = entries.map(({ credit, index, role }) => {
-    const tmdbId = numberValue(credit.id);
-    const personId = tmdbId === null ? undefined : personIds.get(tmdbId);
-    if (!personId) return null;
-    return {
-      media_id: mediaId,
-      person_id: personId,
-      credit_key: `tmdb:${text(credit.credit_id) ?? `${tmdbId}:${role}:${index}`}`,
-      role,
-      character_or_job: text(role === "cast" ? credit.character : credit.job),
-      display_order: index,
-    };
-  }).filter((row) => row !== null);
+  const rows = deduplicateUpsertRows<TmdbCreditUpsertRow>(
+    entries.flatMap(({ credit, index, role }) => {
+      const tmdbId = numberValue(credit.id);
+      const personId = tmdbId === null ? undefined : personIds.get(tmdbId);
+      if (!personId) return [];
+      return [{
+        media_id: mediaId,
+        person_id: personId,
+        credit_key: `tmdb:${text(credit.credit_id) ?? `${tmdbId}:${role}:${index}`}`,
+        role: role as TmdbCreditUpsertRow["role"],
+        character_or_job: text(role === "cast" ? credit.character : credit.job),
+        display_order: index,
+      }];
+    }),
+    ["media_id", "credit_key"],
+    mergeTmdbCreditRows,
+  );
   if (rows.length) {
     const { error } = await serviceClient()
       .from("media_credits")
@@ -125,40 +148,58 @@ async function persistTmdbProviders(
   if (!country) return;
   const regional = record(record(body.results)[country]);
   const link = text(regional.link);
-  const providers = new Map<number, Record<string, unknown>>();
-  for (const offerType of OFFER_TYPES) {
-    for (const provider of list(regional[offerType])) {
-      providers.set(Number(provider.provider_id), provider);
-    }
-  }
-  if (providers.size === 0) return;
+  const providerEntries = OFFER_TYPES.flatMap((offerType) =>
+    list(regional[offerType]).map((provider) => ({ provider, offerType }))
+  );
+  const providerRows = deduplicateUpsertRows<TmdbProviderUpsertRow>(
+    providerEntries.flatMap(({ provider }) => {
+      const id = numberValue(provider.provider_id);
+      if (id === null || !Number.isInteger(id) || id <= 0) return [];
+      const displayPriority = numberValue(provider.display_priority);
+      return [{
+        id,
+        name: text(provider.provider_name) ?? "Unknown provider",
+        logo_url: tmdbImage(provider.logo_path, "w500"),
+        display_priority: displayPriority !== null && Number.isInteger(displayPriority)
+          ? displayPriority
+          : 1000,
+      }];
+    }),
+    ["id"],
+    mergeTmdbProviderRows,
+  );
+  if (providerRows.length === 0) return;
 
-  const providerRows = Array.from(providers.values(), (provider) => ({
-    id: Number(provider.provider_id),
-    name: text(provider.provider_name) ?? "Unknown provider",
-    logo_url: tmdbImage(provider.logo_path, "w500"),
-    display_priority: numberValue(provider.display_priority) ?? 1000,
-  }));
   const { error: providerError } = await serviceClient()
     .from("streaming_providers")
     .upsert(providerRows, { onConflict: "id" });
   if (providerError) throw providerError;
+  const coverageRows = deduplicateUpsertRows(
+    providerRows.map((provider) => ({ provider_id: provider.id, country })),
+    ["provider_id", "country"],
+  );
   const { error: coverageError } = await serviceClient().from("watch_provider_coverage")
-    .upsert(
-      providerRows.map((provider) => ({ provider_id: provider.id, country })),
-      { onConflict: "provider_id,country" },
-    );
+    .upsert(coverageRows, { onConflict: "provider_id,country" });
   if (coverageError) throw coverageError;
 
-  const availabilityRows = OFFER_TYPES.flatMap((offerType) =>
-    list(regional[offerType]).map((provider) => ({
-      media_id: mediaId,
-      provider_id: Number(provider.provider_id),
-      country,
-      offer_type: offerType,
-      watch_url: link,
-    }))
+  const availabilityRows = deduplicateUpsertRows<TmdbAvailabilityUpsertRow>(
+    providerEntries.flatMap(({ provider, offerType }) => {
+      const providerId = numberValue(provider.provider_id);
+      if (providerId === null || !Number.isInteger(providerId) || providerId <= 0) {
+        return [];
+      }
+      return [{
+        media_id: mediaId,
+        provider_id: providerId,
+        country,
+        offer_type: offerType,
+        watch_url: link,
+      }];
+    }),
+    ["media_id", "provider_id", "country", "offer_type"],
+    mergeTmdbAvailabilityRows,
   );
+  if (availabilityRows.length === 0) return;
   const { error } = await serviceClient()
     .from("media_watch_providers")
     .upsert(availabilityRows, { onConflict: "media_id,provider_id,country,offer_type" });
@@ -262,21 +303,38 @@ async function refreshAnime(row: CatalogMediaRow, anilistId: number): Promise<st
 
     const studios = media.studios.nodes.filter((studio) => studio.isAnimationStudio);
     if (studios.length) {
-      const { data, error: studioError } = await serviceClient().from("studios").upsert(
+      const studioRows = deduplicateUpsertRows(
         studios.map((studio) => ({
           source: "anilist",
           external_id: String(studio.id),
           name: studio.name,
         })),
+        ["source", "external_id"],
+        (existing, incoming) => ({
+          ...existing,
+          name: existing.name || incoming.name,
+        }),
+      );
+      const { data, error: studioError } = await serviceClient().from("studios").upsert(
+        studioRows,
         { onConflict: "source,external_id" },
       ).select("id, external_id");
       if (studioError) throw studioError;
-      const { error: linkError } = await serviceClient().from("media_studios").upsert(
+      const mediaStudioRows = deduplicateUpsertRows(
         (data ?? []).map((studio) => ({
           media_id: row.id,
-          studio_id: studio.id,
+          studio_id: String(studio.id),
           is_primary: true,
         })),
+        ["media_id", "studio_id"],
+        (existing, incoming) => ({
+          ...existing,
+          is_primary: existing.is_primary || incoming.is_primary,
+        }),
+      );
+      if (mediaStudioRows.length === 0) return [];
+      const { error: linkError } = await serviceClient().from("media_studios").upsert(
+        mediaStudioRows,
         { onConflict: "media_id,studio_id" },
       );
       if (linkError) throw linkError;

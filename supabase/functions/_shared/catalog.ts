@@ -1,6 +1,7 @@
 import { serviceClient } from "./auth.ts";
 import { HttpError } from "./http.ts";
 import type { MediaSummary } from "./normalize.ts";
+import { deduplicateUpsertRows } from "./upsert.ts";
 
 export interface ExternalIdentity {
   source: "tmdb" | "anilist";
@@ -133,9 +134,25 @@ export async function attachExternalIdentity(
 
 export async function persistSeriesMembers(rows: SeriesMemberRow[]): Promise<void> {
   if (rows.length === 0) return;
+  const uniqueRows = deduplicateUpsertRows(
+    rows,
+    ["anilist_id"],
+    (existing, incoming) => {
+      const preferred = existing.match_confidence >= incoming.match_confidence
+        ? existing
+        : incoming;
+      return {
+        ...preferred,
+        member_position: Math.min(existing.member_position, incoming.member_position),
+        is_representative: existing.is_representative || incoming.is_representative,
+        mapping_version: Math.max(existing.mapping_version, incoming.mapping_version),
+        requires_review: existing.requires_review || incoming.requires_review,
+      };
+    },
+  );
   const { error } = await serviceClient()
     .from("anime_series_members")
-    .upsert(rows, { onConflict: "anilist_id" });
+    .upsert(uniqueRows, { onConflict: "anilist_id" });
   if (error) {
     console.error("Anime mapping write", error);
     throw new HttpError(500, "ANIME_MAPPING_FAILED", "Anime series mapping failed.");
