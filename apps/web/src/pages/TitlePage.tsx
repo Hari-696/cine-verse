@@ -81,8 +81,8 @@ export function TitlePage() {
             </div>
             <aside className="rounded-2xl border border-line bg-[#0d101b] p-5">
               <h2 className="font-bold">Where to watch</h2>
-              <p className="mt-1 text-xs leading-relaxed text-muted">Availability for {country ?? "your selected region"}.</p>
-              {item.watchProviders.length ? <ul className="mt-4 space-y-3">{item.watchProviders.map((provider) => <li key={`${provider.id}-${provider.offerType}`} className="flex items-center justify-between gap-3 text-sm"><span className="font-medium text-soft">{provider.name}</span><span className="shrink-0 text-[11px] text-muted">{offerLabels[provider.offerType]}</span></li>)}</ul> : <p className="mt-4 text-sm leading-relaxed text-muted">No offers are listed for this region. Availability can change; check your provider directly.</p>}
+              <p className="mt-1 text-xs leading-relaxed text-muted">Availability for {item.watchProviderCountry}.</p>
+              {item.watchProviders.length ? <ul className="mt-4 space-y-3">{item.watchProviders.map((provider) => <li key={`${provider.id}-${provider.offerType}`} className="flex items-center justify-between gap-3 text-sm"><a className="font-medium text-soft hover:text-accent-bright" href={provider.watchUrl ?? `https://www.themoviedb.org/search?query=${encodeURIComponent(item.title)}`} target="_blank" rel="noreferrer">{provider.name}</a><span className="shrink-0 text-[11px] text-muted">{offerLabels[provider.offerType]}</span></li>)}</ul> : <p className="mt-4 text-sm leading-relaxed text-muted">No offers are listed for this region. Availability can change; check your provider directly.</p>}
             </aside>
           </div>
         </div>

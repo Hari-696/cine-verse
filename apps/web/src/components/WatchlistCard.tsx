@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { useWatchlistAction, type WatchlistAction } from "../hooks/useWatchlist";
 import { Poster } from "./Poster";
 import { RankBadge } from "./RankBadge";
+import { WatchNowModal } from "./WatchNowModal";
 
 interface WatchlistCardProps {
   item: WatchlistItemDTO;
@@ -16,6 +17,7 @@ interface WatchlistCardProps {
 export function WatchlistCard({ item, compact, dragHandle, overlay = false }: WatchlistCardProps) {
   const action = useWatchlistAction();
   const [error, setError] = useState<string | null>(null);
+  const [watchNowOpen, setWatchNowOpen] = useState(false);
 
   async function run(next: WatchlistAction) {
     setError(null);
@@ -63,7 +65,7 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
           </div>
         </div>
       </div>
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <select
           className="field min-w-0 flex-1 px-2.5 py-2 text-xs"
           value={item.rank}
@@ -76,6 +78,14 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
         >
           {RANKS.map((rank) => <option key={rank} value={rank}>Rank {rank}</option>)}
         </select>
+        {!overlay && (
+          <button
+            className="button-secondary px-3 py-2 text-xs"
+            onClick={() => setWatchNowOpen(true)}
+          >
+            ▶ Watch now
+          </button>
+        )}
         {item.status === "active" ? (
           <button className="button-secondary px-3 py-2 text-xs" disabled={action.isPending || overlay} onClick={() => void run({ type: "watched", mediaId: item.mediaId })}>
             {action.isPending ? "Saving…" : "✓ Watched"}
@@ -87,6 +97,7 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
         )}
       </div>
       {error && <p className="mt-2 text-xs text-rose-300" role="alert">{error}</p>}
+      {watchNowOpen && <WatchNowModal item={item} onClose={() => setWatchNowOpen(false)} />}
     </article>
   );
 }

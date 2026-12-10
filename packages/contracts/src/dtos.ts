@@ -31,11 +31,23 @@ export interface PersonCreditDTO {
   profileUrl: string | null;
 }
 
+export const WATCH_PROVIDER_OFFER_TYPES = [
+  "flatrate",
+  "free",
+  "ads",
+  "rent",
+  "buy",
+] as const;
+
+export type WatchProviderOfferType =
+  (typeof WATCH_PROVIDER_OFFER_TYPES)[number];
+
 export interface WatchProviderDTO {
   id: number;
   name: string;
   logoUrl: string | null;
-  offerType: "flatrate" | "free" | "ads" | "rent" | "buy";
+  offerType: WatchProviderOfferType;
+  watchUrl: string | null;
 }
 
 export interface MediaDetailDTO extends MediaSummaryDTO {
@@ -46,6 +58,7 @@ export interface MediaDetailDTO extends MediaSummaryDTO {
   trailerYoutubeId: string | null;
   studios: string[];
   credits: PersonCreditDTO[];
+  watchProviderCountry: string;
   watchProviders: WatchProviderDTO[];
 }
 

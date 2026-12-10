@@ -4,7 +4,9 @@ import type {
   ProfileDTO,
   RankSettingDTO,
   WatchlistItemDTO,
+  WatchProviderDTO,
 } from "./dtos.js";
+import { WATCH_PROVIDER_OFFER_TYPES } from "./dtos.js";
 import {
   isDecayRank,
   isRank,
@@ -53,6 +55,12 @@ function nullableInteger(value: unknown, path: string): number | null {
   if (parsed !== null && !Number.isInteger(parsed)) {
     fail(path, "an integer or null");
   }
+  return parsed;
+}
+
+function integer(value: unknown, path: string): number {
+  const parsed = nullableInteger(value, path);
+  if (parsed === null) fail(path, "an integer");
   return parsed;
 }
 
@@ -192,6 +200,33 @@ export function parseRankSetting(value: unknown): RankSettingDTO {
     rank,
     decayDays: parseDecayDays(input.decayDays, "rankSetting.decayDays"),
   };
+}
+
+export function parseWatchProvider(
+  value: unknown,
+  path = "watchProvider",
+): WatchProviderDTO {
+  const input = record(value, path);
+  const id = integer(input.id, `${path}.id`);
+  if (id <= 0) fail(`${path}.id`, "a positive integer");
+  const offerType = string(input.offerType, `${path}.offerType`);
+  if (!WATCH_PROVIDER_OFFER_TYPES.some((type) => type === offerType)) {
+    fail(`${path}.offerType`, "a supported watch-provider offer type");
+  }
+  return {
+    id,
+    name: string(input.name, `${path}.name`),
+    logoUrl: nullableString(input.logoUrl, `${path}.logoUrl`),
+    offerType: offerType as WatchProviderDTO["offerType"],
+    watchUrl: nullableString(input.watchUrl, `${path}.watchUrl`),
+  };
+}
+
+export function parseWatchProviders(value: unknown): WatchProviderDTO[] {
+  if (!Array.isArray(value)) fail("watchProviders", "an array");
+  return value.map((provider, index) =>
+    parseWatchProvider(provider, `watchProviders[${index}]`)
+  );
 }
 
 export function parseProfile(value: unknown): ProfileDTO {

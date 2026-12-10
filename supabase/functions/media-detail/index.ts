@@ -1,4 +1,8 @@
-import { requireUser, serviceClient } from "../_shared/auth.ts";
+import {
+  type AuthenticatedContext,
+  requireUser,
+  serviceClient,
+} from "../_shared/auth.ts";
 import { anilistDetail, type AniListDetailMedia } from "../_shared/anilist.ts";
 import { type CatalogMediaRow, loadCatalogMedia } from "../_shared/catalog.ts";
 import {
@@ -8,6 +12,7 @@ import {
   preflight,
   requireMethod,
 } from "../_shared/http.ts";
+import { normalizeWatchProviders } from "../_shared/watch-providers.ts";
 import {
   tmdbCredits,
   tmdbDetails,
@@ -164,8 +169,8 @@ async function refreshTmdb(
   row: CatalogMediaRow,
   kind: "movie" | "tv",
   tmdbId: number,
-  country: string | null,
-): Promise<string[]> {
+  country: string,
+): Promise<{ warnings: string[]; watchProviderCountry: string }> {
   const [details, videos, credits, providers] = await Promise.allSettled([
     tmdbDetails(kind, tmdbId),
     tmdbVideos(kind, tmdbId),
@@ -173,6 +178,7 @@ async function refreshTmdb(
     tmdbWatchProviders(kind, tmdbId),
   ]);
   const warnings: string[] = [];
+  let watchProviderCountry = country;
 
   if (details.status === "fulfilled") {
     const body = details.value;
@@ -221,11 +227,16 @@ async function refreshTmdb(
     warnings.push("Credits are temporarily unavailable.");
   }
   if (providers.status === "fulfilled") {
-    await persistTmdbProviders(row.id, providers.value, country);
-  } else if (country) {
+    let available = normalizeWatchProviders(providers.value, watchProviderCountry);
+    if (available.length === 0 && watchProviderCountry === "IN") {
+      watchProviderCountry = "US";
+      available = normalizeWatchProviders(providers.value, watchProviderCountry);
+    }
+    await persistTmdbProviders(row.id, providers.value, watchProviderCountry);
+  } else {
     warnings.push("Regional watch providers are temporarily unavailable.");
   }
-  return warnings;
+  return { warnings, watchProviderCountry };
 }
 
 async function refreshAnime(row: CatalogMediaRow, anilistId: number): Promise<string[]> {
@@ -279,7 +290,7 @@ async function refreshAnime(row: CatalogMediaRow, anilistId: number): Promise<st
 
 function detailResponse(
   row: CatalogMediaRow,
-  country: string | null,
+  country: string,
   warnings: string[],
 ) {
   return {
@@ -311,20 +322,43 @@ function detailResponse(
         characterOrJob: credit.character_or_job,
         profileUrl: credit.people?.profile_url ?? null,
       })),
-    watchProviders: country
-      ? row.media_watch_providers
-        .filter((provider) =>
-          provider.country === country && provider.streaming_providers
-        )
-        .map((provider) => ({
-          id: provider.provider_id,
-          name: provider.streaming_providers?.name ?? "Unknown provider",
-          logoUrl: provider.streaming_providers?.logo_url ?? null,
-          offerType: provider.offer_type,
-        }))
-      : [],
+    watchProviderCountry: country,
+    watchProviders: row.media_watch_providers
+      .filter((provider) => provider.country === country && provider.streaming_providers)
+      .map((provider) => ({
+        id: provider.provider_id,
+        name: provider.streaming_providers?.name ?? "Unknown provider",
+        logoUrl: provider.streaming_providers?.logo_url ?? null,
+        offerType: provider.offer_type,
+        watchUrl: provider.watch_url,
+      })),
     warnings,
   };
+}
+
+async function resolveCountry(
+  request: Request,
+  auth: AuthenticatedContext,
+): Promise<string> {
+  const url = new URL(request.url);
+  const requested = url.searchParams.get("country")?.trim().toUpperCase();
+  if (requested) {
+    if (!/^[A-Z]{2}$/.test(requested)) {
+      throw new HttpError(400, "INVALID_COUNTRY", "Country must be an ISO alpha-2 code.");
+    }
+    return requested;
+  }
+
+  const { data, error } = await auth.client
+    .from("profiles")
+    .select("country")
+    .eq("id", auth.userId)
+    .maybeSingle();
+  if (error) {
+    throw new HttpError(500, "PROFILE_READ_FAILED", "Profile lookup failed.");
+  }
+  const profileCountry = data?.country?.trim().toUpperCase();
+  return profileCountry && /^[A-Z]{2}$/.test(profileCountry) ? profileCountry : "IN";
 }
 
 Deno.serve(async (request) => {
@@ -332,16 +366,13 @@ Deno.serve(async (request) => {
   if (options) return options;
   try {
     requireMethod(request, "GET");
-    await requireUser(request);
+    const auth = await requireUser(request);
     const url = new URL(request.url);
     const id = url.searchParams.get("id") ?? "";
     if (!UUID.test(id)) {
       throw new HttpError(400, "INVALID_MEDIA_ID", "A canonical media UUID is required.");
     }
-    const country = url.searchParams.get("country")?.toUpperCase() ?? null;
-    if (country && !/^[A-Z]{2}$/.test(country)) {
-      throw new HttpError(400, "INVALID_COUNTRY", "Country must be an ISO alpha-2 code.");
-    }
+    const country = await resolveCountry(request, auth);
 
     const initial = await loadCatalogMedia(id);
     if (!initial) {
@@ -354,15 +385,26 @@ Deno.serve(async (request) => {
       external.source === "anilist"
     );
     let warnings: string[] = [];
+    let watchProviderCountry = country;
     if (tmdb) {
       const kind = tmdb.media_kind === "movie" ? "movie" : "tv";
-      warnings = await refreshTmdb(initial, kind, Number(tmdb.external_id), country);
+      const refreshedTmdb = await refreshTmdb(
+        initial,
+        kind,
+        Number(tmdb.external_id),
+        country,
+      );
+      warnings = refreshedTmdb.warnings;
+      watchProviderCountry = refreshedTmdb.watchProviderCountry;
     } else if (anilist) {
       warnings = await refreshAnime(initial, Number(anilist.external_id));
     }
 
     const refreshed = await loadCatalogMedia(id);
-    return jsonResponse(request, detailResponse(refreshed ?? initial, country, warnings));
+    return jsonResponse(
+      request,
+      detailResponse(refreshed ?? initial, watchProviderCountry, warnings),
+    );
   } catch (error) {
     return errorResponse(request, error);
   }

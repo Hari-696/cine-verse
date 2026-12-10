@@ -175,6 +175,7 @@ export interface CatalogMediaRow {
     provider_id: number;
     country: string;
     offer_type: "flatrate" | "free" | "ads" | "rent" | "buy";
+    watch_url: string | null;
     streaming_providers: { id: number; name: string; logo_url: string | null } | null;
   }[];
 }
@@ -189,7 +190,7 @@ export async function loadCatalogMedia(id: string): Promise<CatalogMediaRow | nu
       media_external_ids(source, external_id, media_kind),
       media_credits(credit_key, role, character_or_job, display_order, people(id, name, profile_url)),
       media_studios(studios(name)),
-      media_watch_providers(provider_id, country, offer_type, streaming_providers(id, name, logo_url))
+      media_watch_providers(provider_id, country, offer_type, watch_url, streaming_providers(id, name, logo_url))
     `)
     .eq("id", id)
     .maybeSingle();

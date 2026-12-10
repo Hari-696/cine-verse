@@ -17,6 +17,7 @@ import {
   parseProfile,
   parseRank,
   parseRankSetting,
+  parseWatchProvider,
   parseWatchlistItem,
   rankAfterPriorityDrop,
 } from "../dist/index.js";
@@ -104,6 +105,20 @@ test("watched Ranks 1-4 may pause their deadline but retain their decay interval
 test("rank settings accept only Ranks 1-4", () => {
   assert.deepEqual(parseRankSetting({ rank: 4, decayDays: 90 }), { rank: 4, decayDays: 90 });
   assert.throws(() => parseRankSetting({ rank: 5, decayDays: 90 }), /1 to 4/);
+});
+
+test("watch providers validate normalized identifiers, offer types, and optional links", () => {
+  const provider = parseWatchProvider({
+    id: 8,
+    name: "Netflix",
+    logoUrl: "https://image.tmdb.org/t/p/w500/netflix.jpg",
+    offerType: "flatrate",
+    watchUrl: "https://www.themoviedb.org/movie/42/watch",
+  });
+  assert.equal(provider.offerType, "flatrate");
+  assert.equal(provider.watchUrl, "https://www.themoviedb.org/movie/42/watch");
+  assert.throws(() => parseWatchProvider({ ...provider, offerType: "unknown" }));
+  assert.throws(() => parseWatchProvider({ ...provider, id: 0 }));
 });
 
 test("profiles require uppercase ISO country codes or a nullable onboarding country", () => {
