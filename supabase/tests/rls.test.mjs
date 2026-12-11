@@ -40,6 +40,7 @@ before(async () => {
     "00005_priority_decay.sql",
     "00006_push_tokens.sql",
     "00007_streaming_provider_name_uniqueness.sql",
+    "00008_episode_progress.sql",
   ]) {
     try {
       await db.exec(await readFile(`${root}supabase/migrations/${name}`, "utf8"));
@@ -167,6 +168,66 @@ test("custom decay recalculates deadlines and watched/restore preserves invarian
   await db.query("SELECT * FROM public.restore_watchlist_item($1::uuid)", [MEDIA_A]);
   const floor = await db.query("SELECT status, rank, decay_days, decay_due_at FROM public.watchlist_items");
   assert.deepEqual(floor.rows[0], { status: "active", rank: 5, decay_days: null, decay_due_at: null });
+});
+
+test("episode progress is owner-scoped, validated, and auto-completes once", async () => {
+  await asUser(USER_A);
+  await db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 1)", [MEDIA_A]);
+  const item = await db.query("SELECT id::text AS id FROM public.watchlist_items");
+  const itemId = item.rows[0].id;
+
+  const updated = await db.query(
+    "SELECT watched_episodes, total_episodes, status, decay_due_at FROM public.update_episode_progress($1::uuid, 2, 24)",
+    [itemId],
+  );
+  assert.equal(updated.rows[0].watched_episodes, 2);
+  assert.equal(updated.rows[0].total_episodes, 24);
+  assert.equal(updated.rows[0].status, "active");
+  assert.notEqual(updated.rows[0].decay_due_at, null);
+
+  await asUser(USER_B);
+  await assert.rejects(
+    db.query(
+      "SELECT * FROM public.update_episode_progress($1::uuid, 3, 24)",
+      [itemId],
+    ),
+    /Watchlist item not found/,
+  );
+
+  await asUser(USER_A);
+  await assert.rejects(
+    db.query(
+      "SELECT * FROM public.update_episode_progress($1::uuid, -1, 24)",
+      [itemId],
+    ),
+    /zero or greater/,
+  );
+  await assert.rejects(
+    db.query(
+      "SELECT * FROM public.update_episode_progress($1::uuid, 1, -1)",
+      [itemId],
+    ),
+    /zero or greater/,
+  );
+
+  const completed = await db.query(
+    "SELECT watched_episodes, total_episodes, status, watched_at IS NOT NULL AS completed_at, decay_due_at FROM public.update_episode_progress($1::uuid, 24, 24)",
+    [itemId],
+  );
+  assert.equal(completed.rows[0].watched_episodes, 24);
+  assert.equal(completed.rows[0].status, "watched");
+  assert.equal(completed.rows[0].completed_at, true);
+  assert.equal(completed.rows[0].decay_due_at, null);
+
+  const watchedAt = await db.query("SELECT watched_at FROM public.watchlist_items");
+  await db.query(
+    "SELECT * FROM public.update_episode_progress($1::uuid, 24, 24)",
+    [itemId],
+  );
+  const repeated = await db.query("SELECT watched_at FROM public.watchlist_items");
+  assert.deepEqual(repeated.rows[0].watched_at, watchedAt.rows[0].watched_at);
+  const events = await db.query("SELECT count(*)::int AS count FROM public.watchlist_events WHERE event_type = 'watched'");
+  assert.equal(events.rows[0].count, 1);
 });
 
 test("dismissal and undo affect only the caller and never restore implicitly", async () => {

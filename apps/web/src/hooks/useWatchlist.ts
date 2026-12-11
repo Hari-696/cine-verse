@@ -1,64 +1,8 @@
-import {
-  parseWatchlistItem,
-  type MediaSummaryDTO,
-  type Rank,
-  type WatchlistItemDTO,
-} from "@cine-verse/contracts";
+import type { Rank, WatchlistItemDTO } from "@cine-verse/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { mapWatchlistItemRow, type WatchlistItemRow } from "../lib/mappers";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "./useAuth";
-
-interface WatchlistRow {
-  id: string;
-  media_id: string;
-  rank: number;
-  status: string;
-  rank_entered_at: string;
-  decay_days: number | null;
-  decay_due_at: string | null;
-  created_at: string;
-  updated_at: string;
-  media: {
-    id: string;
-    kind: string;
-    title: string;
-    original_title: string | null;
-    overview: string;
-    poster_url: string | null;
-    backdrop_url: string | null;
-    release_date: string | null;
-    year: number | null;
-    canonical_source: string;
-  };
-}
-
-function toWatchlistItem(row: WatchlistRow): WatchlistItemDTO {
-  const media: MediaSummaryDTO = {
-    id: row.media.id,
-    kind: row.media.kind as MediaSummaryDTO["kind"],
-    title: row.media.title,
-    originalTitle: row.media.original_title,
-    overview: row.media.overview,
-    posterUrl: row.media.poster_url,
-    backdropUrl: row.media.backdrop_url,
-    releaseDate: row.media.release_date,
-    year: row.media.year,
-    source: row.media.canonical_source as MediaSummaryDTO["source"],
-    matchedSeason: null,
-  };
-  return parseWatchlistItem({
-    id: row.id,
-    mediaId: row.media_id,
-    rank: row.rank,
-    status: row.status,
-    rankEnteredAt: row.rank_entered_at,
-    decayDays: row.decay_days,
-    decayDueAt: row.decay_due_at,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-    media,
-  });
-}
 
 export function useWatchlist() {
   const userId = useAuth().session?.user.id;
@@ -68,12 +12,12 @@ export function useWatchlist() {
     queryFn: async (): Promise<WatchlistItemDTO[]> => {
       const { data, error } = await supabase.from("watchlist_items").select(`
         id, media_id, rank, status, rank_entered_at, decay_days, decay_due_at,
-        created_at, updated_at,
+        watched_episodes, total_episodes, created_at, updated_at,
         media:media_items(id, kind, title, original_title, overview, poster_url,
           backdrop_url, release_date, year, canonical_source)
       `).order("rank").order("rank_entered_at");
       if (error) throw error;
-      return (data as unknown as WatchlistRow[]).map(toWatchlistItem);
+      return (data as unknown as WatchlistItemRow[]).map(mapWatchlistItemRow);
     },
   });
 }

@@ -97,6 +97,8 @@ export interface WatchlistItemDTO {
   rankEnteredAt: string;
   decayDays: number | null;
   decayDueAt: string | null;
+  watchedEpisodes: number;
+  totalEpisodes: number | null;
   createdAt: string;
   updatedAt: string;
   media: MediaSummaryDTO;

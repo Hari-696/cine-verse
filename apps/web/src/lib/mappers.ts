@@ -1,4 +1,10 @@
-import { parseProfile, type ProfileDTO } from "@cine-verse/contracts";
+import {
+  parseProfile,
+  parseWatchlistItem,
+  type MediaSummaryDTO,
+  type ProfileDTO,
+  type WatchlistItemDTO,
+} from "@cine-verse/contracts";
 
 export interface ProfileRow {
   id: string;
@@ -9,6 +15,34 @@ export interface ProfileRow {
   updated_at: string;
 }
 
+export interface WatchlistMediaRow {
+  id: string;
+  kind: string;
+  title: string;
+  original_title: string | null;
+  overview: string;
+  poster_url: string | null;
+  backdrop_url: string | null;
+  release_date: string | null;
+  year: number | null;
+  canonical_source: string;
+}
+
+export interface WatchlistItemRow {
+  id: string;
+  media_id: string;
+  rank: number;
+  status: string;
+  rank_entered_at: string;
+  decay_days: number | null;
+  decay_due_at: string | null;
+  watched_episodes: number;
+  total_episodes: number | null;
+  created_at: string;
+  updated_at: string;
+  media: WatchlistMediaRow;
+}
+
 /** Map PostgREST's snake_case profile row before DTO runtime validation. */
 export function mapProfileRow(row: ProfileRow): ProfileDTO {
   return parseProfile({
@@ -16,5 +50,40 @@ export function mapProfileRow(row: ProfileRow): ProfileDTO {
     displayName: row.display_name,
     country: row.country,
     onboardingCompletedAt: row.onboarding_completed_at,
+  });
+}
+
+/** Map a nested Supabase media row to the shared camelCase summary shape. */
+export function mapWatchlistMediaRow(row: WatchlistMediaRow): MediaSummaryDTO {
+  return {
+    id: row.id,
+    kind: row.kind as MediaSummaryDTO["kind"],
+    title: row.title,
+    originalTitle: row.original_title,
+    overview: row.overview,
+    posterUrl: row.poster_url,
+    backdropUrl: row.backdrop_url,
+    releaseDate: row.release_date,
+    year: row.year,
+    source: row.canonical_source as MediaSummaryDTO["source"],
+    matchedSeason: null,
+  };
+}
+
+/** Map every snake_case watchlist column before contract validation. */
+export function mapWatchlistItemRow(row: WatchlistItemRow): WatchlistItemDTO {
+  return parseWatchlistItem({
+    id: row.id,
+    mediaId: row.media_id,
+    rank: row.rank,
+    status: row.status,
+    rankEnteredAt: row.rank_entered_at,
+    decayDays: row.decay_days,
+    decayDueAt: row.decay_due_at,
+    watchedEpisodes: row.watched_episodes,
+    totalEpisodes: row.total_episodes,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    media: mapWatchlistMediaRow(row.media),
   });
 }

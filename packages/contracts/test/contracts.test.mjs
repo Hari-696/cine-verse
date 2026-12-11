@@ -46,6 +46,8 @@ function watchlist(overrides = {}) {
     rankEnteredAt: "2026-01-01T00:00:00.000Z",
     decayDays: 14,
     decayDueAt: "2026-01-15T00:00:00.000Z",
+    watchedEpisodes: 0,
+    totalEpisodes: 24,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
     media,
@@ -101,6 +103,18 @@ test("watched Ranks 1-4 may pause their deadline but retain their decay interval
   assert.equal(watched.status, "watched");
   assert.equal(watched.decayDays, 14);
   assert.throws(() => parseWatchlistItem(watchlist({ decayDays: 400 })), /1 to 365/);
+});
+
+test("episode progress requires non-negative counts within the known total", () => {
+  const progress = parseWatchlistItem(watchlist({ watchedEpisodes: 4, totalEpisodes: 24 }));
+  assert.equal(progress.watchedEpisodes, 4);
+  assert.equal(progress.totalEpisodes, 24);
+  assert.throws(() => parseWatchlistItem(watchlist({ watchedEpisodes: -1 })), /zero or greater/);
+  assert.throws(() => parseWatchlistItem(watchlist({ totalEpisodes: -1 })), /zero or greater/);
+  assert.throws(
+    () => parseWatchlistItem(watchlist({ watchedEpisodes: 25, totalEpisodes: 24 })),
+    /not greater than total episodes/,
+  );
 });
 
 test("rank settings accept only Ranks 1-4", () => {

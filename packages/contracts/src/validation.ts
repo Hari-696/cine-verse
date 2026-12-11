@@ -172,6 +172,23 @@ export function parseWatchlistItem(value: unknown): WatchlistItemDTO {
     input.decayDueAt,
     "watchlistItem.decayDueAt",
   );
+  const watchedEpisodes = integer(
+    input.watchedEpisodes,
+    "watchlistItem.watchedEpisodes",
+  );
+  const totalEpisodes = nullableInteger(
+    input.totalEpisodes,
+    "watchlistItem.totalEpisodes",
+  );
+  if (watchedEpisodes < 0) {
+    fail("watchlistItem.watchedEpisodes", "zero or greater");
+  }
+  if (totalEpisodes !== null && totalEpisodes < 0) {
+    fail("watchlistItem.totalEpisodes", "zero or greater");
+  }
+  if (totalEpisodes !== null && watchedEpisodes > totalEpisodes) {
+    fail("watchlistItem", "watched episodes not greater than total episodes");
+  }
 
   if (rank === 5 && (decayDays !== null || decayDueAt !== null)) {
     fail("watchlistItem", "NULL decay fields at Rank 5");
@@ -191,6 +208,8 @@ export function parseWatchlistItem(value: unknown): WatchlistItemDTO {
     ),
     decayDays,
     decayDueAt,
+    watchedEpisodes,
+    totalEpisodes,
     createdAt: isoDateTime(input.createdAt, "watchlistItem.createdAt"),
     updatedAt: isoDateTime(input.updatedAt, "watchlistItem.updatedAt"),
     media: parseMediaSummary(input.media, "watchlistItem.media"),
