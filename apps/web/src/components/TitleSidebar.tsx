@@ -1,0 +1,232 @@
+import { useState } from "react";
+import {
+  parseRank,
+  RANKS,
+  RANK_LABELS,
+  type Rank,
+  type MediaDetailDTO,
+} from "@cine-verse/contracts";
+import { useWatchlist, useWatchlistAction } from "../hooks/useWatchlist";
+import { useWatchlistEntryEditor } from "../hooks/useWatchlistEntryEditor";
+import { Poster } from "./Poster";
+import { WatchlistPosterAction } from "./WatchlistPosterAction";
+import { editorMediaFromDetail } from "../lib/watchlist-entry";
+import {
+  errorMessage,
+  formatDate,
+  formatRuntime,
+  mediaKindLabel,
+} from "../lib/format";
+
+interface TitleSidebarProps {
+  item: MediaDetailDTO;
+  onWatchNow: () => void;
+}
+
+function statusLabel(status: string | null): string | null {
+  if (!status) return null;
+  const labels: Record<string, string> = {
+    RELEASING: "Airing",
+    FINISHED: "Finished",
+    NOT_YET_RELEASED: "Upcoming",
+    PAUSED: "Paused",
+    CANCELLED: "Cancelled",
+    HIATUS: "Hiatus",
+  };
+  return labels[status] ?? status.replaceAll("_", " ").toLowerCase();
+}
+
+export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
+  const watchlist = useWatchlist();
+  const action = useWatchlistAction();
+  const editor = useWatchlistEntryEditor();
+  const [rankError, setRankError] = useState<string | null>(null);
+
+  const watchlistItem = watchlist.data?.find((entry) => entry.mediaId === item.id);
+  const membership = editor.membership(item.id);
+  const currentRank = watchlistItem?.rank ?? 3;
+  const runtime = formatRuntime(item.runtimeMinutes);
+  const totalEpisodes = item.totalEpisodes;
+  const airingStatus = statusLabel(item.status);
+  const editorMedia = editorMediaFromDetail(item);
+
+  async function changeRank(nextRank: Rank) {
+    setRankError(null);
+    if (!watchlistItem) return;
+    try {
+      await action.mutateAsync({
+        type: "rank",
+        mediaId: watchlistItem.mediaId,
+        rank: nextRank,
+      });
+    } catch (reason) {
+      setRankError(errorMessage(reason));
+    }
+  }
+
+  const tmdbLink = item.tmdbId
+    ? `https://www.themoviedb.org/${item.tmdbMediaKind ?? "movie"}/${item.tmdbId}`
+    : null;
+  const anilistLink = item.anilistId
+    ? `https://anilist.co/anime/${item.anilistId}`
+    : null;
+
+  return (
+    <aside className="min-w-0 lg:w-[260px] lg:self-start lg:sticky lg:top-24">
+      <div className="mx-auto w-full max-w-[260px] lg:mx-0">
+        <div className="poster-action-host relative overflow-hidden rounded-2xl bg-white/[3%] shadow-2xl shadow-black/45">
+          <Poster
+            title={item.title}
+            url={item.posterUrl}
+            className="aspect-[2/3] w-full"
+          />
+          <WatchlistPosterAction media={editorMedia} />
+        </div>
+
+        <div className="mt-4 flex gap-2">
+          <button type="button" className="button-primary flex-1" onClick={onWatchNow}>
+            ▶ Watch Now
+          </button>
+          <button
+            type="button"
+            className="button-secondary h-10 w-10 shrink-0 rounded-xl"
+            aria-label={
+              membership === "unknown"
+                ? "Watchlist status unavailable"
+                : `Add ${item.title} to watchlist`
+            }
+            disabled={membership === "unknown"}
+            onClick={() => void editor.openEntry(editorMedia)}
+          >
+            +
+          </button>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {tmdbLink && (
+            <a
+              href={tmdbLink}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-[11px] font-semibold text-soft hover:text-white"
+            >
+              TMDB
+            </a>
+          )}
+          {anilistLink && (
+            <a
+              href={anilistLink}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-[11px] font-semibold text-soft hover:text-white"
+            >
+              AL
+            </a>
+          )}
+        </div>
+
+        <section className="mt-5 rounded-2xl border border-line/80 bg-white/[2%] p-4">
+          <h2 className="text-sm font-bold text-soft mb-4">Info</h2>
+          <dl className="space-y-3">
+            {watchlistItem && (
+              <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-sm">
+                <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                  Priority Rank
+                </dt>
+                <dd className="col-span-2">
+                  <select
+                    className="field py-2 text-sm"
+                    value={currentRank}
+                    disabled={action.isPending}
+                    aria-label="Watchlist priority"
+                    onChange={(event) =>
+                      changeRank(parseRank(Number(event.target.value)))
+                    }
+                  >
+                    {RANKS.map((rank) => (
+                      <option key={rank} value={rank}>
+                        R{rank} {RANK_LABELS[rank]}
+                      </option>
+                    ))}
+                  </select>
+                </dd>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-sm">
+              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                Type
+              </dt>
+              <dd className="col-span-2 font-medium text-soft">
+                {mediaKindLabel(item.kind)}
+              </dd>
+              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                {item.kind === "movie" ? "Runtime" : "Episodes"}
+              </dt>
+              <dd className="col-span-2 font-medium text-soft">
+                {item.kind === "movie"
+                  ? runtime ?? "Not listed"
+                  : totalEpisodes ?? "Not listed"}
+              </dd>
+              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                Status
+              </dt>
+              <dd className="col-span-2 font-medium text-soft">
+                {airingStatus ?? "Not listed"}
+              </dd>
+              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                Release Date
+              </dt>
+              <dd className="col-span-2 font-medium text-soft">
+                {formatDate(item.releaseDate)}
+              </dd>
+              {watchlistItem?.startDate && (
+                <>
+                  <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                    Start Date
+                  </dt>
+                  <dd className="col-span-2 font-medium text-soft">
+                    {formatDate(watchlistItem.startDate)}
+                  </dd>
+                </>
+              )}
+              {watchlistItem?.endDate && (
+                <>
+                  <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                    End Date
+                  </dt>
+                  <dd className="col-span-2 font-medium text-soft">
+                    {formatDate(watchlistItem.endDate)}
+                  </dd>
+                </>
+              )}
+              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                Country / Language
+              </dt>
+              <dd className="col-span-2 font-medium text-soft">
+                {item.watchProviderCountry ?? "Not listed"}
+              </dd>
+              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                Studios / Directors
+              </dt>
+              <dd className="col-span-2 font-medium text-soft line-clamp-2">
+                {item.studios.join(", ") || "Not listed"}
+              </dd>
+              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                Genres
+              </dt>
+              <dd className="col-span-2 font-medium text-soft">
+                {item.genres.join(", ") || "Not listed"}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        {rankError && (
+          <p className="mt-3 text-xs leading-relaxed text-rose-300" role="alert">
+            {rankError}
+          </p>
+        )}
+      </div>
+    </aside>
+  );
+}
