@@ -107,11 +107,21 @@ export interface NextAiringEpisodeDTO {
   airingAt: string;
 }
 
+export interface MediaSeasonDTO {
+  seasonNumber: number;
+  name: string;
+  episodeCount: number;
+  airYear: number | null;
+  posterUrl: string | null;
+}
+
 export interface MediaDetailDTO extends MediaSummaryDTO {
   genres: string[];
   runtimeMinutes: number | null;
   episodeCount: number | null;
+  totalEpisodes: number | null;
   seasonCount: number | null;
+  seasons: MediaSeasonDTO[];
   voteAverage: number | null;
   averageScore: number | null;
   status: string | null;

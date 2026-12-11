@@ -3,6 +3,7 @@ import {
   type CatalogMediaRow,
   type ExternalIdentity,
   loadCatalogMedia,
+  loadCatalogMediaByAniListId,
   loadCatalogMediaByExternalIdentity,
   persistMediaSummary,
 } from "../_shared/catalog.ts";
@@ -127,6 +128,13 @@ async function resolveCatalogMedia(
   reference: MediaReference,
 ): Promise<CatalogMediaRow | null> {
   if (reference.type === "canonical") return loadCatalogMedia(reference.id);
+
+  if (reference.identity.source === "anilist") {
+    const series = await loadCatalogMediaByAniListId(
+      Number(reference.identity.externalId),
+    );
+    if (series) return series;
+  }
 
   const existing = await loadCatalogMediaByExternalIdentity(reference.identity);
   if (existing) return existing;
@@ -505,6 +513,9 @@ function detailResponse(
   const recommendations = row.kind === "anime"
     ? animeRich?.recommendations ?? tmdbRich?.recommendations ?? []
     : tmdbRich?.recommendations ?? [];
+  const seasons = tmdbRich?.seasons.length ? tmdbRich.seasons : animeRich?.seasons ?? [];
+  const totalEpisodes = tmdbRich?.totalEpisodes ??
+    animeRich?.totalEpisodes ?? null;
 
   return {
     id: row.id,
@@ -521,7 +532,9 @@ function detailResponse(
     genres: animeRich?.genres ?? tmdbRich?.genres ?? row.genres,
     runtimeMinutes: row.runtime_minutes,
     episodeCount: row.episode_count,
-    seasonCount: tmdbRich?.seasonCount ?? null,
+    totalEpisodes,
+    seasonCount: seasons.length > 0 ? seasons.length : tmdbRich?.seasonCount ?? null,
+    seasons,
     voteAverage: row.vote_average === null ? null : Number(row.vote_average),
     averageScore: animeRich?.averageScore ?? null,
     status: animeRich?.status ?? null,

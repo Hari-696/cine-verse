@@ -1,7 +1,7 @@
 import { cacheKey, readCache, writeCache } from "./cache.ts";
 import { edgeEnv } from "./env.ts";
 import { HttpError } from "./http.ts";
-import type { AniListMedia } from "./normalize.ts";
+import type { AniListDetailedMedia, AniListMedia } from "./normalize.ts";
 
 const CORE_FIELDS = `
   id
@@ -109,8 +109,27 @@ const DETAIL_QUERY = `
             type
             format
             title { romaji english native }
+            episodes
+            season
+            seasonYear
             coverImage { extraLarge large }
             startDate { year month day }
+            relations {
+              edges {
+                relationType
+                node {
+                  id
+                  type
+                  format
+                  title { romaji english native }
+                  episodes
+                  season
+                  seasonYear
+                  coverImage { extraLarge large }
+                  startDate { year month day }
+                }
+              }
+            }
           }
         }
       }
@@ -200,7 +219,7 @@ export interface AniListSearchPage {
   hasMore: boolean;
 }
 
-export interface AniListDetailMedia extends AniListMedia {
+export interface AniListDetailMedia extends AniListDetailedMedia {
   duration: number | null;
   episodes: number | null;
   status: string | null;

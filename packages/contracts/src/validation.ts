@@ -7,6 +7,7 @@ import type {
   MediaRecommendationDTO,
   MediaRelationDTO,
   MediaSearchResponseDTO,
+  MediaSeasonDTO,
   MediaStaffDTO,
   MediaSummaryDTO,
   MediaVoiceActorDTO,
@@ -326,6 +327,35 @@ function parseNextAiringEpisode(
   };
 }
 
+export function parseMediaSeason(
+  value: unknown,
+  path = "season",
+): MediaSeasonDTO {
+  const input = record(value, path);
+  const seasonNumber = integer(input.seasonNumber, `${path}.seasonNumber`);
+  if (seasonNumber <= 0) fail(`${path}.seasonNumber`, "a positive integer");
+  return {
+    seasonNumber,
+    name: string(input.name, `${path}.name`),
+    episodeCount: nonNegativeInteger(
+      input.episodeCount,
+      `${path}.episodeCount`,
+    ),
+    airYear: nullableInteger(input.airYear, `${path}.airYear`),
+    posterUrl: nullableString(input.posterUrl, `${path}.posterUrl`),
+  };
+}
+
+export function parseMediaSeasons(
+  value: unknown,
+  path = "seasons",
+): MediaSeasonDTO[] {
+  if (!Array.isArray(value)) fail(path, "an array");
+  return value.map((season, index) =>
+    parseMediaSeason(season, `${path}[${index}]`)
+  );
+}
+
 export function parseMediaDetail(
   value: unknown,
   path = "mediaDetail",
@@ -361,6 +391,7 @@ export function parseMediaDetail(
   if (!Array.isArray(input.recommendations)) {
     fail(`${path}.recommendations`, "an array");
   }
+  const seasons = parseMediaSeasons(input.seasons, `${path}.seasons`);
 
   return {
     ...summary,
@@ -373,10 +404,15 @@ export function parseMediaDetail(
       input.episodeCount,
       `${path}.episodeCount`,
     ),
+    totalEpisodes: nullableNonNegativeInteger(
+      input.totalEpisodes,
+      `${path}.totalEpisodes`,
+    ),
     seasonCount: nullableNonNegativeInteger(
       input.seasonCount,
       `${path}.seasonCount`,
     ),
+    seasons,
     voteAverage,
     averageScore,
     status: nullableString(input.status, `${path}.status`),

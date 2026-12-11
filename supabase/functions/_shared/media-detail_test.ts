@@ -1,4 +1,10 @@
-import { normalizeAniListDetail, normalizeTmdbDetail } from "./media-detail.ts";
+import {
+  normalizeAniListDetail,
+  normalizeAniListSeasons,
+  normalizeTmdbDetail,
+  normalizeTmdbSeasons,
+  totalSeasonEpisodes,
+} from "./media-detail.ts";
 
 function assertEquals(actual: unknown, expected: unknown): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -77,6 +83,155 @@ Deno.test("TMDB detail normalization extracts cast, creators, trailer, and recom
   assertEquals(detail.recommendations[0]?.year, 2025);
 });
 
+Deno.test("TMDB season normalization orders main seasons and excludes specials", () => {
+  const seasons = normalizeTmdbSeasons([
+    {
+      season_number: 2,
+      name: "Season 2",
+      episode_count: 12,
+      air_date: "2017-04-01",
+      poster_path: "/season-2.jpg",
+    },
+    {
+      season_number: 0,
+      name: "Specials",
+      episode_count: 4,
+      air_date: "2011-01-01",
+      poster_path: "/specials.jpg",
+    },
+    {
+      season_number: 1,
+      name: "Season 1",
+      episode_count: 25,
+      air_date: "2013-04-07",
+      poster_path: "/season-1.jpg",
+    },
+  ]);
+
+  assertEquals(seasons.map((season) => season.seasonNumber), [1, 2]);
+  assertEquals(seasons[0]?.name, "Season 1");
+  assertEquals(seasons[0]?.episodeCount, 25);
+  assertEquals(seasons[0]?.airYear, 2013);
+  assertEquals(
+    seasons[0]?.posterUrl,
+    "https://image.tmdb.org/t/p/w500/season-1.jpg",
+  );
+  assertEquals(totalSeasonEpisodes(seasons), 37);
+});
+
+Deno.test("TMDB detail normalization aggregates episode counts across main seasons", () => {
+  const detail = normalizeTmdbDetail({
+    number_of_episodes: 89,
+    number_of_seasons: 4,
+    seasons: [
+      { season_number: 0, name: "Specials", episode_count: 3 },
+      { season_number: 1, name: "Season 1", episode_count: 25 },
+      { season_number: 2, name: "Season 2", episode_count: 12 },
+      { season_number: 3, name: "Season 3", episode_count: 22 },
+      { season_number: 4, name: "Season 4", episode_count: 30 },
+    ],
+  }, "tv");
+
+  assertEquals(detail.seasonCount, 4);
+  assertEquals(detail.totalEpisodes, 89);
+  assertEquals(detail.seasons.length, 4);
+});
+
+Deno.test("AniList season normalization follows the ordered SEQUEL chain", () => {
+  const seasons = normalizeAniListSeasons({
+    id: 100,
+    title: { english: "Season 1", romaji: "Season 1" },
+    episodes: 25,
+    seasonYear: 2013,
+    coverImage: { extraLarge: "https://example.test/season-1.jpg" },
+    relations: {
+      edges: [{
+        relationType: "SEQUEL",
+        node: {
+          id: 102,
+          title: { english: "Season 3", romaji: "Season 3" },
+          episodes: 22,
+          seasonYear: 2018,
+          coverImage: { extraLarge: "https://example.test/season-3.jpg" },
+        },
+      }, {
+        relationType: "SEQUEL",
+        node: {
+          id: 101,
+          title: { english: "Season 2", romaji: "Season 2" },
+          episodes: 12,
+          seasonYear: 2017,
+          coverImage: { extraLarge: "https://example.test/season-2.jpg" },
+          relations: {
+            edges: [{
+              relationType: "SEQUEL",
+              node: {
+                id: 102,
+                title: { english: "Season 3", romaji: "Season 3" },
+                episodes: 22,
+                seasonYear: 2018,
+                coverImage: { extraLarge: "https://example.test/season-3.jpg" },
+              },
+            }],
+          },
+        },
+      }, {
+        relationType: "SIDE_STORY",
+        node: {
+          id: 200,
+          title: { english: "OVA", romaji: "OVA" },
+          episodes: 3,
+          seasonYear: 2013,
+        },
+      }],
+    },
+  });
+
+  assertEquals(seasons.map((season) => season.name), [
+    "Season 1",
+    "Season 2",
+    "Season 3",
+  ]);
+  assertEquals(seasons.map((season) => season.seasonNumber), [1, 2, 3]);
+  assertEquals(seasons.map((season) => season.airYear), [2013, 2017, 2018]);
+  assertEquals(totalSeasonEpisodes(seasons), 59);
+});
+
+Deno.test("AniList season normalization uses the media ID as an equal-year tie-breaker", () => {
+  const seasons = normalizeAniListSeasons({
+    id: 100,
+    title: { english: "Current Season", romaji: "Current Season" },
+    episodes: 12,
+    seasonYear: 2019,
+    relations: {
+      edges: [{
+        relationType: "SEQUEL",
+        node: {
+          id: 202,
+          title: { english: "Later ID", romaji: "Later ID" },
+          episodes: 12,
+          seasonYear: 2020,
+        },
+      }, {
+        relationType: "SEQUEL",
+        node: {
+          id: 101,
+          title: { english: "Earlier ID", romaji: "Earlier ID" },
+          episodes: 12,
+          seasonYear: 2020,
+        },
+      }],
+    },
+  });
+
+  assertEquals(seasons.map((season) => season.name), [
+    "Current Season",
+    "Earlier ID",
+    "Later ID",
+  ]);
+  assertEquals(seasons.map((season) => season.seasonNumber), [1, 2, 3]);
+});
+
 Deno.test("AniList detail normalization sanitizes metadata and keeps rich anime sections", () => {
   const detail = normalizeAniListDetail({
     id: 42,
@@ -136,8 +291,12 @@ Deno.test("AniList detail normalization sanitizes metadata and keeps rich anime 
           type: "ANIME",
           format: "TV",
           title: { english: "Example Prequel", romaji: null, native: null },
+          episodes: 10,
+          season: "WINTER",
+          seasonYear: 2025,
           coverImage: { extraLarge: "https://example.test/prequel.jpg", large: null },
           startDate: { year: 2025, month: 1, day: 1 },
+          relations: { edges: [] },
         },
       }],
     },
@@ -177,6 +336,10 @@ Deno.test("AniList detail normalization sanitizes metadata and keeps rich anime 
   assertEquals(detail.characters[0]?.voiceActors[0]?.name, "Voice Actor");
   assertEquals(detail.relations[0]?.id, "anilist:anime:41");
   assertEquals(detail.relations[0]?.relationType, "PREQUEL");
+  assertEquals(detail.seasons.length, 1);
+  assertEquals(detail.seasons[0]?.seasonNumber, 1);
+  assertEquals(detail.seasons[0]?.episodeCount, 24);
+  assertEquals(detail.totalEpisodes, 24);
   assertEquals(detail.recommendations[0]?.id, "anilist:anime:43");
   assertEquals(detail.externalStreamingLinks[0]?.notes, "Official");
 });

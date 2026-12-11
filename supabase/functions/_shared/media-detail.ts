@@ -47,11 +47,21 @@ export interface DetailRecommendation {
   source: DetailSource;
 }
 
+export interface DetailSeason {
+  seasonNumber: number;
+  name: string;
+  episodeCount: number;
+  airYear: number | null;
+  posterUrl: string | null;
+}
+
 export interface TmdbRichDetail {
   genres: string[];
   runtimeMinutes: number | null;
   episodeCount: number | null;
+  totalEpisodes: number | null;
   seasonCount: number | null;
+  seasons: DetailSeason[];
   voteAverage: number | null;
   trailerYoutubeId: string | null;
   cast: DetailPerson[];
@@ -63,6 +73,9 @@ export interface TmdbRichDetail {
 export interface AniListRichDetail {
   description: string;
   episodeCount: number | null;
+  totalEpisodes: number | null;
+  seasonCount: number | null;
+  seasons: DetailSeason[];
   status: string | null;
   nextAiringEpisode: { episode: number; airingAt: string } | null;
   genres: string[];
@@ -101,6 +114,13 @@ function numberValue(value: unknown): number | null {
 function nonNegativeInteger(value: unknown): number | null {
   const parsed = numberValue(value);
   return parsed !== null && Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function yearFromDate(value: unknown): number | null {
+  const date = text(value);
+  if (!date) return null;
+  const year = Number(date.slice(0, 4));
+  return Number.isInteger(year) && year >= 1 ? year : null;
 }
 
 function tmdbImage(path: unknown, width: "w185" | "w500"): string | null {
@@ -156,6 +176,27 @@ function tmdbTrailer(value: unknown): string | null {
   return text(selected?.key);
 }
 
+/** Normalize and order TMDB's main-season list, excluding Season 0 specials. */
+export function normalizeTmdbSeasons(value: unknown): DetailSeason[] {
+  return list(value).flatMap((entry) => {
+    const seasonNumber = nonNegativeInteger(entry.season_number);
+    if (seasonNumber === null || seasonNumber === 0) return [];
+    const episodeCount = nonNegativeInteger(entry.episode_count) ?? 0;
+    return [{
+      seasonNumber,
+      name: text(entry.name) ?? `Season ${seasonNumber}`,
+      episodeCount,
+      airYear: yearFromDate(entry.air_date),
+      posterUrl: tmdbImage(entry.poster_path, "w500"),
+    }];
+  }).sort((left, right) => left.seasonNumber - right.seasonNumber);
+}
+
+/** Sum the episode counts of every main season. */
+export function totalSeasonEpisodes(seasons: readonly DetailSeason[]): number {
+  return seasons.reduce((total, season) => total + season.episodeCount, 0);
+}
+
 /** Normalize one appended TMDB detail response into stable rich metadata. */
 export function normalizeTmdbDetail(
   value: unknown,
@@ -175,6 +216,7 @@ export function normalizeTmdbDetail(
   }).slice(0, 8);
   const runtimes = list(body.episode_run_time);
   const runtime = numberValue(body.runtime) ?? numberValue(runtimes[0]);
+  const seasons = kind === "tv" ? normalizeTmdbSeasons(body.seasons) : [];
 
   return {
     genres: list(body.genres).flatMap((genre) => {
@@ -183,7 +225,15 @@ export function normalizeTmdbDetail(
     }),
     runtimeMinutes: runtime !== null && runtime > 0 ? runtime : null,
     episodeCount: kind === "tv" ? nonNegativeInteger(body.number_of_episodes) : null,
-    seasonCount: kind === "tv" ? nonNegativeInteger(body.number_of_seasons) : null,
+    totalEpisodes: kind === "tv" && seasons.length > 0
+      ? totalSeasonEpisodes(seasons)
+      : null,
+    seasonCount: kind === "tv" && seasons.length > 0
+      ? seasons.length
+      : kind === "tv"
+      ? nonNegativeInteger(body.number_of_seasons)
+      : null,
+    seasons,
     voteAverage: numberValue(body.vote_average),
     trailerYoutubeId: tmdbTrailer(body.videos),
     cast,
@@ -243,6 +293,116 @@ function animeRelations(value: unknown): DetailRelation[] {
       relationType: text(entry.relationType) ?? "OTHER",
     }];
   });
+}
+
+function animeTitle(value: unknown): string | null {
+  const title = record(value);
+  return text(title.english) ?? text(title.romaji) ?? text(title.native);
+}
+
+function animePoster(value: unknown): string | null {
+  const cover = record(value);
+  return text(cover.extraLarge) ?? text(cover.large) ?? text(cover.medium);
+}
+
+function animeSeason(value: unknown): DetailSeason | null {
+  const media = record(value);
+  const id = numberValue(media.id);
+  const title = animeTitle(media.title);
+  if (id === null || !Number.isInteger(id) || id <= 0 || !title) return null;
+  const episodes = nonNegativeInteger(media.episodes) ?? 0;
+  const airYear = numberValue(media.seasonYear) ??
+    numberValue(record(media.startDate).year);
+  return {
+    seasonNumber: 0,
+    name: title,
+    episodeCount: episodes,
+    airYear: airYear !== null && Number.isInteger(airYear) ? airYear : null,
+    posterUrl: animePoster(media.coverImage),
+  };
+}
+
+function animeFormat(value: unknown): string | null {
+  return text(value)?.toUpperCase() ?? null;
+}
+
+function isAnimeMainSeries(value: unknown): boolean {
+  const format = animeFormat(record(value).format);
+  return format === null || format === "TV" || format === "TV_SHORT" ||
+    format === "ONA";
+}
+
+function sequelNodes(value: unknown): Record<string, unknown>[] {
+  return list(record(value).edges).flatMap((edge) => {
+    if (text(edge.relationType) !== "SEQUEL") return [];
+    const node = record(edge.node);
+    return Object.keys(node).length > 0 ? [node] : [];
+  });
+}
+
+function animeAirYear(value: unknown): number | null {
+  const media = record(value);
+  const year = numberValue(media.seasonYear) ??
+    numberValue(record(media.startDate).year);
+  return year !== null && Number.isInteger(year) ? year : null;
+}
+
+function sequelSort(
+  left: Record<string, unknown>,
+  right: Record<string, unknown>,
+): number {
+  const leftYear = animeAirYear(left);
+  const rightYear = animeAirYear(right);
+  if (leftYear !== null && rightYear !== null && leftYear !== rightYear) {
+    return leftYear - rightYear;
+  }
+  if (leftYear !== null && rightYear === null) return -1;
+  if (leftYear === null && rightYear !== null) return 1;
+  const leftId = numberValue(left.id);
+  const rightId = numberValue(right.id);
+  if (leftId !== null && rightId !== null && leftId !== rightId) {
+    return leftId - rightId;
+  }
+  return 0;
+}
+
+/**
+ * Build a deterministic SEQUEL chain for AniList-only series. The current
+ * title is Season 1; discovered main-series sequels follow by air year and ID.
+ */
+export function normalizeAniListSeasons(value: unknown): DetailSeason[] {
+  const media = record(value);
+  const current = animeSeason(media);
+  if (!current || !isAnimeMainSeries(media)) return [];
+
+  const candidates: { media: Record<string, unknown>; season: DetailSeason }[] = [];
+  const seen = new Set<number>();
+  const currentId = numberValue(media.id);
+  if (currentId !== null) seen.add(currentId);
+
+  const pending = sequelNodes(media.relations).sort(sequelSort);
+  let pendingCursor = 0;
+  while (pendingCursor < pending.length) {
+    const node = pending[pendingCursor];
+    pendingCursor += 1;
+    if (!node) continue;
+    const id = numberValue(node.id);
+    if (id === null || seen.has(id)) continue;
+    seen.add(id);
+    const season = animeSeason(node);
+    if (!season || !isAnimeMainSeries(node)) continue;
+    candidates.push({ media: node, season });
+    pending.push(...sequelNodes(node.relations).sort(sequelSort));
+  }
+
+  candidates.sort((left, right) => sequelSort(left.media, right.media));
+  return [
+    { ...current, seasonNumber: 1 },
+    ...candidates.map((candidate, index) => ({
+      ...candidate.season,
+      seasonNumber: index + 2,
+    })),
+  ];
 }
 
 function animeStudios(value: unknown): string[] {
@@ -336,10 +496,14 @@ export function normalizeAniListDetail(value: unknown): AniListRichDetail {
   }).slice(0, 10);
   const trailer = record(media.trailer);
   const trailerId = text(trailer.site) === "YouTube" ? text(trailer.id) : null;
+  const seasons = normalizeAniListSeasons(media);
 
   return {
     description: stripAniListHtml(text(media.description)),
     episodeCount: nonNegativeInteger(media.episodes),
+    totalEpisodes: seasons.length > 0 ? totalSeasonEpisodes(seasons) : null,
+    seasonCount: seasons.length > 0 ? seasons.length : null,
+    seasons,
     status: text(media.status),
     nextAiringEpisode: animeNextEpisode(media.nextAiringEpisode),
     genres: Array.isArray(media.genres)

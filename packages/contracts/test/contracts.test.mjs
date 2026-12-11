@@ -198,7 +198,24 @@ test("rich media detail validation preserves cast, staff, relations, and recomme
     genres: ["Drama"],
     runtimeMinutes: 48,
     episodeCount: 24,
+    totalEpisodes: 37,
     seasonCount: 2,
+    seasons: [
+      {
+        seasonNumber: 1,
+        name: "Season 1",
+        episodeCount: 25,
+        airYear: 2013,
+        posterUrl: "https://image.tmdb.org/t/p/w500/season-1.jpg",
+      },
+      {
+        seasonNumber: 2,
+        name: "Season 2",
+        episodeCount: 12,
+        airYear: 2017,
+        posterUrl: "https://image.tmdb.org/t/p/w500/season-2.jpg",
+      },
+    ],
     voteAverage: 8.5,
     averageScore: 85,
     status: "RELEASING",
@@ -224,7 +241,31 @@ test("rich media detail validation preserves cast, staff, relations, and recomme
   assert.equal(detail.relations[0]?.relationType, "PREQUEL");
   assert.equal(detail.recommendations[0]?.id, "tmdb:movie:9");
   assert.equal(detail.nextAiringEpisode?.episode, 7);
+  assert.equal(detail.totalEpisodes, 37);
+  assert.deepEqual(detail.seasons.map((season) => season.seasonNumber), [1, 2]);
+  assert.equal(detail.seasons[0]?.episodeCount, 25);
   assert.throws(() => parseMediaDetail({ ...detail, voteAverage: 11 }), /0 to 10/);
+  assert.throws(
+    () => parseMediaDetail({
+      ...detail,
+      seasons: [{ ...detail.seasons[0], seasonNumber: -1 }],
+    }),
+    /positive integer/,
+  );
+  assert.throws(
+    () => parseMediaDetail({
+      ...detail,
+      seasons: [{ ...detail.seasons[0], seasonNumber: 0 }],
+    }),
+    /positive integer/,
+  );
+  assert.throws(
+    () => parseMediaDetail({
+      ...detail,
+      seasons: [{ ...detail.seasons[0], episodeCount: 1.5 }],
+    }),
+    /an integer/,
+  );
 });
 
 test("external streaming links require safe URLs and the STREAMING type", () => {

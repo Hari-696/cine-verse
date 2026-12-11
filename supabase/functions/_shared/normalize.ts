@@ -83,8 +83,18 @@ export interface AniListMedia {
   startDate?: AniListDate | null;
   season?: string | null;
   seasonYear?: number | null;
+  episodes?: number | null;
   popularity?: number | null;
   relations?: AniListRelationConnection | null;
+}
+
+export interface AniListDetailedMedia extends AniListMedia {
+  relations?: {
+    edges?: ({
+      relationType?: string | null;
+      node?: AniListDetailedMedia | null;
+    } | null)[] | null;
+  } | null;
 }
 
 export interface MediaSummary {
