@@ -26,8 +26,8 @@ export function useWatchlist() {
         rank_entered_at, decay_days, decay_due_at, watched_episodes,
         total_episodes, created_at, updated_at,
         media:media_items(id, kind, title, original_title, overview, poster_url,
-          backdrop_url, release_date, year, canonical_source,
-          media_external_ids(source, external_id, media_kind),
+          backdrop_url, release_date, year, canonical_source, runtime_minutes,
+          vote_average, media_external_ids(source, external_id, media_kind),
           anime_series_members(anilist_id))
       `).order("rank").order("rank_entered_at");
       if (error) throw error;

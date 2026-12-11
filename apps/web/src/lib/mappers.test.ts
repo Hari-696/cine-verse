@@ -58,6 +58,8 @@ test("mapWatchlistItemRow maps episode progress and nested media before validati
       release_date: "2026-01-01",
       year: 2026,
       canonical_source: "tmdb",
+      runtime_minutes: 24,
+      vote_average: "8.25",
       media_external_ids: [
         { source: "tmdb", external_id: "42", media_kind: "tv" },
         { source: "anilist", external_id: "900", media_kind: "anime" },
@@ -74,6 +76,8 @@ test("mapWatchlistItemRow maps episode progress and nested media before validati
   assert.deepEqual(item.seasonProgress, { "1": 4 });
   assert.equal(item.media.kind, "tv");
   assert.equal(item.media.source, "tmdb");
+  assert.equal(item.runtimeMinutes, 24);
+  assert.equal(item.communityScore, 8.25);
   assert.deepEqual(item.mediaAliases, [
     "e1a19f84-cf9d-4e59-a2b1-cdf41808a55d",
     "tmdb:tv:42",

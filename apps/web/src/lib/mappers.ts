@@ -38,12 +38,16 @@ export interface WatchlistMediaRow {
   release_date: string | null;
   year: number | null;
   canonical_source: string;
+  runtime_minutes?: number | null;
+  vote_average?: number | string | null;
   media_external_ids?: WatchlistMediaExternalIdRow[] | null;
   anime_series_members?: WatchlistAnimeSeriesMemberRow[] | null;
 }
 
 export interface WatchlistItemWithAliases extends WatchlistItemDTO {
   mediaAliases: string[];
+  runtimeMinutes: number | null;
+  communityScore: number | null;
 }
 
 export interface WatchlistItemRow {
@@ -164,5 +168,29 @@ export function mapWatchlistItemRow(row: WatchlistItemRow): WatchlistItemWithAli
     updatedAt: row.updated_at,
     media: mapWatchlistMediaRow(row.media),
   });
-  return { ...item, mediaAliases: watchlistMediaAliases(row) };
+  const runtimeMinutes = row.media.runtime_minutes === null ||
+      row.media.runtime_minutes === undefined
+    ? null
+    : Number(row.media.runtime_minutes);
+  const communityScore = row.media.vote_average === null ||
+      row.media.vote_average === undefined
+    ? null
+    : Number(row.media.vote_average);
+  return {
+    ...item,
+    mediaAliases: watchlistMediaAliases(row),
+    runtimeMinutes:
+      runtimeMinutes !== null &&
+        Number.isSafeInteger(runtimeMinutes) &&
+        runtimeMinutes > 0
+        ? runtimeMinutes
+        : null,
+    communityScore:
+      communityScore !== null &&
+        Number.isFinite(communityScore) &&
+        communityScore >= 0 &&
+        communityScore <= 10
+        ? communityScore
+        : null,
+  };
 }

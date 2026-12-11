@@ -1,23 +1,12 @@
-import { RANKS, RANK_DEFINITIONS, type Rank } from "@cine-verse/contracts";
 import { useWatchlist } from "../hooks/useWatchlist";
-import { WatchlistCard } from "../components/WatchlistCard";
 import { WatchlistKanban } from "../components/WatchlistKanban";
-import { RankBadge } from "../components/RankBadge";
+import { WatchlistPosterGrid } from "../components/WatchlistPosterGrid";
 import { useUiPreferences } from "../store/ui";
 import { errorMessage } from "../lib/format";
-
-const rankDescriptions: Record<Rank, string> = {
-  1: "Your immediate, non-negotiable queue.",
-  2: "Stories you are genuinely excited about.",
-  3: "Solid choices for an open evening.",
-  4: "Interesting, but not urgent.",
-  5: "A pressure-free home for maybes.",
-};
 
 export function WatchlistPage() {
   const watchlist = useWatchlist();
   const compact = useUiPreferences((state) => state.compactWatchlist);
-  const toggleCompact = useUiPreferences((state) => state.toggleCompactWatchlist);
   const view = useUiPreferences((state) => state.watchlistView);
   const setView = useUiPreferences((state) => state.setWatchlistView);
   const items = watchlist.data ?? [];
@@ -36,11 +25,11 @@ export function WatchlistPage() {
           <span className="text-xs text-muted">{active.length} active · {watched.length} watched</span>
           <div className="flex rounded-lg border border-line bg-[#0d101b] p-1" role="group" aria-label="Watchlist view">
             <button
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${view === "list" ? "bg-accent/20 text-accent-bright" : "text-muted hover:text-white"}`}
-              aria-pressed={view === "list"}
-              onClick={() => setView("list")}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${view === "grid" ? "bg-accent/20 text-accent-bright" : "text-muted hover:text-white"}`}
+              aria-pressed={view === "grid"}
+              onClick={() => setView("grid")}
             >
-              List
+              Grid
             </button>
             <button
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${view === "kanban" ? "bg-accent/20 text-accent-bright" : "text-muted hover:text-white"}`}
@@ -50,21 +39,24 @@ export function WatchlistPage() {
               Kanban
             </button>
           </div>
-          {view === "list" && (
-            <button className="button-secondary text-xs" aria-pressed={compact} onClick={toggleCompact} title="Toggle compact cards">
-              {compact ? "▦ Comfortable" : "▤ Compact"}
-            </button>
-          )}
         </div>
       </div>
 
       {watchlist.isLoading ? (
-        <div className="grid gap-5 lg:grid-cols-2">{[1, 2, 3, 4].map((item) => <div key={item} className="panel h-56 animate-pulse bg-white/3" />)}</div>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
+            <div key={item}>
+              <div className="aspect-[2/3] w-full animate-pulse rounded-2xl bg-white/4" />
+              <div className="mt-3 h-3 w-4/5 animate-pulse rounded bg-white/5" />
+              <div className="mt-2 h-2 w-3/5 animate-pulse rounded bg-white/4" />
+            </div>
+          ))}
+        </div>
       ) : watchlist.error ? (
         <div className="panel p-8 text-center"><p className="text-sm text-rose-300">{errorMessage(watchlist.error)}</p><button className="button-primary mt-4" onClick={() => void watchlist.refetch()}>Reload watchlist</button></div>
       ) : (
         <>
-          {active.length === 0 && (
+          {active.length === 0 && watched.length === 0 && (
             <section className="panel mb-8 flex flex-col items-center px-6 py-10 text-center">
               <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent/25 bg-accent/10 text-2xl text-accent-bright">✦</span>
               <h2 className="mt-4 text-xl font-bold">Your next favorite is out there.</h2>
@@ -76,45 +68,7 @@ export function WatchlistPage() {
             {view === "kanban" ? (
               <WatchlistKanban items={active} compact={compact} />
             ) : (
-              <>
-                {RANKS.map((rank) => {
-                  const rankItems = active.filter((item) => item.rank === rank);
-                  const definition = RANK_DEFINITIONS.find((entry) => entry.rank === rank)!;
-                  return (
-                    <section key={rank} aria-labelledby={`rank-${rank}-heading`}>
-                      <div className="mb-4 flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center gap-3">
-                          <RankBadge rank={rank} compact />
-                          <div>
-                            <h2 id={`rank-${rank}-heading`} className="font-bold">{definition.label}<span className="ml-2 text-xs font-medium text-muted">{rankItems.length}</span></h2>
-                            <p className="mt-0.5 text-xs text-muted">{rankDescriptions[rank]}</p>
-                          </div>
-                        </div>
-                        <span className="text-[11px] text-muted">{rank === 5 ? "No deadline" : `${definition.defaultDecayDays}-day default · priority drops`}</span>
-                      </div>
-                      {rankItems.length ? (
-                        <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-                          {rankItems.map((item) => <WatchlistCard key={item.id} item={item} compact={compact} />)}
-                        </div>
-                      ) : (
-                        <p className="rounded-xl border border-dashed border-line/70 px-4 py-5 text-center text-xs text-muted">No active titles at Rank {rank}.</p>
-                      )}
-                    </section>
-                  );
-                })}
-              </>
-            )}
-
-            {watched.length > 0 && (
-              <section aria-labelledby="watched-heading">
-                <div className="mb-4 flex items-center gap-3 border-b border-line pb-4">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-400/10 text-sm text-emerald-300">✓</span>
-                  <div><h2 id="watched-heading" className="font-bold">Watched</h2><p className="mt-0.5 text-xs text-muted">Finished stories. Restore any title to make it active again.</p></div>
-                </div>
-                <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-                  {watched.map((item) => <WatchlistCard key={item.id} item={item} compact={compact} />)}
-                </div>
-              </section>
+              <WatchlistPosterGrid items={items} />
             )}
           </div>
         </>

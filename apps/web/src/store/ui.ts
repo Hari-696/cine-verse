@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type WatchlistView = "list" | "kanban";
+export type WatchlistView = "grid" | "kanban";
 
 interface UiPreferences {
   mobileNavigationOpen: boolean;
@@ -15,7 +15,7 @@ interface UiPreferences {
 export const useUiPreferences = create<UiPreferences>((set) => ({
   mobileNavigationOpen: false,
   compactWatchlist: false,
-  watchlistView: "list",
+  watchlistView: "grid",
   setMobileNavigationOpen: (mobileNavigationOpen) => set({ mobileNavigationOpen }),
   toggleCompactWatchlist: () =>
     set((state) => ({ compactWatchlist: !state.compactWatchlist })),

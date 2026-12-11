@@ -16,6 +16,15 @@ export function mediaKindLabel(kind: "movie" | "tv" | "anime"): string {
   return "Series";
 }
 
+export function formatRuntime(minutes: number | null): string | null {
+  if (minutes === null || minutes <= 0) return null;
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  if (hours === 0) return `${remainder}m`;
+  if (remainder === 0) return `${hours}h`;
+  return `${hours}h ${remainder}m`;
+}
+
 export function initials(title: string): string {
   return title
     .split(/\s+/)
