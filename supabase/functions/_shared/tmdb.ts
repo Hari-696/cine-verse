@@ -80,18 +80,9 @@ export function searchTmdbTv(query: string, year: number | null) {
   );
 }
 
+/** Fetch the complete detail payload in one cached, $0 upstream request. */
 export function tmdbDetails(kind: "movie" | "tv", id: number) {
-  return tmdbFetch<Record<string, unknown>>(`${kind}/${id}`);
-}
-
-export function tmdbVideos(kind: "movie" | "tv", id: number) {
-  return tmdbFetch<{ results: Record<string, unknown>[] }>(`${kind}/${id}/videos`);
-}
-
-export function tmdbCredits(kind: "movie" | "tv", id: number) {
-  return tmdbFetch<Record<string, unknown>>(`${kind}/${id}/credits`);
-}
-
-export function tmdbWatchProviders(kind: "movie" | "tv", id: number) {
-  return tmdbFetch<{ results: Record<string, unknown> }>(`${kind}/${id}/watch/providers`);
+  return tmdbFetch<Record<string, unknown>>(`${kind}/${id}`, {
+    append_to_response: "credits,videos,recommendations,watch/providers",
+  });
 }

@@ -60,14 +60,64 @@ export interface ExternalStreamingLinkDTO {
   notes: string | null;
 }
 
+export interface MediaStaffDTO {
+  name: string;
+  role: string;
+  imageUrl: string | null;
+}
+
+export interface MediaVoiceActorDTO {
+  name: string;
+  imageUrl: string | null;
+}
+
+export interface MediaCharacterDTO {
+  name: string;
+  imageUrl: string | null;
+  voiceActors: MediaVoiceActorDTO[];
+}
+
+export interface MediaRelationDTO {
+  id: string;
+  title: string;
+  posterUrl: string | null;
+  mediaType: MediaKind;
+  year: number | null;
+  relationType: string;
+}
+
+export interface MediaRecommendationDTO {
+  id: string;
+  title: string;
+  posterUrl: string | null;
+  mediaType: MediaKind;
+  year: number | null;
+  source: UpstreamSource;
+}
+
+export interface NextAiringEpisodeDTO {
+  episode: number;
+  airingAt: string;
+}
+
 export interface MediaDetailDTO extends MediaSummaryDTO {
   genres: string[];
   runtimeMinutes: number | null;
   episodeCount: number | null;
+  seasonCount: number | null;
   voteAverage: number | null;
+  averageScore: number | null;
+  status: string | null;
+  nextAiringEpisode: NextAiringEpisodeDTO | null;
   trailerYoutubeId: string | null;
   studios: string[];
+  cast: PersonCreditDTO[];
+  directors: PersonCreditDTO[];
   credits: PersonCreditDTO[];
+  animeStaff: MediaStaffDTO[];
+  animeCharacters: MediaCharacterDTO[];
+  relations: MediaRelationDTO[];
+  recommendations: MediaRecommendationDTO[];
   watchProviderCountry: string;
   watchProviders: WatchProviderDTO[];
   externalStreamingLinks: ExternalStreamingLinkDTO[];

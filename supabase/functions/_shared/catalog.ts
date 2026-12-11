@@ -205,6 +205,23 @@ export interface CatalogMediaRow {
   }[];
 }
 
+export async function loadCatalogMediaByExternalIdentity(
+  identity: ExternalIdentity,
+): Promise<CatalogMediaRow | null> {
+  const { data, error } = await serviceClient()
+    .from("media_external_ids")
+    .select("media_id")
+    .eq("source", identity.source)
+    .eq("external_id", identity.externalId)
+    .eq("media_kind", identity.mediaKind)
+    .maybeSingle();
+  if (error) {
+    console.error("Catalog external identity read", error);
+    throw new HttpError(500, "CATALOG_READ_FAILED", "Catalog lookup failed.");
+  }
+  return data?.media_id ? loadCatalogMedia(String(data.media_id)) : null;
+}
+
 export async function loadCatalogMedia(id: string): Promise<CatalogMediaRow | null> {
   const { data, error } = await serviceClient()
     .from("media_items")

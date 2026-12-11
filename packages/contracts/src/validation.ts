@@ -1,7 +1,16 @@
 import type {
   ExternalStreamingLinkDTO,
+  MediaCharacterDTO,
+  MediaDetailDTO,
+  MediaKind,
+  MediaRecommendationDTO,
+  MediaRelationDTO,
   MediaSearchResponseDTO,
+  MediaStaffDTO,
   MediaSummaryDTO,
+  MediaVoiceActorDTO,
+  NextAiringEpisodeDTO,
+  PersonCreditDTO,
   ProfileDTO,
   RankSettingDTO,
   WatchlistItemDTO,
@@ -71,6 +80,18 @@ function integer(value: unknown, path: string): number {
   return parsed;
 }
 
+function nonNegativeInteger(value: unknown, path: string): number {
+  const parsed = integer(value, path);
+  if (parsed < 0) fail(path, "zero or greater");
+  return parsed;
+}
+
+function nullableNonNegativeInteger(value: unknown, path: string): number | null {
+  const parsed = nullableInteger(value, path);
+  if (parsed !== null && parsed < 0) fail(path, "zero or greater");
+  return parsed;
+}
+
 function boolean(value: unknown, path: string): boolean {
   if (typeof value !== "boolean") fail(path, "a boolean");
   return value;
@@ -131,6 +152,219 @@ export function parseMediaSummary(value: unknown, path = "media"): MediaSummaryD
     year: nullableInteger(input.year, `${path}.year`),
     source,
     matchedSeason: nullableString(input.matchedSeason, `${path}.matchedSeason`),
+  };
+}
+
+function parseMediaKind(value: unknown, path: string): MediaKind {
+  const kind = string(value, path);
+  if (kind !== "movie" && kind !== "tv" && kind !== "anime") {
+    fail(path, "movie, tv, or anime");
+  }
+  return kind;
+}
+
+export function parsePersonCredit(
+  value: unknown,
+  path = "credit",
+): PersonCreditDTO {
+  const input = record(value, path);
+  const role = string(input.role, `${path}.role`);
+  if (role !== "cast" && role !== "crew") {
+    fail(`${path}.role`, "cast or crew");
+  }
+  return {
+    personId: nullableString(input.personId, `${path}.personId`),
+    name: string(input.name, `${path}.name`),
+    role,
+    characterOrJob: nullableString(
+      input.characterOrJob,
+      `${path}.characterOrJob`,
+    ),
+    profileUrl: nullableString(input.profileUrl, `${path}.profileUrl`),
+  };
+}
+
+export function parseMediaStaff(
+  value: unknown,
+  path = "staff",
+): MediaStaffDTO {
+  const input = record(value, path);
+  return {
+    name: string(input.name, `${path}.name`),
+    role: string(input.role, `${path}.role`),
+    imageUrl: nullableString(input.imageUrl, `${path}.imageUrl`),
+  };
+}
+
+function parseMediaVoiceActor(
+  value: unknown,
+  path: string,
+): MediaVoiceActorDTO {
+  const input = record(value, path);
+  return {
+    name: string(input.name, `${path}.name`),
+    imageUrl: nullableString(input.imageUrl, `${path}.imageUrl`),
+  };
+}
+
+export function parseMediaCharacter(
+  value: unknown,
+  path = "character",
+): MediaCharacterDTO {
+  const input = record(value, path);
+  if (!Array.isArray(input.voiceActors)) {
+    fail(`${path}.voiceActors`, "an array");
+  }
+  return {
+    name: string(input.name, `${path}.name`),
+    imageUrl: nullableString(input.imageUrl, `${path}.imageUrl`),
+    voiceActors: input.voiceActors.map((actor, index) =>
+      parseMediaVoiceActor(actor, `${path}.voiceActors[${index}]`)
+    ),
+  };
+}
+
+export function parseMediaRelation(
+  value: unknown,
+  path = "relation",
+): MediaRelationDTO {
+  const input = record(value, path);
+  return {
+    id: string(input.id, `${path}.id`),
+    title: string(input.title, `${path}.title`),
+    posterUrl: nullableString(input.posterUrl, `${path}.posterUrl`),
+    mediaType: parseMediaKind(input.mediaType, `${path}.mediaType`),
+    year: nullableInteger(input.year, `${path}.year`),
+    relationType: string(input.relationType, `${path}.relationType`),
+  };
+}
+
+export function parseMediaRecommendation(
+  value: unknown,
+  path = "recommendation",
+): MediaRecommendationDTO {
+  const input = record(value, path);
+  const source = string(input.source, `${path}.source`);
+  if (source !== "tmdb" && source !== "anilist") {
+    fail(`${path}.source`, "tmdb or anilist");
+  }
+  return {
+    id: string(input.id, `${path}.id`),
+    title: string(input.title, `${path}.title`),
+    posterUrl: nullableString(input.posterUrl, `${path}.posterUrl`),
+    mediaType: parseMediaKind(input.mediaType, `${path}.mediaType`),
+    year: nullableInteger(input.year, `${path}.year`),
+    source,
+  };
+}
+
+function parseNextAiringEpisode(
+  value: unknown,
+  path: string,
+): NextAiringEpisodeDTO | null {
+  if (value === null) return null;
+  const input = record(value, path);
+  return {
+    episode: nonNegativeInteger(input.episode, `${path}.episode`),
+    airingAt: isoDateTime(input.airingAt, `${path}.airingAt`),
+  };
+}
+
+export function parseMediaDetail(
+  value: unknown,
+  path = "mediaDetail",
+): MediaDetailDTO {
+  const input = record(value, path);
+  const summary = parseMediaSummary(input, path);
+  const voteAverage = nullableNumber(input.voteAverage, `${path}.voteAverage`);
+  if (voteAverage !== null && (voteAverage < 0 || voteAverage > 10)) {
+    fail(`${path}.voteAverage`, "a number from 0 to 10");
+  }
+  const averageScore = nullableNumber(input.averageScore, `${path}.averageScore`);
+  if (averageScore !== null && (averageScore < 0 || averageScore > 100)) {
+    fail(`${path}.averageScore`, "a number from 0 to 100");
+  }
+  const country = string(input.watchProviderCountry, `${path}.watchProviderCountry`);
+  if (!/^[A-Z]{2}$/.test(country)) {
+    fail(`${path}.watchProviderCountry`, "an uppercase ISO country code");
+  }
+  const tmdbMediaKind = input.tmdbMediaKind;
+  if (
+    tmdbMediaKind !== null && tmdbMediaKind !== "movie" && tmdbMediaKind !== "tv"
+  ) {
+    fail(`${path}.tmdbMediaKind`, "movie, tv, or null");
+  }
+  if (!Array.isArray(input.cast)) fail(`${path}.cast`, "an array");
+  if (!Array.isArray(input.directors)) fail(`${path}.directors`, "an array");
+  if (!Array.isArray(input.credits)) fail(`${path}.credits`, "an array");
+  if (!Array.isArray(input.animeStaff)) fail(`${path}.animeStaff`, "an array");
+  if (!Array.isArray(input.animeCharacters)) {
+    fail(`${path}.animeCharacters`, "an array");
+  }
+  if (!Array.isArray(input.relations)) fail(`${path}.relations`, "an array");
+  if (!Array.isArray(input.recommendations)) {
+    fail(`${path}.recommendations`, "an array");
+  }
+
+  return {
+    ...summary,
+    genres: strings(input.genres, `${path}.genres`),
+    runtimeMinutes: nullableNonNegativeInteger(
+      input.runtimeMinutes,
+      `${path}.runtimeMinutes`,
+    ),
+    episodeCount: nullableNonNegativeInteger(
+      input.episodeCount,
+      `${path}.episodeCount`,
+    ),
+    seasonCount: nullableNonNegativeInteger(
+      input.seasonCount,
+      `${path}.seasonCount`,
+    ),
+    voteAverage,
+    averageScore,
+    status: nullableString(input.status, `${path}.status`),
+    nextAiringEpisode: parseNextAiringEpisode(
+      input.nextAiringEpisode,
+      `${path}.nextAiringEpisode`,
+    ),
+    trailerYoutubeId: nullableString(
+      input.trailerYoutubeId,
+      `${path}.trailerYoutubeId`,
+    ),
+    studios: strings(input.studios, `${path}.studios`),
+    cast: input.cast.map((credit, index) =>
+      parsePersonCredit(credit, `${path}.cast[${index}]`)
+    ),
+    directors: input.directors.map((credit, index) =>
+      parsePersonCredit(credit, `${path}.directors[${index}]`)
+    ),
+    credits: input.credits.map((credit, index) =>
+      parsePersonCredit(credit, `${path}.credits[${index}]`)
+    ),
+    animeStaff: input.animeStaff.map((staff, index) =>
+      parseMediaStaff(staff, `${path}.animeStaff[${index}]`)
+    ),
+    animeCharacters: input.animeCharacters.map((character, index) =>
+      parseMediaCharacter(character, `${path}.animeCharacters[${index}]`)
+    ),
+    relations: input.relations.map((relation, index) =>
+      parseMediaRelation(relation, `${path}.relations[${index}]`)
+    ),
+    recommendations: input.recommendations.map((recommendation, index) =>
+      parseMediaRecommendation(
+        recommendation,
+        `${path}.recommendations[${index}]`,
+      )
+    ),
+    watchProviderCountry: country,
+    watchProviders: parseWatchProviders(input.watchProviders),
+    externalStreamingLinks: parseExternalStreamingLinks(
+      input.externalStreamingLinks,
+    ),
+    tmdbId: nullableInteger(input.tmdbId, `${path}.tmdbId`),
+    tmdbMediaKind,
+    anilistId: nullableInteger(input.anilistId, `${path}.anilistId`),
   };
 }
 

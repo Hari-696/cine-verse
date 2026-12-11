@@ -1,4 +1,9 @@
-import { parseRank, RANKS, type MediaDetailDTO, type Rank } from "@cine-verse/contracts";
+import {
+  parseMediaDetail,
+  parseRank,
+  RANKS,
+  type Rank,
+} from "@cine-verse/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -17,7 +22,15 @@ export function TitlePage() {
   const detail = useQuery({
     queryKey: ["media-detail", mediaId, country],
     enabled: Boolean(mediaId),
-    queryFn: ({ signal }) => edgeGet<MediaDetailDTO & { warnings: string[] }>("media-detail", { id: mediaId, country }, signal),
+    queryFn: async ({ signal }) => {
+      const body = await edgeGet<unknown>("media-detail", { id: mediaId, country }, signal);
+      const parsed = parseMediaDetail(body);
+      const warnings = typeof body === "object" && body !== null && "warnings" in body &&
+          Array.isArray(body.warnings)
+        ? body.warnings.filter((warning): warning is string => typeof warning === "string")
+        : [];
+      return { ...parsed, warnings };
+    },
   });
   const action = useWatchlistAction();
   const [rank, setRank] = useState<Rank>(3);

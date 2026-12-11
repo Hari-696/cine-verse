@@ -14,6 +14,7 @@ import {
   isValidDecayDays,
   parseDecayDays,
   parseExternalStreamingLinks,
+  parseMediaDetail,
   parseMediaSearchResponse,
   parseProfile,
   parseRank,
@@ -134,6 +135,41 @@ test("watch providers validate normalized identifiers, offer types, and optional
   assert.equal(provider.watchUrl, "https://www.themoviedb.org/movie/42/watch");
   assert.throws(() => parseWatchProvider({ ...provider, offerType: "unknown" }));
   assert.throws(() => parseWatchProvider({ ...provider, id: 0 }));
+});
+
+test("rich media detail validation preserves cast, staff, relations, and recommendations", () => {
+  const detail = parseMediaDetail({
+    ...media,
+    genres: ["Drama"],
+    runtimeMinutes: 48,
+    episodeCount: 24,
+    seasonCount: 2,
+    voteAverage: 8.5,
+    averageScore: 85,
+    status: "RELEASING",
+    nextAiringEpisode: { episode: 7, airingAt: "2026-12-18T00:00:00.000Z" },
+    trailerYoutubeId: "trailer-key",
+    studios: ["Main Studio"],
+    cast: [{ personId: null, name: "Actor", role: "cast", characterOrJob: "Lead", profileUrl: null }],
+    directors: [{ personId: null, name: "Director", role: "crew", characterOrJob: "Director", profileUrl: null }],
+    credits: [{ personId: null, name: "Actor", role: "cast", characterOrJob: "Lead", profileUrl: null }],
+    animeStaff: [{ name: "Director", role: "Director", imageUrl: null }],
+    animeCharacters: [{ name: "Hero", imageUrl: null, voiceActors: [{ name: "Voice Actor", imageUrl: null }] }],
+    relations: [{ id: "anilist:anime:2", title: "Prequel", posterUrl: null, mediaType: "anime", year: 2025, relationType: "PREQUEL" }],
+    recommendations: [{ id: "tmdb:movie:9", title: "Recommendation", posterUrl: null, mediaType: "movie", year: 2026, source: "tmdb" }],
+    watchProviderCountry: "IN",
+    watchProviders: [],
+    externalStreamingLinks: [],
+    tmdbId: null,
+    tmdbMediaKind: null,
+    anilistId: 42,
+  });
+
+  assert.equal(detail.animeCharacters[0]?.voiceActors[0]?.name, "Voice Actor");
+  assert.equal(detail.relations[0]?.relationType, "PREQUEL");
+  assert.equal(detail.recommendations[0]?.id, "tmdb:movie:9");
+  assert.equal(detail.nextAiringEpisode?.episode, 7);
+  assert.throws(() => parseMediaDetail({ ...detail, voteAverage: 11 }), /0 to 10/);
 });
 
 test("external streaming links require safe URLs and the STREAMING type", () => {

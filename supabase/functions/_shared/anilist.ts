@@ -57,8 +57,76 @@ const SEARCH_QUERY = `
 const DETAIL_QUERY = `
   query CineVerseAnimeDetail($id: Int!) {
     Media(id: $id, type: ANIME) {
-      ${CORE_FIELDS}
-      ${RELATIONS}
+      id
+      idMal
+      type
+      format
+      countryOfOrigin
+      title { romaji english native }
+      description(asHtml: false)
+      status
+      season
+      seasonYear
+      startDate { year month day }
+      endDate { year month day }
+      episodes
+      duration
+      averageScore
+      popularity
+      genres
+      coverImage { extraLarge large }
+      bannerImage
+      nextAiringEpisode { episode airingAt }
+      trailer { id site }
+      studios(isMain: true) {
+        edges { isMain node { id name isAnimationStudio } }
+        nodes { id name isAnimationStudio }
+      }
+      staff(perPage: 20) {
+        edges {
+          role
+          node { name { full native alternative } image { large medium } }
+        }
+      }
+      characters(perPage: 8, sort: [ROLE, RELEVANCE]) {
+        edges {
+          role
+          node {
+            name { full native alternative }
+            image { large medium }
+          }
+          voiceActors {
+            name { full native alternative }
+            image { large medium }
+          }
+        }
+      }
+      relations {
+        edges {
+          relationType
+          node {
+            id
+            type
+            format
+            title { romaji english native }
+            coverImage { extraLarge large }
+            startDate { year month day }
+          }
+        }
+      }
+      recommendations(sort: [RATING_DESC], perPage: 10) {
+        nodes {
+          rating
+          mediaRecommendation {
+            id
+            type
+            format
+            title { romaji english native }
+            coverImage { extraLarge large }
+            startDate { year month day }
+          }
+        }
+      }
       externalLinks { site url type icon color language notes }
     }
   }
@@ -135,10 +203,58 @@ export interface AniListSearchPage {
 export interface AniListDetailMedia extends AniListMedia {
   duration: number | null;
   episodes: number | null;
+  status: string | null;
   averageScore: number | null;
   genres: string[];
+  nextAiringEpisode: { episode: number; airingAt: number } | null;
+  trailer: { id: string | null; site: string | null } | null;
   studios: {
+    edges: {
+      isMain: boolean;
+      node: { id: number; name: string; isAnimationStudio: boolean };
+    }[];
     nodes: { id: number; name: string; isAnimationStudio: boolean }[];
+  };
+  staff: {
+    edges: {
+      role: string;
+      node: {
+        name: { full: string | null; native: string | null; alternative: string | null };
+        image: { large: string | null; medium: string | null } | null;
+      };
+    }[];
+  };
+  characters: {
+    edges: {
+      role: string | null;
+      node: {
+        name: { full: string | null; native: string | null; alternative: string | null };
+        image: { large: string | null; medium: string | null } | null;
+      };
+      voiceActors: {
+        name: {
+          full: string | null;
+          native: string | null;
+          alternative: string | null;
+        };
+        image: { large: string | null; medium: string | null } | null;
+      }[];
+    }[];
+  };
+  recommendations: {
+    nodes: {
+      rating: number | null;
+      mediaRecommendation: {
+        id: number;
+        type: string | null;
+        format: string | null;
+        title: { romaji: string | null; english: string | null; native: string | null };
+        coverImage: { extraLarge: string | null; large: string | null } | null;
+        startDate:
+          | { year: number | null; month: number | null; day: number | null }
+          | null;
+      } | null;
+    }[];
   };
   externalLinks: unknown[];
 }
