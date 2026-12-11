@@ -2,6 +2,13 @@ import type { DecayRank, Rank } from "./ranks.js";
 
 export type MediaKind = "movie" | "tv" | "anime";
 export type WatchlistStatus = "active" | "watched";
+export type WatchStatus =
+  | "watching"
+  | "planning"
+  | "completed"
+  | "rewatching"
+  | "paused"
+  | "dropped";
 export type UpstreamSource = "tmdb" | "anilist";
 export type AnimeMatchMethod =
   | "tmdb_external_id"
@@ -144,6 +151,14 @@ export interface WatchlistItemDTO {
   mediaId: string;
   rank: Rank;
   status: WatchlistStatus;
+  watchStatus: WatchStatus;
+  isFavorite: boolean;
+  userScore: number | null;
+  startDate: string | null;
+  endDate: string | null;
+  rewatches: number;
+  notes: string | null;
+  seasonProgress: Record<string, number>;
   rankEnteredAt: string;
   decayDays: number | null;
   decayDueAt: string | null;
@@ -194,6 +209,25 @@ export interface AddToWatchlistInput {
 export interface SetWatchlistRankInput {
   mediaId: string;
   rank: Rank;
+}
+
+export interface WatchlistEntryPatch {
+  watchStatus?: WatchStatus;
+  isFavorite?: boolean;
+  userScore?: number | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  rewatches?: number;
+  notes?: string | null;
+  seasonProgress?: Record<string, number>;
+}
+
+export interface UpsertWatchlistEntryInput {
+  mediaId: string;
+  entry: WatchlistEntryPatch;
+  rank?: Rank;
+  watchedEpisodes?: number;
+  totalEpisodes?: number;
 }
 
 export interface WatchlistMediaInput {

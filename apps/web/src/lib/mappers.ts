@@ -35,6 +35,14 @@ export interface WatchlistItemRow {
   media_id: string;
   rank: number;
   status: string;
+  watch_status: string;
+  is_favorite: boolean;
+  user_score: number | string | null;
+  start_date: string | null;
+  end_date: string | null;
+  rewatches: number;
+  notes: string | null;
+  season_progress: Record<string, number>;
   rank_entered_at: string;
   decay_days: number | null;
   decay_due_at: string | null;
@@ -98,6 +106,14 @@ export function mapWatchlistItemRow(row: WatchlistItemRow): WatchlistItemDTO {
     mediaId: row.media_id,
     rank: row.rank,
     status: row.status,
+    watchStatus: row.watch_status,
+    isFavorite: row.is_favorite,
+    userScore: row.user_score === null ? null : Number(row.user_score),
+    startDate: row.start_date,
+    endDate: row.end_date,
+    rewatches: row.rewatches,
+    notes: row.notes,
+    seasonProgress: row.season_progress,
     rankEnteredAt: row.rank_entered_at,
     decayDays: row.decay_days,
     decayDueAt: row.decay_due_at,

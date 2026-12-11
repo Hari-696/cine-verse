@@ -45,6 +45,14 @@ function watchlist(overrides = {}) {
     mediaId: media.id,
     rank: 1,
     status: "active",
+    watchStatus: "planning",
+    isFavorite: false,
+    userScore: null,
+    startDate: null,
+    endDate: null,
+    rewatches: 0,
+    notes: null,
+    seasonProgress: {},
     rankEnteredAt: "2026-01-01T00:00:00.000Z",
     decayDays: 14,
     decayDueAt: "2026-01-15T00:00:00.000Z",
@@ -105,6 +113,34 @@ test("watched Ranks 1-4 may pause their deadline but retain their decay interval
   assert.equal(watched.status, "watched");
   assert.equal(watched.decayDays, 14);
   assert.throws(() => parseWatchlistItem(watchlist({ decayDays: 400 })), /1 to 365/);
+});
+
+test("rich watchlist metadata validates lifecycle values and score precision", () => {
+  const rich = parseWatchlistItem(watchlist({
+    watchStatus: "watching",
+    isFavorite: true,
+    userScore: 8.5,
+    startDate: "2026-01-01",
+    endDate: "2026-02-01",
+    rewatches: 2,
+    notes: "Strong finale.",
+    seasonProgress: { "1": 8, "2": 3 },
+  }));
+  assert.equal(rich.watchStatus, "watching");
+  assert.equal(rich.userScore, 8.5);
+  assert.deepEqual(rich.seasonProgress, { "1": 8, "2": 3 });
+  assert.throws(() => parseWatchlistItem(watchlist({ watchStatus: "unknown" })), /supported watch status/);
+  assert.throws(() => parseWatchlistItem(watchlist({ userScore: 8.55 })), /one decimal place/);
+  assert.throws(() => parseWatchlistItem(watchlist({ userScore: 11 })), /0 to 10/);
+  assert.throws(() => parseWatchlistItem(watchlist({ startDate: "2026-02-30" })), /valid YYYY-MM-DD/);
+  assert.throws(() => parseWatchlistItem(watchlist({ rewatches: -1 })), /zero or greater/);
+  assert.throws(() => parseWatchlistItem(watchlist({ seasonProgress: { season: 1 } })), /canonical season number/);
+  assert.throws(() => parseWatchlistItem(watchlist({ seasonProgress: { "1": -1 } })), /zero or greater/);
+  assert.throws(() => parseWatchlistItem(watchlist({ seasonProgress: { "1": 1.5 } })), /an integer/);
+  assert.throws(
+    () => parseWatchlistItem(watchlist({ startDate: "2026-03-01", endDate: "2026-02-01" })),
+    /end date on or after/,
+  );
 });
 
 test("episode progress requires non-negative counts within the known total", () => {

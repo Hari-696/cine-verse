@@ -16,6 +16,7 @@ import type {
   RankSettingDTO,
   WatchlistItemDTO,
   WatchProviderDTO,
+  WatchStatus,
 } from "./dtos.js";
 import { WATCH_PROVIDER_OFFER_TYPES } from "./dtos.js";
 import {
@@ -109,6 +110,29 @@ function isoDateTime(value: unknown, path: string): string {
   return parsed;
 }
 
+function calendarDate(value: unknown, path: string): string {
+  const parsed = string(value, path);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(parsed);
+  if (!match) fail(path, "YYYY-MM-DD or null");
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsedDate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsedDate.getUTCFullYear() !== year ||
+    parsedDate.getUTCMonth() !== month - 1 ||
+    parsedDate.getUTCDate() !== day
+  ) {
+    fail(path, "a valid YYYY-MM-DD date or null");
+  }
+  return parsed;
+}
+
+function nullableCalendarDate(value: unknown, path: string): string | null {
+  if (value === null) return null;
+  return calendarDate(value, path);
+}
+
 function nullableIsoDateTime(value: unknown, path: string): string | null {
   if (value === null) return null;
   return isoDateTime(value, path);
@@ -117,6 +141,37 @@ function nullableIsoDateTime(value: unknown, path: string): string | null {
 export function parseRank(value: unknown, path = "rank"): Rank {
   if (!isRank(value)) fail(path, "an integer rank from 1 to 5");
   return value;
+}
+
+const WATCH_STATUSES: WatchStatus[] = [
+  "watching",
+  "planning",
+  "completed",
+  "rewatching",
+  "paused",
+  "dropped",
+];
+
+function parseWatchStatus(value: unknown, path: string): WatchStatus {
+  const parsed = string(value, path);
+  if (!WATCH_STATUSES.includes(parsed as WatchStatus)) {
+    fail(path, "a supported watch status");
+  }
+  return parsed as WatchStatus;
+}
+
+function parseSeasonProgress(value: unknown, path: string): Record<string, number> {
+  const input = record(value, path);
+  const result: Record<string, number> = {};
+  for (const [season, progress] of Object.entries(input)) {
+    if (!/^(0|[1-9][0-9]*)$/.test(season)) {
+      fail(`${path}.${season}`, "a canonical season number");
+    }
+    const count = integer(progress, `${path}.${season}`);
+    if (count < 0) fail(`${path}.${season}`, "zero or greater");
+    result[season] = count;
+  }
+  return result;
 }
 
 export function parseDecayDays(value: unknown, path = "decayDays"): number {
@@ -425,6 +480,33 @@ export function parseWatchlistItem(value: unknown): WatchlistItemDTO {
     fail("watchlistItem", "watched episodes not greater than total episodes");
   }
 
+  const userScore = nullableNumber(input.userScore, "watchlistItem.userScore");
+  if (userScore !== null && (userScore < 0 || userScore > 10)) {
+    fail("watchlistItem.userScore", "a number from 0 to 10");
+  }
+  if (
+    userScore !== null &&
+    Math.abs(userScore * 10 - Math.round(userScore * 10)) > 1e-8
+  ) {
+    fail("watchlistItem.userScore", "a number with at most one decimal place");
+  }
+  const startDate = nullableCalendarDate(
+    input.startDate,
+    "watchlistItem.startDate",
+  );
+  const endDate = nullableCalendarDate(input.endDate, "watchlistItem.endDate");
+  if (
+    startDate !== null &&
+    endDate !== null &&
+    endDate < startDate
+  ) {
+    fail("watchlistItem", "an end date on or after the start date");
+  }
+  const notes = nullableString(input.notes, "watchlistItem.notes");
+  if (notes !== null && notes.length > 10000) {
+    fail("watchlistItem.notes", "at most 10000 characters");
+  }
+
   if (rank === 5 && (decayDays !== null || decayDueAt !== null)) {
     fail("watchlistItem", "NULL decay fields at Rank 5");
   }
@@ -437,6 +519,23 @@ export function parseWatchlistItem(value: unknown): WatchlistItemDTO {
     mediaId: string(input.mediaId, "watchlistItem.mediaId"),
     rank,
     status,
+    watchStatus: parseWatchStatus(
+      input.watchStatus,
+      "watchlistItem.watchStatus",
+    ),
+    isFavorite: boolean(input.isFavorite, "watchlistItem.isFavorite"),
+    userScore,
+    startDate,
+    endDate,
+    rewatches: nonNegativeInteger(
+      input.rewatches,
+      "watchlistItem.rewatches",
+    ),
+    notes,
+    seasonProgress: parseSeasonProgress(
+      input.seasonProgress,
+      "watchlistItem.seasonProgress",
+    ),
     rankEnteredAt: isoDateTime(
       input.rankEnteredAt,
       "watchlistItem.rankEnteredAt",

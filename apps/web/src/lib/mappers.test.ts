@@ -32,6 +32,14 @@ test("mapWatchlistItemRow maps episode progress and nested media before validati
     media_id: "e1a19f84-cf9d-4e59-a2b1-cdf41808a55d",
     rank: 2,
     status: "active",
+    watch_status: "watching",
+    is_favorite: true,
+    user_score: "8.5",
+    start_date: "2026-01-01",
+    end_date: "2026-02-01",
+    rewatches: 1,
+    notes: "Continue watching.",
+    season_progress: { "1": 4 },
     rank_entered_at: timestamp,
     decay_days: 30,
     decay_due_at: "2027-01-10T12:00:00.000Z",
@@ -55,6 +63,10 @@ test("mapWatchlistItemRow maps episode progress and nested media before validati
 
   assert.equal(item.watchedEpisodes, 4);
   assert.equal(item.totalEpisodes, 24);
+  assert.equal(item.watchStatus, "watching");
+  assert.equal(item.isFavorite, true);
+  assert.equal(item.userScore, 8.5);
+  assert.deepEqual(item.seasonProgress, { "1": 4 });
   assert.equal(item.media.kind, "tv");
   assert.equal(item.media.source, "tmdb");
 });

@@ -41,6 +41,7 @@ before(async () => {
     "00006_push_tokens.sql",
     "00007_streaming_provider_name_uniqueness.sql",
     "00008_episode_progress.sql",
+    "00009_rich_watchlist_entries.sql",
   ]) {
     try {
       await db.exec(await readFile(`${root}supabase/migrations/${name}`, "utf8"));
@@ -228,6 +229,223 @@ test("episode progress is owner-scoped, validated, and auto-completes once", asy
   assert.deepEqual(repeated.rows[0].watched_at, watchedAt.rows[0].watched_at);
   const events = await db.query("SELECT count(*)::int AS count FROM public.watchlist_events WHERE event_type = 'watched'");
   assert.equal(events.rows[0].count, 1);
+});
+
+test("rich watchlist entries are caller-scoped and JSON patches preserve omitted values", async () => {
+  await asUser(USER_A);
+  const patch = {
+    watch_status: "watching",
+    is_favorite: true,
+    user_score: 8.5,
+    start_date: "2026-01-01",
+    end_date: "2026-02-01",
+    rewatches: 1,
+    notes: "Continue next week.",
+    season_progress: { "1": 8, "2": 3 },
+  };
+  await db.query(
+    "SELECT * FROM public.upsert_watchlist_entry($1::uuid, $2::jsonb, $3::integer, $4::integer, $5::integer)",
+    [MEDIA_A, JSON.stringify(patch), 2, 4, 24],
+  );
+  const created = await db.query(`
+    SELECT status, watch_status, is_favorite, user_score::float8 AS user_score,
+      to_char(start_date, 'YYYY-MM-DD') AS start_date,
+      to_char(end_date, 'YYYY-MM-DD') AS end_date,
+      rewatches, notes, season_progress, watched_episodes, total_episodes,
+      decay_days, decay_due_at
+    FROM public.watchlist_items
+  `);
+  assert.deepEqual(created.rows[0], {
+    status: "active",
+    watch_status: "watching",
+    is_favorite: true,
+    user_score: 8.5,
+    start_date: "2026-01-01",
+    end_date: "2026-02-01",
+    rewatches: 1,
+    notes: "Continue next week.",
+    season_progress: { "1": 8, "2": 3 },
+    watched_episodes: 4,
+    total_episodes: 24,
+    decay_days: 30,
+    decay_due_at: created.rows[0].decay_due_at,
+  });
+  assert.notEqual(created.rows[0].decay_due_at, null);
+
+  await asUser(USER_B);
+  const hidden = await db.query("SELECT count(*)::int AS count FROM public.watchlist_items");
+  assert.equal(hidden.rows[0].count, 0);
+  await db.query(
+    "SELECT * FROM public.upsert_watchlist_entry($1::uuid, $2::jsonb, $3::integer, $4::integer, $5::integer)",
+    [MEDIA_A, JSON.stringify({ watch_status: "planning" }), 5, null, null],
+  );
+  const ownB = await db.query("SELECT rank, watch_status FROM public.watchlist_items");
+  assert.deepEqual(ownB.rows, [{ rank: 5, watch_status: "planning" }]);
+
+  await asUser(USER_A);
+  await db.query(
+    "SELECT * FROM public.upsert_watchlist_entry($1::uuid, $2::jsonb, $3::integer, $4::integer, $5::integer)",
+    [MEDIA_A, JSON.stringify({ notes: "Updated only." }), null, null, null],
+  );
+  const preserved = await db.query(`
+    SELECT watch_status, is_favorite, user_score::float8 AS user_score,
+      to_char(start_date, 'YYYY-MM-DD') AS start_date,
+      to_char(end_date, 'YYYY-MM-DD') AS end_date,
+      rewatches, notes, season_progress, watched_episodes, total_episodes
+    FROM public.watchlist_items
+  `);
+  assert.deepEqual(preserved.rows[0], {
+    watch_status: "watching",
+    is_favorite: true,
+    user_score: 8.5,
+    start_date: "2026-01-01",
+    end_date: "2026-02-01",
+    rewatches: 1,
+    notes: "Updated only.",
+    season_progress: { "1": 8, "2": 3 },
+    watched_episodes: 4,
+    total_episodes: 24,
+  });
+});
+
+test("rich watchlist patches clear explicit nulls and validate lifecycle metadata", async () => {
+  await asUser(USER_A);
+  await db.query(
+    "SELECT * FROM public.upsert_watchlist_entry($1::uuid, $2::jsonb, $3::integer, $4::integer, $5::integer)",
+    [MEDIA_A, JSON.stringify({
+      watch_status: "watching",
+      user_score: 7.5,
+      start_date: "2026-01-01",
+      end_date: "2026-02-01",
+      notes: "Temporary note",
+      season_progress: { "1": 5 },
+    }), 3, 5, 12],
+  );
+  await db.query(
+    "SELECT * FROM public.upsert_watchlist_entry($1::uuid, $2::jsonb, $3::integer, $4::integer, $5::integer)",
+    [MEDIA_A, JSON.stringify({
+      user_score: null,
+      start_date: null,
+      end_date: null,
+      notes: null,
+      season_progress: {},
+    }), null, null, null],
+  );
+  const cleared = await db.query(`
+    SELECT user_score, start_date, end_date, notes, season_progress,
+      watch_status, watched_episodes, total_episodes
+    FROM public.watchlist_items
+  `);
+  assert.deepEqual(cleared.rows[0], {
+    user_score: null,
+    start_date: null,
+    end_date: null,
+    notes: null,
+    season_progress: {},
+    watch_status: "watching",
+    watched_episodes: 5,
+    total_episodes: 12,
+  });
+
+  const invalidPatches = [
+    [{ watch_status: "invalid" }, /Watch status is invalid/],
+    [{ watch_status: null }, /Watch status must be a string/],
+    [{ is_favorite: null }, /Favorite must be a boolean/],
+    [{ user_score: 8.55 }, /one decimal place/],
+    [{ user_score: 11 }, /between 0 and 10/],
+    [{ start_date: "01/01/2026" }, /YYYY-MM-DD/],
+    [{ start_date: "2026-02-01", end_date: "2026-01-01" }, /End date cannot be before/],
+    [{ rewatches: -1 }, /zero or greater/],
+    [{ notes: 42 }, /Notes must be a string/],
+    [{ season_progress: { season: 1 } }, /Season progress keys/],
+    [{ season_progress: { "1": -1 } }, /zero or greater/],
+    [{ season_progress: { "1": 1.5 } }, /whole numbers/],
+  ];
+  for (const [invalid, message] of invalidPatches) {
+    await assert.rejects(
+      db.query(
+        "SELECT * FROM public.upsert_watchlist_entry($1::uuid, $2::jsonb, $3::integer, $4::integer, $5::integer)",
+        [MEDIA_A, JSON.stringify(invalid), null, null, null],
+      ),
+      message,
+    );
+  }
+});
+
+test("rich completion synchronizes legacy status and preserves the first completion time", async () => {
+  await asUser(USER_A);
+  await db.query(
+    "SELECT * FROM public.upsert_watchlist_entry($1::uuid, $2::jsonb, $3::integer, $4::integer, $5::integer)",
+    [MEDIA_A, JSON.stringify({ watch_status: "watching" }), 1, 4, 24],
+  );
+  const completed = await db.query(`
+    SELECT status, watch_status, watched_episodes, watched_at, decay_due_at
+    FROM public.upsert_watchlist_entry(
+      $1::uuid, $2::jsonb, $3::integer, $4::integer, $5::integer
+    )
+  `, [MEDIA_A, JSON.stringify({ watch_status: "completed" }), null, 24, 24]);
+  assert.equal(completed.rows[0].status, "watched");
+  assert.equal(completed.rows[0].watch_status, "completed");
+  assert.equal(completed.rows[0].watched_episodes, 24);
+  assert.notEqual(completed.rows[0].watched_at, null);
+  assert.equal(completed.rows[0].decay_due_at, null);
+
+  const firstWatchedAt = completed.rows[0].watched_at;
+  await db.query(
+    "SELECT * FROM public.upsert_watchlist_entry($1::uuid, $2::jsonb, $3::integer, $4::integer, $5::integer)",
+    [MEDIA_A, JSON.stringify({ notes: "Still complete." }), null, null, null],
+  );
+  const repeated = await db.query("SELECT watched_at FROM public.watchlist_items");
+  assert.deepEqual(repeated.rows[0].watched_at, firstWatchedAt);
+  const events = await db.query(
+    "SELECT count(*)::int AS count FROM public.watchlist_events WHERE event_type = 'watched'",
+  );
+  assert.equal(events.rows[0].count, 1);
+
+  const restored = await db.query(`
+    SELECT status, watch_status, watched_episodes, watched_at, decay_due_at > now() AS future
+    FROM public.upsert_watchlist_entry(
+      $1::uuid, $2::jsonb, $3::integer, $4::integer, $5::integer
+    )
+  `, [MEDIA_A, JSON.stringify({ watch_status: "watching" }), null, 4, 24]);
+  assert.equal(restored.rows[0].status, "active");
+  assert.equal(restored.rows[0].watch_status, "watching");
+  assert.equal(restored.rows[0].watched_episodes, 4);
+  assert.equal(restored.rows[0].watched_at, null);
+  assert.equal(restored.rows[0].future, true);
+});
+
+test("rich watchlist upserts preserve the Rank 5 decay floor", async () => {
+  await asUser(USER_A);
+  const floor = await db.query(`
+    SELECT rank, status, watch_status, decay_days, decay_due_at
+    FROM public.upsert_watchlist_entry(
+      $1::uuid, $2::jsonb, $3::integer, $4::integer, $5::integer
+    )
+  `, [MEDIA_A, JSON.stringify({ watch_status: "completed" }), 5, 10, 10]);
+  assert.equal(floor.rows[0].rank, 5);
+  assert.equal(floor.rows[0].status, "watched");
+  assert.equal(floor.rows[0].watch_status, "completed");
+  assert.equal(floor.rows[0].decay_days, null);
+  assert.equal(floor.rows[0].decay_due_at, null);
+});
+
+test("legacy watchlist adds reset rich lifecycle state", async () => {
+  await asUser(USER_A);
+  await db.query(
+    "SELECT * FROM public.upsert_watchlist_entry($1::uuid, $2::jsonb, $3::integer, $4::integer, $5::integer)",
+    [MEDIA_A, JSON.stringify({ watch_status: "completed" }), 1, 12, 12],
+  );
+  await db.query("SELECT * FROM public.add_to_watchlist($1::uuid, 2)", [MEDIA_A]);
+  const reset = await db.query(`
+    SELECT status, watch_status, watched_episodes, watched_at, decay_days
+    FROM public.watchlist_items
+  `);
+  assert.equal(reset.rows[0].status, "active");
+  assert.equal(reset.rows[0].watch_status, "planning");
+  assert.equal(reset.rows[0].watched_episodes, 0);
+  assert.equal(reset.rows[0].watched_at, null);
+  assert.equal(reset.rows[0].decay_days, 30);
 });
 
 test("dismissal and undo affect only the caller and never restore implicitly", async () => {
