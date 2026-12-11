@@ -1,6 +1,5 @@
 import {
   parseMediaDetail,
-  RANK_DEFINITIONS,
   RANKS,
   type Rank,
   type WatchStatus,
@@ -360,7 +359,7 @@ export function WatchlistEntryModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/80 p-3 backdrop-blur-md sm:p-6"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -369,223 +368,227 @@ export function WatchlistEntryModal({
       <section
         ref={dialogRef}
         tabIndex={-1}
-        className="panel max-h-[min(820px,92vh)] w-full max-w-3xl overflow-y-auto bg-[#10131f] p-5 shadow-2xl sm:p-7"
+        className="panel my-auto w-full max-w-4xl overflow-hidden bg-[#0b0d13]/95 shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="watchlist-entry-title"
       >
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex min-w-0 gap-4">
+        <div className="grid min-h-0 max-h-[calc(100dvh-1.5rem)] overflow-y-auto sm:grid-cols-[14rem_minmax(0,1fr)] sm:overflow-hidden">
+          <div className="relative hidden w-56 shrink-0 sm:block">
             <Poster
               title={media.title}
               url={media.posterUrl}
-              className="h-28 w-20 shrink-0 rounded-xl border border-line shadow-xl"
+              className="h-full min-h-[34rem] w-full"
             />
-            <div className="min-w-0 pt-1">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan">
-                {existing ? "Edit watchlist entry" : "Add to watchlist"}
-              </p>
-              <h2
-                id="watchlist-entry-title"
-                className="mt-2 text-2xl font-black tracking-[-0.03em]"
-              >
-                {media.title}
-              </h2>
-              <p className="mt-1 text-xs text-muted">
-                {media.year ? `${media.year} · ` : ""}
-                {totalEpisodes === null
-                  ? "Episode total not listed"
-                  : `${totalEpisodes} episodes total`}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="button-ghost h-9 w-9 shrink-0 text-xl"
-            aria-label="Close watchlist entry editor"
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </div>
-
-        <form
-          className="mt-6 space-y-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium text-soft">
-              Watch status
-              <select
-                className="field mt-2"
-                value={watchStatus}
-                disabled={mutation.isPending}
-                onChange={(event) => setWatchStatus(event.target.value as WatchStatus)}
-              >
-                {WATCH_STATUS_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="text-sm font-medium text-soft">
-              Priority
-              <select
-                className="field mt-2"
-                value={rank}
-                disabled={mutation.isPending}
-                onChange={(event) => setRank(Number(event.target.value) as Rank)}
-              >
-                {RANKS.map((option) => {
-                  const definition = RANK_DEFINITIONS.find((entry) => entry.rank === option);
-                  return (
-                    <option key={option} value={option}>
-                      Rank {option} · {definition?.label ?? "Priority"}
-                    </option>
-                  );
-                })}
-              </select>
-            </label>
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/15" />
           </div>
 
-          <div className={`grid gap-4 ${supportsEpisodeProgress ? "sm:grid-cols-2" : ""}`}>
-            {supportsEpisodeProgress && (
-              <label className="text-sm font-medium text-soft">
-                Episodes watched
-                <input
-                  className="field mt-2"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={totalEpisodes ?? undefined}
-                  step={1}
-                  required
-                  value={watchedEpisodes}
+          <div className="min-w-0 p-5 sm:max-h-[calc(100dvh-1.5rem)] sm:overflow-y-auto sm:p-6 lg:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300">
+                  {existing ? "Edit watchlist entry" : "Add to watchlist"}
+                </p>
+                <h2
+                  id="watchlist-entry-title"
+                  className="mt-1.5 line-clamp-2 text-xl font-black tracking-[-0.035em] text-white sm:text-2xl"
+                >
+                  {media.title}
+                </h2>
+                <p className="mt-1 text-xs text-muted">
+                  {media.year ? `${media.year} · ` : ""}
+                  {totalEpisodes === null
+                    ? "Episode total not listed"
+                    : `${totalEpisodes} episodes total`}
+                </p>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl border bg-black/60 text-xl leading-none backdrop-blur-md transition ${
+                    isFavorite
+                      ? "border-rose-400/40 bg-rose-400/10 text-rose-300"
+                      : "border-white/10 text-muted hover:border-rose-400/35 hover:text-rose-300"
+                  }`}
+                  aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+                  aria-pressed={isFavorite}
                   disabled={mutation.isPending}
-                  onChange={(event) => setWatchedEpisodes(event.target.value)}
-                />
-                {totalEpisodes !== null && totalEpisodes > 0 && (
-                  <span className="mt-2 block text-[11px] leading-relaxed text-muted">
-                    Watching every episode saves this entry as Completed.
-                  </span>
-                )}
-              </label>
-            )}
-
-            <label className="text-sm font-medium text-soft">
-              Your score
-              <input
-                className="field mt-2"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                max={10}
-                step={0.1}
-                placeholder="Not rated"
-                value={userScore}
-                disabled={mutation.isPending}
-                onChange={(event) => setUserScore(event.target.value)}
-              />
-            </label>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium text-soft">
-              Start date
-              <input
-                className="field mt-2"
-                type="date"
-                value={startDate}
-                disabled={mutation.isPending}
-                onChange={(event) => setStartDate(event.target.value)}
-              />
-            </label>
-
-            <label className="text-sm font-medium text-soft">
-              End date
-              <input
-                className="field mt-2"
-                type="date"
-                min={startDate || undefined}
-                value={endDate}
-                disabled={mutation.isPending}
-                onChange={(event) => setEndDate(event.target.value)}
-              />
-            </label>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium text-soft">
-              Rewatches
-              <input
-                className="field mt-2"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                step={1}
-                required
-                value={rewatches}
-                disabled={mutation.isPending}
-                onChange={(event) => setRewatches(event.target.value)}
-              />
-            </label>
-
-            <div className="flex items-end">
-              <button
-                type="button"
-                className={`w-full rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
-                  isFavorite
-                    ? "border-amber-300/50 bg-amber-300/15 text-amber-200"
-                    : "border-line bg-[#0d101b] text-muted hover:border-amber-300/35 hover:text-amber-200"
-                }`}
-                aria-pressed={isFavorite}
-                disabled={mutation.isPending}
-                onClick={() => setIsFavorite((current) => !current)}
-              >
-                {isFavorite ? "★ Favorite" : "☆ Mark as favorite"}
-              </button>
+                  onClick={() => setIsFavorite((current) => !current)}
+                >
+                  <span aria-hidden="true">{isFavorite ? "♥" : "♡"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-black/60 text-xl leading-none text-muted backdrop-blur-md transition hover:border-white/20 hover:text-white"
+                  aria-label="Close watchlist entry editor"
+                  onClick={onClose}
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
             </div>
+
+            <form
+              className="mt-5 space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void save();
+              }}
+            >
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <label className="min-w-0 text-xs font-semibold text-soft">
+                  Status
+                  <select
+                    className="field mt-1.5 !py-2 text-sm"
+                    value={watchStatus}
+                    disabled={mutation.isPending}
+                    onChange={(event) => setWatchStatus(event.target.value as WatchStatus)}
+                  >
+                    {WATCH_STATUS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="min-w-0 text-xs font-semibold text-soft">
+                  Priority Rank
+                  <select
+                    className="field mt-1.5 !py-2 text-sm"
+                    value={rank}
+                    disabled={mutation.isPending}
+                    onChange={(event) => setRank(Number(event.target.value) as Rank)}
+                  >
+                    {RANKS.map((option) => (
+                      <option key={option} value={option}>R{option}</option>
+                    ))}
+                  </select>
+                </label>
+
+                {supportsEpisodeProgress && (
+                  <label className="min-w-0 text-xs font-semibold text-soft">
+                    Eps Progress / Total
+                    <span className="relative mt-1.5 block">
+                      <input
+                        className="field !py-2 pr-12 text-sm"
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={totalEpisodes ?? undefined}
+                        step={1}
+                        required
+                        value={watchedEpisodes}
+                        disabled={mutation.isPending}
+                        onChange={(event) => setWatchedEpisodes(event.target.value)}
+                      />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-muted">
+                        / {totalEpisodes ?? "?"}
+                      </span>
+                    </span>
+                  </label>
+                )}
+
+                <label className="min-w-0 text-xs font-semibold text-soft">
+                  Score
+                  <input
+                    className="field mt-1.5 !py-2 text-sm"
+                    type="number"
+                    inputMode="decimal"
+                    min={1}
+                    max={10}
+                    step={0.1}
+                    placeholder="—"
+                    value={userScore}
+                    disabled={mutation.isPending}
+                    onChange={(event) => setUserScore(event.target.value)}
+                  />
+                </label>
+              </div>
+
+              {supportsEpisodeProgress && totalEpisodes !== null && totalEpisodes > 0 && (
+                <p className="text-[10px] leading-relaxed text-muted">
+                  Watching every episode saves this entry as Completed.
+                </p>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <label className="min-w-0 text-xs font-semibold text-soft">
+                  Start Date
+                  <input
+                    className="field mt-1.5 !py-2 text-sm"
+                    type="date"
+                    value={startDate}
+                    disabled={mutation.isPending}
+                    onChange={(event) => setStartDate(event.target.value)}
+                  />
+                </label>
+
+                <label className="min-w-0 text-xs font-semibold text-soft">
+                  End Date
+                  <input
+                    className="field mt-1.5 !py-2 text-sm"
+                    type="date"
+                    min={startDate || undefined}
+                    value={endDate}
+                    disabled={mutation.isPending}
+                    onChange={(event) => setEndDate(event.target.value)}
+                  />
+                </label>
+
+                <label className="min-w-0 text-xs font-semibold text-soft">
+                  Total Rewatches
+                  <input
+                    className="field mt-1.5 !py-2 text-sm"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={1}
+                    required
+                    value={rewatches}
+                    disabled={mutation.isPending}
+                    onChange={(event) => setRewatches(event.target.value)}
+                  />
+                </label>
+              </div>
+
+              <label className="block text-xs font-semibold text-soft">
+                Notes
+                <textarea
+                  className="field mt-1.5 min-h-20 resize-y text-sm"
+                  maxLength={10_000}
+                  placeholder="Add private notes about this title…"
+                  value={notes}
+                  disabled={mutation.isPending}
+                  onChange={(event) => setNotes(event.target.value)}
+                />
+              </label>
+
+              {error && (
+                <p className="rounded-xl border border-rose-400/20 bg-rose-400/5 px-3 py-2 text-sm text-rose-200" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <footer className="flex flex-wrap justify-end gap-2 border-t border-line/80 pt-4">
+                <button
+                  type="button"
+                  className="button-secondary"
+                  disabled={mutation.isPending}
+                  onClick={onClose}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="button-primary"
+                  disabled={mutation.isPending}
+                >
+                  {mutation.isPending ? "Saving…" : "Save Changes"}
+                </button>
+              </footer>
+            </form>
           </div>
-
-          <label className="block text-sm font-medium text-soft">
-            Notes
-            <textarea
-              className="field mt-2 min-h-28 resize-y"
-              maxLength={10_000}
-              placeholder="Add private notes about this title…"
-              value={notes}
-              disabled={mutation.isPending}
-              onChange={(event) => setNotes(event.target.value)}
-            />
-          </label>
-
-          {error && (
-            <p className="rounded-xl border border-rose-400/20 bg-rose-400/5 px-3 py-2 text-sm text-rose-200" role="alert">
-              {error}
-            </p>
-          )}
-
-          <footer className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
-            <button
-              type="button"
-              className="button-secondary"
-              disabled={mutation.isPending}
-              onClick={onClose}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="button-primary"
-              disabled={mutation.isPending}
-            >
-              {mutation.isPending ? "Saving…" : "Save entry"}
-            </button>
-          </footer>
-        </form>
+        </div>
       </section>
     </div>
   );

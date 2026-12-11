@@ -22,15 +22,15 @@ export function AppShell() {
   }
 
   return (
-    <div className="app-background">
-      <header className="sticky top-0 z-40 border-b border-line/80 bg-ink/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-[72px] max-w-[1480px] items-center gap-3 px-4 sm:gap-6 sm:px-6 lg:px-8">
+    <div className="app-background w-full max-w-full">
+      <header className="sticky top-0 z-40 w-full max-w-full border-b border-line/80 bg-ink/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-[72px] w-full min-w-0 max-w-[1480px] items-center gap-3 px-4 sm:gap-6 sm:px-6 lg:px-8">
           <NavLink to="/watchlist" className="flex shrink-0 items-center gap-2.5" aria-label="Cine-Verse home">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/40 bg-accent/15 text-lg text-accent-bright shadow-[0_0_25px_rgb(139_92_246/15%)]">✦</span>
             <span className="hidden text-lg font-black tracking-[-0.04em] min-[420px]:inline">Cine<span className="text-accent-bright">·Verse</span></span>
           </NavLink>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+          <nav className="hidden min-w-0 items-center gap-1 md:flex" aria-label="Main navigation">
             {navigation.map((item) => (
               <NavLink
                 key={item.to}
@@ -42,7 +42,7 @@ export function AppShell() {
             ))}
           </nav>
 
-          <div className="min-w-0 flex-1 md:ml-4">
+          <div className="min-w-0 max-w-full flex-1 md:ml-4">
             <SearchPalette />
           </div>
 
@@ -60,7 +60,7 @@ export function AppShell() {
         </div>
         {mobileOpen && (
           <nav className="border-t border-line px-4 py-3 md:hidden" aria-label="Mobile navigation">
-            <div className="mx-auto flex max-w-[1480px] gap-2">
+            <div className="mx-auto flex w-full min-w-0 max-w-[1480px] gap-2">
               {navigation.map((item) => (
                 <NavLink
                   key={item.to}
@@ -85,7 +85,7 @@ export function AppShell() {
           </div>
         </main>
       ) : (
-        <main className="mx-auto min-h-[calc(100vh-170px)] w-full max-w-[1480px] px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
+        <main className="mx-auto min-h-[calc(100vh-170px)] w-full min-w-0 max-w-[1480px] overflow-x-clip px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
           <Outlet />
         </main>
       )}

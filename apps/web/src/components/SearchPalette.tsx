@@ -123,7 +123,7 @@ export function SearchPalette() {
   );
 
   return (
-    <div ref={container} className="relative mx-auto w-full max-w-2xl">
+    <div ref={container} className="relative mx-auto w-full min-w-0 max-w-2xl">
       <form onSubmit={(event) => event.preventDefault()} role="search">
         <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true">⌕</span>
         <input

@@ -25,7 +25,7 @@ export function WatchlistPosterAction({
   return (
     <button
       type="button"
-      className={`poster-action ${className}`}
+      className={`poster-action border-white/15 bg-black/75 backdrop-blur-md transition-all hover:border-violet-400/70 hover:bg-black/90 ${className}`}
       aria-label={`${actionLabel} for ${media.title}`}
       title={actionLabel}
       aria-busy={pending}
@@ -38,7 +38,19 @@ export function WatchlistPosterAction({
         void editor.openEntry(media).finally(() => setPending(false));
       }}
     >
-      <span aria-hidden="true">{pending ? "…" : "+"}</span>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        width="16"
+        height="16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.75}
+        strokeLinecap="round"
+        className={pending ? "animate-pulse" : ""}
+      >
+        <path d="M12 5v14M5 12h14" />
+      </svg>
     </button>
   );
 }

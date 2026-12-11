@@ -221,9 +221,9 @@ export const WATCH_STATUS_OPTIONS: ReadonlyArray<{
   value: WatchStatus;
   label: string;
 }> = [
-  { value: "planning", label: "Planning" },
+  { value: "planning", label: "Not Set / Planning" },
   { value: "watching", label: "Watching" },
-  { value: "rewatching", label: "Rewatching" },
+  { value: "rewatching", label: "Re-watching" },
   { value: "completed", label: "Completed" },
   { value: "paused", label: "Paused" },
   { value: "dropped", label: "Dropped" },
