@@ -1,6 +1,8 @@
 import {
+  parseEpisodeProgress,
   parseProfile,
   parseWatchlistItem,
+  type EpisodeProgressDTO,
   type MediaSummaryDTO,
   type ProfileDTO,
   type WatchlistItemDTO,
@@ -50,6 +52,25 @@ export function mapProfileRow(row: ProfileRow): ProfileDTO {
     displayName: row.display_name,
     country: row.country,
     onboardingCompletedAt: row.onboarding_completed_at,
+  });
+}
+
+export interface EpisodeProgressRow {
+  id: string;
+  media_id: string;
+  watched_episodes: number;
+  total_episodes: number | null;
+  status: string;
+}
+
+/** Map the update_episode_progress RPC row before contract validation. */
+export function mapEpisodeProgressRow(row: EpisodeProgressRow): EpisodeProgressDTO {
+  return parseEpisodeProgress({
+    id: row.id,
+    mediaId: row.media_id,
+    watchedEpisodes: row.watched_episodes,
+    totalEpisodes: row.total_episodes,
+    status: row.status,
   });
 }
 

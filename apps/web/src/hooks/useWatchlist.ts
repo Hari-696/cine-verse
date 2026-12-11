@@ -1,6 +1,11 @@
 import type { Rank, WatchlistItemDTO } from "@cine-verse/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { mapWatchlistItemRow, type WatchlistItemRow } from "../lib/mappers";
+import {
+  mapEpisodeProgressRow,
+  mapWatchlistItemRow,
+  type EpisodeProgressRow,
+  type WatchlistItemRow,
+} from "../lib/mappers";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "./useAuth";
 
@@ -65,6 +70,33 @@ export function useWatchlistAction() {
       void queryClient.invalidateQueries({ queryKey: ["watchlist", userId] });
       void queryClient.invalidateQueries({ queryKey: ["dismissed-media", userId] });
       void queryClient.invalidateQueries({ queryKey: ["dismissed-media-ids", userId] });
+    },
+  });
+}
+
+export interface EpisodeProgressInput {
+  watchlistItemId: string;
+  watchedEpisodes: number;
+  totalEpisodes?: number;
+}
+
+export function useEpisodeProgress() {
+  const queryClient = useQueryClient();
+  const userId = useAuth().session?.user.id;
+  return useMutation({
+    mutationFn: async (input: EpisodeProgressInput) => {
+      const { data, error } = await supabase.rpc("update_episode_progress", {
+        p_watchlist_item_id: input.watchlistItemId,
+        p_watched_episodes: input.watchedEpisodes,
+        p_total_episodes: input.totalEpisodes ?? null,
+      });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row) throw new Error("Episode progress response was empty.");
+      return mapEpisodeProgressRow(row as EpisodeProgressRow);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["watchlist", userId] });
     },
   });
 }

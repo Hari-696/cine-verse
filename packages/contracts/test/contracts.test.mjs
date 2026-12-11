@@ -13,6 +13,7 @@ import {
   isRank,
   isValidDecayDays,
   parseDecayDays,
+  parseEpisodeProgress,
   parseExternalStreamingLinks,
   parseMediaDetail,
   parseMediaSearchResponse,
@@ -116,6 +117,24 @@ test("episode progress requires non-negative counts within the known total", () 
     () => parseWatchlistItem(watchlist({ watchedEpisodes: 25, totalEpisodes: 24 })),
     /not greater than total episodes/,
   );
+});
+
+test("episode progress RPC results validate counts and completion", () => {
+  const completed = parseEpisodeProgress({
+    id: "bb77c255-e1bf-45f5-a38e-b52797e58d2a",
+    mediaId: media.id,
+    watchedEpisodes: 24,
+    totalEpisodes: 24,
+    status: "watched",
+  });
+  assert.equal(completed.completed, true);
+  assert.throws(() => parseEpisodeProgress({
+    id: completed.id,
+    mediaId: media.id,
+    watchedEpisodes: 25,
+    totalEpisodes: 24,
+    status: "active",
+  }), /not greater than total episodes/);
 });
 
 test("rank settings accept only Ranks 1-4", () => {

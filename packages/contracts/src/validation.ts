@@ -1,4 +1,5 @@
 import type {
+  EpisodeProgressDTO,
   ExternalStreamingLinkDTO,
   MediaCharacterDTO,
   MediaDetailDTO,
@@ -447,6 +448,34 @@ export function parseWatchlistItem(value: unknown): WatchlistItemDTO {
     createdAt: isoDateTime(input.createdAt, "watchlistItem.createdAt"),
     updatedAt: isoDateTime(input.updatedAt, "watchlistItem.updatedAt"),
     media: parseMediaSummary(input.media, "watchlistItem.media"),
+  };
+}
+
+export function parseEpisodeProgress(value: unknown): EpisodeProgressDTO {
+  const input = record(value, "episodeProgress");
+  const status = string(input.status, "episodeProgress.status");
+  if (status !== "active" && status !== "watched") {
+    fail("episodeProgress.status", "active or watched");
+  }
+  const watchedEpisodes = nonNegativeInteger(
+    input.watchedEpisodes,
+    "episodeProgress.watchedEpisodes",
+  );
+  const totalEpisodes = nullableNonNegativeInteger(
+    input.totalEpisodes,
+    "episodeProgress.totalEpisodes",
+  );
+  if (totalEpisodes !== null && watchedEpisodes > totalEpisodes) {
+    fail("episodeProgress", "watched episodes not greater than total episodes");
+  }
+  return {
+    id: string(input.id, "episodeProgress.id"),
+    mediaId: string(input.mediaId, "episodeProgress.mediaId"),
+    watchedEpisodes,
+    totalEpisodes,
+    status,
+    completed: status === "watched" && totalEpisodes !== null &&
+      totalEpisodes > 0 && watchedEpisodes >= totalEpisodes,
   };
 }
 

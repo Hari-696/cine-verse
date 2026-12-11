@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 import { useWatchlistAction, type WatchlistAction } from "../hooks/useWatchlist";
+import { EpisodeProgressStrip } from "./EpisodeProgressStrip";
 import { Poster } from "./Poster";
 import { RankBadge } from "./RankBadge";
 import { WatchNowModal } from "./WatchNowModal";
@@ -84,6 +85,15 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
           </Link>
           <p className="mt-1 text-xs text-muted">{mediaKindLabel(item.media.kind)}{item.media.year ? ` · ${item.media.year}` : ""}</p>
           {!compact && item.media.overview && <p className="line-clamp-2 mt-2 text-xs leading-relaxed text-muted">{item.media.overview}</p>}
+          {(item.media.kind === "tv" || item.media.kind === "anime") && !overlay && (
+            <EpisodeProgressStrip
+              watchlistItemId={item.id}
+              watchedEpisodes={item.watchedEpisodes}
+              totalEpisodes={item.totalEpisodes}
+              compact
+              disabled={item.status === "watched"}
+            />
+          )}
           <div className="mt-auto pt-3">
             {item.status === "watched" ? (
               <p className="text-[11px] font-medium text-emerald-300">✓ Watched · decay paused</p>

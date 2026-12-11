@@ -154,6 +154,15 @@ export interface WatchlistItemDTO {
   media: MediaSummaryDTO;
 }
 
+export interface EpisodeProgressDTO {
+  id: string;
+  mediaId: string;
+  watchedEpisodes: number;
+  totalEpisodes: number | null;
+  status: WatchlistStatus;
+  completed: boolean;
+}
+
 export interface RankSettingDTO {
   rank: DecayRank;
   decayDays: number;

@@ -1,8 +1,8 @@
-import type {
-  ExternalStreamingLinkDTO,
-  MediaDetailDTO,
-  WatchlistItemDTO,
-  WatchProviderOfferType,
+import {
+  parseMediaDetail,
+  type ExternalStreamingLinkDTO,
+  type MediaSummaryDTO,
+  type WatchProviderOfferType,
 } from "@cine-verse/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -11,7 +11,10 @@ import { edgeGet } from "../lib/edge";
 import { errorMessage } from "../lib/format";
 
 interface WatchNowModalProps {
-  item: WatchlistItemDTO;
+  item: {
+    mediaId: string;
+    media: MediaSummaryDTO;
+  };
   onClose: () => void;
 }
 
@@ -120,12 +123,14 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
   const detail = useQuery({
     queryKey: ["media-detail", item.mediaId, country],
     enabled: profile.isSuccess,
-    queryFn: ({ signal }) =>
-      edgeGet<MediaDetailDTO & { warnings: string[] }>(
+    queryFn: async ({ signal }) => {
+      const body = await edgeGet<unknown>(
         "media-detail",
         { id: item.mediaId, country },
         signal,
-      ),
+      );
+      return parseMediaDetail(body);
+    },
   });
 
   useEffect(() => {
