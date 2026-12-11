@@ -1,0 +1,48 @@
+# Cine-Verse Roadmap
+
+## Original Plan
+
+A **$0 local-first media tracker** with:
+
+- **Unified TMDB + AniList** catalog with anime deduplication and TMDB ↔ AniList movie matching
+- **5-rank priority system** (R1 Must-Watch Now → R5 Backlog / Maybe) with configurable decay and deadline timers
+- **Browser extension auto-tracker** (Chrome/Brave) to record watched media
+- **Map Homepage** for geographic discovery
+- Future **Supabase Cloud + Vercel/Cloudflare Pages** deployment
+
+---
+
+## Completed Phases
+
+| Phase | Description | Status | Commits |
+|-------|-------------|--------|---------|
+| Phase 1A | Monorepo init, shared rank contracts, contract/deduplication/RLS verification tests | [x] | `6d6638f`, `755ddd4` |
+| Phase 1B | Catalog schema, anime deduplication, Rank 1–5 schema, RLS, RPCs; TMDB + AniList edge proxy with anime series deduplication | [x] | `d9fdac6`, `b3984c4` |
+| Phase 2A | Web core: auth, onboarding, search, basic 5-rank watchlist view; profile DTO mapping fixes | [x] | `dc2aac9`, `aecd383`, `fbed164` |
+| Phase 2B | Watchlist features: relevance/popularity search ranking, `TMDB_API_BASE_URL` override, pg_cron decay job, drag-and-drop Decay Kanban, TMDB watch providers, Deno WebCrypto FCM dispatcher | [x] | `2e678df`, `7808e1f`, `62b9950`, `3ae2026`, `ebf5130`, `05147db` |
+| MiruRo UI Overhaul | Kanban drag fixes, Watch Now deep links/icons, media-detail enrichment (cast, staff, seasons, trailers, recommendations), episode progress tracking, rich watchlist fields, hover quick-edit modal, multi-season breakdown, overflow fixes, Watchlist poster grid, Media Detail sidebar + tabbed layout | [x] | `ee6519e`, `e56a6b8`, `ba29bb6`, `91251d4`, `2d14704`, `ac2f983`, `7c169ce`, `e570efd`, `af5a06b`, `2351939`, `e2abac3`, `8cbe44d`, `5408003`, `1354598` |
+
+---
+
+## Upcoming Phases
+
+| Phase | Description | Status |
+|-------|-------------|--------|
+| Phase 2C | Chrome/Brave Browser Extension auto-tracker | [ ] |
+| Phase 3 | Map Homepage for geographic discovery | [ ] |
+| Phase 4 | Cloud deployment (Supabase Cloud + Vercel/Cloudflare Pages) | [ ] |
+
+---
+
+## Verification Commands
+
+Run from the repository root:
+
+```sh
+npx pnpm typecheck
+npx pnpm lint
+npx pnpm test
+npx pnpm build
+```
+
+Keep commits small, focused, and conventional. Stage intended files explicitly and inspect `git status` before committing.

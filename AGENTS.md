@@ -92,3 +92,7 @@ npx pnpm test
 - Keep commits small, focused, and conventional. Stage intended files explicitly and inspect `git status` before committing.
 - Do not stage unrelated local configuration changes or untracked secret files.
 - Never write UTF-8 BOM characters when creating `.env` or configuration files on Windows.
+
+## Roadmap Tracking
+
+- After every completed milestone, update `ROADMAP.md` checkboxes (`[x]` / `[ ]`) and commit hashes to reflect the latest `git log` state, then commit `ROADMAP.md` together with the milestone changes.
