@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { LoadingScreen } from "./components/LoadingScreen";
+import { WatchlistEntryProvider } from "./components/WatchlistEntryEditor";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { AuthPage } from "./pages/AuthPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
@@ -32,7 +33,7 @@ export default function App() {
           <Routes>
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
-            <Route element={<RequireAuth><AppShell /></RequireAuth>}>
+            <Route element={<RequireAuth><WatchlistEntryProvider><AppShell /></WatchlistEntryProvider></RequireAuth>}>
               <Route path="/" element={<Navigate to="/watchlist" replace />} />
               <Route path="/watchlist" element={<WatchlistPage />} />
               <Route path="/title/:mediaId" element={<TitlePage />} />

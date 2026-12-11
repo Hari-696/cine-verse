@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "pnpm --filter @cine-verse/contracts build && tsx --test src/lib/mappers.test.ts"
+    "test": "pnpm --filter @cine-verse/contracts build && tsx --test src/lib/format.test.ts src/lib/mappers.test.ts src/lib/watchlist-entry.test.ts"
   },
   "dependencies": {
     "@cine-verse/contracts": "workspace:*",

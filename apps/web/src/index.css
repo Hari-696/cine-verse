@@ -105,6 +105,38 @@ select.field { appearance: auto; }
 }
 .button-ghost:hover { color: white; background: rgb(255 255 255 / 6%); }
 
+.poster-action {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 20;
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(196 181 253 / 70%);
+  border-radius: 0.7rem;
+  background: rgb(13 16 27 / 88%);
+  color: white;
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  opacity: 0;
+  transform: translateY(-0.2rem) scale(0.94);
+  transition: opacity 150ms, transform 150ms, background 150ms;
+  backdrop-filter: blur(8px);
+}
+.poster-action:hover:not(:disabled) { background: rgb(124 79 226 / 95%); }
+.poster-action-host:hover .poster-action,
+.poster-action-host:focus-within .poster-action,
+.poster-action:focus-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.poster-action:disabled { opacity: 0.45; }
+
 .focus-ring:focus-visible,
 a:focus-visible,
 button:focus-visible {
@@ -130,6 +162,11 @@ button:focus-visible {
 .rank-stripe-3 { background: linear-gradient(90deg, #a78bfa, #8b5cf6); }
 .rank-stripe-4 { background: linear-gradient(90deg, #67e8f9, #22d3ee); }
 .rank-stripe-5 { background: linear-gradient(90deg, #6e7891, #4b556f); }
+
+@media (hover: none) {
+  .poster-action:not(:disabled) { opacity: 1; transform: translateY(0) scale(1); }
+  .poster-action:disabled { opacity: 0.45; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

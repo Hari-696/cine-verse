@@ -7,13 +7,15 @@ import {
   type Rank,
 } from "@cine-verse/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { EpisodeProgressStrip } from "../components/EpisodeProgressStrip";
 import { Poster } from "../components/Poster";
+import { WatchlistPosterAction } from "../components/WatchlistPosterAction";
 import { WatchNowModal } from "../components/WatchNowModal";
 import { useProfile } from "../hooks/useProfile";
 import { useWatchlist, useWatchlistAction } from "../hooks/useWatchlist";
+import { useWatchlistEntryEditor } from "../hooks/useWatchlistEntryEditor";
 import { edgeGet } from "../lib/edge";
 import { errorMessage, formatDate, mediaKindLabel } from "../lib/format";
 
@@ -94,24 +96,43 @@ function PersonTile({ person }: { person: PersonCreditDTO }) {
 
 function RecommendationTile({ recommendation }: { recommendation: MediaRecommendationDTO }) {
   return (
-    <Link
-      to={`/title/${recommendation.id}`}
-      className="group w-[150px] shrink-0"
-      aria-label={`Open details for ${recommendation.title}`}
-    >
-      <Poster
-        title={recommendation.title}
-        url={recommendation.posterUrl}
-        className="h-[220px] w-full rounded-xl border border-line transition group-hover:border-accent/60"
-      />
-      <p className="mt-2 line-clamp-2 text-xs font-semibold leading-snug text-soft group-hover:text-accent-bright">
-        {recommendation.title}
-      </p>
-      <p className="mt-1 text-[10px] text-muted">
-        {mediaKindLabel(recommendation.mediaType)}
-        {recommendation.year ? ` · ${recommendation.year}` : ""}
-      </p>
-    </Link>
+    <div className="group w-[150px] shrink-0">
+      <div className="poster-action-host relative">
+        <Link
+          to={`/title/${recommendation.id}`}
+          aria-label={`View ${recommendation.title}`}
+        >
+          <Poster
+            title={recommendation.title}
+            url={recommendation.posterUrl}
+            className="h-[220px] w-full rounded-xl border border-line transition group-hover:border-accent/60"
+          />
+        </Link>
+        <WatchlistPosterAction
+          media={{
+            id: recommendation.id,
+            title: recommendation.title,
+            posterUrl: recommendation.posterUrl,
+            kind: recommendation.mediaType,
+            year: recommendation.year,
+            detailResolved: false,
+          }}
+        />
+      </div>
+      <Link
+        to={`/title/${recommendation.id}`}
+        className="mt-2 block"
+        aria-label={`Open details for ${recommendation.title}`}
+      >
+        <p className="line-clamp-2 text-xs font-semibold leading-snug text-soft group-hover:text-accent-bright">
+          {recommendation.title}
+        </p>
+        <p className="mt-1 text-[10px] text-muted">
+          {mediaKindLabel(recommendation.mediaType)}
+          {recommendation.year ? ` · ${recommendation.year}` : ""}
+        </p>
+      </Link>
+    </div>
   );
 }
 
@@ -121,10 +142,9 @@ export function TitlePage() {
   const country = profile.data?.country ?? undefined;
   const watchlist = useWatchlist();
   const action = useWatchlistAction();
-  const [selectedRank, setSelectedRank] = useState<Rank>(3);
+  const editor = useWatchlistEntryEditor();
   const [watchNowOpen, setWatchNowOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [completionToast, setCompletionToast] = useState<string | null>(null);
 
   const detail = useQuery({
     queryKey: ["media-detail", mediaId, country],
@@ -142,12 +162,6 @@ export function TitlePage() {
     },
   });
 
-  useEffect(() => {
-    if (!completionToast) return;
-    const timer = window.setTimeout(() => setCompletionToast(null), 4_500);
-    return () => window.clearTimeout(timer);
-  }, [completionToast]);
-
   if (detail.isLoading) {
     return <div className="panel h-[560px] animate-pulse bg-white/3" role="status" />;
   }
@@ -162,10 +176,22 @@ export function TitlePage() {
 
   const item = detail.data;
   const watchlistItem = watchlist.data?.find((entry) => entry.mediaId === item.id);
-  const currentRank = watchlistItem?.rank ?? selectedRank;
-  const totalEpisodes = watchlistItem?.totalEpisodes ?? item.episodeCount;
+  const membership = editor.membership(item.id);
+  const currentRank = watchlistItem?.rank ?? 3;
+  const totalEpisodes = item.totalEpisodes;
   const runtime = formatRuntime(item.runtimeMinutes);
   const airingStatus = statusLabel(item.status);
+  const editorMedia = {
+    id: item.id,
+    title: item.title,
+    posterUrl: item.posterUrl,
+    kind: item.kind,
+    year: item.year,
+    episodeCount: item.episodeCount,
+    totalEpisodes: item.totalEpisodes,
+    seasons: item.seasons,
+    detailResolved: true,
+  };
 
   async function run(next: Parameters<typeof action.mutateAsync>[0]) {
     setActionError(null);
@@ -177,7 +203,6 @@ export function TitlePage() {
   }
 
   function changeRank(nextRank: Rank) {
-    setSelectedRank(nextRank);
     if (watchlistItem) {
       void run({ type: "rank", mediaId: watchlistItem.mediaId, rank: nextRank });
     }
@@ -206,11 +231,20 @@ export function TitlePage() {
           <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/35 to-transparent" />
           <div className="absolute inset-x-0 bottom-0">
             <div className="flex flex-col gap-6 px-5 pb-6 sm:px-8 sm:pb-8 lg:flex-row lg:items-end lg:gap-8">
-              <Poster
-                title={item.title}
-                url={item.posterUrl}
-                className="h-[250px] w-[170px] shrink-0 rounded-2xl border-4 border-surface shadow-2xl sm:h-[320px] sm:w-[215px]"
-              />
+              <div className="poster-action-host relative shrink-0 self-end">
+                <Link
+                  to={`/title/${item.id}`}
+                  aria-label={`Open details for ${item.title}`}
+                  className="block"
+                >
+                  <Poster
+                    title={item.title}
+                    url={item.posterUrl}
+                    className="h-[250px] w-[170px] shrink-0 rounded-2xl border-4 border-surface shadow-2xl sm:h-[320px] sm:w-[215px]"
+                  />
+                </Link>
+                <WatchlistPosterAction media={editorMedia} />
+              </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-bold uppercase tracking-[0.2em] text-cyan">
@@ -232,7 +266,7 @@ export function TitlePage() {
                   {item.year && <span>{item.year}</span>}
                   {runtime && <span>{runtime}</span>}
                   {item.seasonCount !== null && <span>{item.seasonCount} seasons</span>}
-                  {item.episodeCount !== null && <span>{item.episodeCount} episodes</span>}
+                  {totalEpisodes !== null && <span>{totalEpisodes} episodes</span>}
                   {item.voteAverage !== null && (
                     <span className="text-amber-200">★ {item.voteAverage.toFixed(1)}/10</span>
                   )}
@@ -264,25 +298,30 @@ export function TitlePage() {
 
         <div className="border-t border-line/70 px-5 py-5 sm:px-8">
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              className="field w-auto min-w-32 py-2.5 text-sm"
-              value={currentRank}
-              disabled={action.isPending}
-              aria-label="Watchlist priority"
-              onChange={(event) => changeRank(parseRank(Number(event.target.value)))}
-            >
-              {RANKS.map((option) => <option key={option} value={option}>Rank {option}</option>)}
-            </select>
-            {!watchlistItem ? (
-              <button
-                type="button"
-                className="button-primary"
+            {watchlistItem && (
+              <select
+                className="field w-auto min-w-32 py-2.5 text-sm"
+                value={currentRank}
                 disabled={action.isPending}
-                onClick={() => void run({ type: "add", mediaId: item.id, rank: selectedRank })}
+                aria-label="Watchlist priority"
+                onChange={(event) => changeRank(parseRank(Number(event.target.value)))}
               >
-                {action.isPending ? "Adding…" : "+ Add to watchlist"}
-              </button>
-            ) : (
+                {RANKS.map((option) => <option key={option} value={option}>Rank {option}</option>)}
+              </select>
+            )}
+            <button
+              type="button"
+              className="button-primary"
+              disabled={membership === "unknown"}
+              onClick={() => void editor.openEntry(editorMedia)}
+            >
+              {membership === "unknown"
+                ? "Checking watchlist…"
+                : watchlistItem
+                ? "✎ Edit entry"
+                : "+ Add entry"}
+            </button>
+            {watchlistItem && (
               <button
                 type="button"
                 className="button-secondary"
@@ -297,7 +336,7 @@ export function TitlePage() {
             )}
             <button
               type="button"
-              className="button-primary"
+              className="button-secondary"
               onClick={() => setWatchNowOpen(true)}
             >
               ▶ Watch Now
@@ -317,10 +356,8 @@ export function TitlePage() {
           {watchlistItem && (item.kind === "tv" || item.kind === "anime") && (
             <div className="mt-5 max-w-xl">
               <EpisodeProgressStrip
-                watchlistItemId={watchlistItem.id}
                 watchedEpisodes={watchlistItem.watchedEpisodes}
                 totalEpisodes={totalEpisodes}
-                onCompleted={() => setCompletionToast(`${item.title} completed — every episode is watched.`)}
               />
             </div>
           )}
@@ -354,7 +391,7 @@ export function TitlePage() {
               </div>
               <div>
                 <dt className="text-xs text-muted">Episodes</dt>
-                <dd className="mt-1 font-medium text-soft">{item.episodeCount ?? "Not listed"}</dd>
+                <dd className="mt-1 font-medium text-soft">{totalEpisodes ?? "Not listed"}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted">Seasons</dt>
@@ -370,6 +407,42 @@ export function TitlePage() {
               </div>
             </dl>
           </section>
+
+          {item.seasons.length > 0 && (
+            <section aria-labelledby="seasons-heading">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="seasons-heading" className="text-xl font-bold">Seasons</h2>
+                <p className="text-xs text-muted">
+                  {item.seasons.length} {item.seasons.length === 1 ? "season" : "seasons"} · {totalEpisodes ?? "?"} episodes total
+                </p>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+                {item.seasons.map((season) => (
+                  <article
+                    key={season.seasonNumber}
+                    className="overflow-hidden rounded-2xl border border-line bg-[#0d101b]"
+                  >
+                    <Poster
+                      title={season.name}
+                      url={season.posterUrl}
+                      className="aspect-[2/3] w-full"
+                    />
+                    <div className="p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-cyan">
+                        Season {season.seasonNumber}
+                      </p>
+                      <h3 className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-soft">
+                        {season.name}
+                      </h3>
+                      <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                        {season.airYear ?? "Year not listed"} · {season.episodeCount} {season.episodeCount === 1 ? "episode" : "episodes"}
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
 
           {(item.directors.length > 0 || item.cast.length > 0) && (
             <section aria-labelledby="cast-heading">
@@ -544,16 +617,6 @@ export function TitlePage() {
           item={{ mediaId: item.id, media: item }}
           onClose={() => setWatchNowOpen(false)}
         />
-      )}
-
-      {completionToast && (
-        <div
-          className="fixed bottom-5 right-5 z-[110] max-w-sm rounded-xl border border-emerald-400/30 bg-[#10251f] px-4 py-3 text-sm font-semibold text-emerald-100 shadow-2xl"
-          role="status"
-          aria-live="polite"
-        >
-          ✓ {completionToast}
-        </div>
       )}
     </article>
   );

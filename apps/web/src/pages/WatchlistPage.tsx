@@ -68,7 +68,7 @@ export function WatchlistPage() {
             <section className="panel mb-8 flex flex-col items-center px-6 py-10 text-center">
               <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent/25 bg-accent/10 text-2xl text-accent-bright">✦</span>
               <h2 className="mt-4 text-xl font-bold">Your next favorite is out there.</h2>
-              <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">Use the search bar above to discover something new, choose a rank, and select Add. It will appear here instantly.</p>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">Use the search bar above, then hover over or focus a result poster and select + to add it with its priority and watch details.</p>
             </section>
           )}
 

@@ -1,7 +1,6 @@
 import type {
   Rank,
   UpsertWatchlistEntryInput,
-  WatchlistItemDTO,
 } from "@cine-verse/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -9,8 +8,10 @@ import {
   mapWatchlistItemRow,
   type EpisodeProgressRow,
   type WatchlistItemRow,
+  type WatchlistItemWithAliases,
 } from "../lib/mappers";
 import { supabase } from "../lib/supabase";
+import { mapWatchlistEntryPatch } from "../lib/watchlist-entry";
 import { useAuth } from "./useAuth";
 
 export function useWatchlist() {
@@ -18,14 +19,16 @@ export function useWatchlist() {
   return useQuery({
     queryKey: ["watchlist", userId],
     enabled: Boolean(userId),
-    queryFn: async (): Promise<WatchlistItemDTO[]> => {
+    queryFn: async (): Promise<WatchlistItemWithAliases[]> => {
       const { data, error } = await supabase.from("watchlist_items").select(`
         id, media_id, rank, status, watch_status, is_favorite, user_score,
         start_date, end_date, rewatches, notes, season_progress,
         rank_entered_at, decay_days, decay_due_at, watched_episodes,
         total_episodes, created_at, updated_at,
         media:media_items(id, kind, title, original_title, overview, poster_url,
-          backdrop_url, release_date, year, canonical_source)
+          backdrop_url, release_date, year, canonical_source,
+          media_external_ids(source, external_id, media_kind),
+          anime_series_members(anilist_id))
       `).order("rank").order("rank_entered_at");
       if (error) throw error;
       return (data as unknown as WatchlistItemRow[]).map(mapWatchlistItemRow);
@@ -87,31 +90,7 @@ export function useWatchlistEntryMutation() {
   const userId = useAuth().session?.user.id;
   return useMutation({
     mutationFn: async (input: WatchlistEntryMutationInput) => {
-      const entry: Record<string, unknown> = {};
-      if (input.entry.watchStatus !== undefined) {
-        entry.watch_status = input.entry.watchStatus;
-      }
-      if (input.entry.isFavorite !== undefined) {
-        entry.is_favorite = input.entry.isFavorite;
-      }
-      if (input.entry.userScore !== undefined) {
-        entry.user_score = input.entry.userScore;
-      }
-      if (input.entry.startDate !== undefined) {
-        entry.start_date = input.entry.startDate;
-      }
-      if (input.entry.endDate !== undefined) {
-        entry.end_date = input.entry.endDate;
-      }
-      if (input.entry.rewatches !== undefined) {
-        entry.rewatches = input.entry.rewatches;
-      }
-      if (input.entry.notes !== undefined) {
-        entry.notes = input.entry.notes;
-      }
-      if (input.entry.seasonProgress !== undefined) {
-        entry.season_progress = input.entry.seasonProgress;
-      }
+      const entry = mapWatchlistEntryPatch(input.entry);
       const { error } = await supabase.rpc("upsert_watchlist_entry", {
         p_media_id: input.mediaId,
         p_entry: entry,

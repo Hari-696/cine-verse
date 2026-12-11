@@ -1,29 +1,28 @@
 import {
   parseMediaSearchResponse,
-  parseRank,
-  RANKS,
   type MediaSummaryDTO,
-  type Rank,
 } from "@cine-verse/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDismissedIds, useWatchlistAction } from "../hooks/useWatchlist";
+import { useWatchlistEntryEditor } from "../hooks/useWatchlistEntryEditor";
 import { edgeGet } from "../lib/edge";
 import { errorMessage, mediaKindLabel } from "../lib/format";
 import { Poster } from "./Poster";
+import { WatchlistPosterAction } from "./WatchlistPosterAction";
 
 function SearchResult({ item, close }: { item: MediaSummaryDTO; close: () => void }) {
-  const [rank, setRank] = useState<Rank>(3);
-  const [added, setAdded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const action = useWatchlistAction();
+  const editor = useWatchlistEntryEditor();
+  const membership = editor.membership(item.id);
+  const added = membership === "present";
 
-  async function run(type: "add" | "dismiss") {
+  async function dismiss() {
     setError(null);
     try {
-      await action.mutateAsync(type === "add" ? { type, mediaId: item.id, rank } : { type, mediaId: item.id });
-      if (type === "add") setAdded(true);
+      await action.mutateAsync({ type: "dismiss", mediaId: item.id });
     } catch (reason) {
       setError(errorMessage(reason));
     }
@@ -32,9 +31,21 @@ function SearchResult({ item, close }: { item: MediaSummaryDTO; close: () => voi
   return (
     <article className="border-b border-line/70 p-3 last:border-0 hover:bg-white/[2%]">
       <div className="flex gap-3">
-        <Link to={`/title/${item.id}`} onClick={close} className="shrink-0">
-          <Poster title={item.title} url={item.posterUrl} className="h-[92px] w-[64px] rounded-lg" />
-        </Link>
+        <div className="poster-action-host relative shrink-0">
+          <Link to={`/title/${item.id}`} onClick={close} className="block">
+            <Poster title={item.title} url={item.posterUrl} className="h-[92px] w-[64px] rounded-lg" />
+          </Link>
+          <WatchlistPosterAction
+            media={{
+              id: item.id,
+              title: item.title,
+              posterUrl: item.posterUrl,
+              kind: item.kind,
+              year: item.year,
+              detailResolved: false,
+            }}
+          />
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -51,7 +62,7 @@ function SearchResult({ item, close }: { item: MediaSummaryDTO; close: () => voi
               title="Dismiss this title"
               aria-label={`Dismiss ${item.title}`}
               disabled={action.isPending}
-              onClick={() => void run("dismiss")}
+              onClick={() => void dismiss()}
             >
               ×
             </button>
@@ -61,24 +72,17 @@ function SearchResult({ item, close }: { item: MediaSummaryDTO; close: () => voi
               Matched: {item.matchedSeason}
             </span>
           )}
-          <div className="mt-2.5 flex items-center gap-2">
-            <select
-              className="field min-w-0 flex-1 px-2 py-1.5 text-xs"
-              value={rank}
-              aria-label={`Priority for ${item.title}`}
-              onChange={(event) => setRank(parseRank(Number(event.target.value)))}
-              disabled={action.isPending || added}
-            >
-              {RANKS.map((option) => <option key={option} value={option}>Rank {option}</option>)}
-            </select>
-            <button
-              type="button"
-              className={added ? "button-secondary border-emerald-400/30 px-3 py-1.5 text-xs text-emerald-300" : "button-primary px-3 py-1.5 text-xs"}
-              disabled={action.isPending || added}
-              onClick={() => void run("add")}
-            >
-              {added ? "✓ Added" : action.isPending ? "Saving…" : "+ Add"}
-            </button>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            {added && (
+              <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold text-emerald-300">
+                ✓ In watchlist
+              </span>
+            )}
+            <span className="text-[10px] text-muted">
+              {membership === "unknown"
+                ? "Checking watchlist status…"
+                : `Hover or focus the poster to ${added ? "edit" : "add"} its entry.`}
+            </span>
           </div>
           {error && <p className="mt-2 text-xs text-rose-300" role="alert">{error}</p>}
         </div>

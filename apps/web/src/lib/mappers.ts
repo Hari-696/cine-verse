@@ -17,6 +17,16 @@ export interface ProfileRow {
   updated_at: string;
 }
 
+export interface WatchlistMediaExternalIdRow {
+  source: string;
+  external_id: string;
+  media_kind: string;
+}
+
+export interface WatchlistAnimeSeriesMemberRow {
+  anilist_id: number | string;
+}
+
 export interface WatchlistMediaRow {
   id: string;
   kind: string;
@@ -28,6 +38,12 @@ export interface WatchlistMediaRow {
   release_date: string | null;
   year: number | null;
   canonical_source: string;
+  media_external_ids?: WatchlistMediaExternalIdRow[] | null;
+  anime_series_members?: WatchlistAnimeSeriesMemberRow[] | null;
+}
+
+export interface WatchlistItemWithAliases extends WatchlistItemDTO {
+  mediaAliases: string[];
 }
 
 export interface WatchlistItemRow {
@@ -99,9 +115,34 @@ export function mapWatchlistMediaRow(row: WatchlistMediaRow): MediaSummaryDTO {
   };
 }
 
+/** Build every upstream reference that resolves to this canonical watchlist media. */
+export function watchlistMediaAliases(row: WatchlistItemRow): string[] {
+  const aliases = new Set<string>([row.media_id]);
+  for (const identity of row.media.media_external_ids ?? []) {
+    if (
+      (identity.source === "tmdb" || identity.source === "anilist") &&
+      (identity.media_kind === "movie" ||
+        identity.media_kind === "tv" ||
+        identity.media_kind === "anime") &&
+      identity.external_id.length > 0
+    ) {
+      aliases.add(
+        `${identity.source}:${identity.media_kind}:${identity.external_id}`,
+      );
+    }
+  }
+  for (const member of row.media.anime_series_members ?? []) {
+    const anilistId = Number(member.anilist_id);
+    if (Number.isSafeInteger(anilistId) && anilistId > 0) {
+      aliases.add(`anilist:anime:${anilistId}`);
+    }
+  }
+  return [...aliases];
+}
+
 /** Map every snake_case watchlist column before contract validation. */
-export function mapWatchlistItemRow(row: WatchlistItemRow): WatchlistItemDTO {
-  return parseWatchlistItem({
+export function mapWatchlistItemRow(row: WatchlistItemRow): WatchlistItemWithAliases {
+  const item = parseWatchlistItem({
     id: row.id,
     mediaId: row.media_id,
     rank: row.rank,
@@ -123,4 +164,5 @@ export function mapWatchlistItemRow(row: WatchlistItemRow): WatchlistItemDTO {
     updatedAt: row.updated_at,
     media: mapWatchlistMediaRow(row.media),
   });
+  return { ...item, mediaAliases: watchlistMediaAliases(row) };
 }

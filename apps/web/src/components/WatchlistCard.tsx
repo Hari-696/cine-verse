@@ -8,9 +8,11 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 import { useWatchlistAction, type WatchlistAction } from "../hooks/useWatchlist";
+import { useWatchlistEntryEditor } from "../hooks/useWatchlistEntryEditor";
 import { EpisodeProgressStrip } from "./EpisodeProgressStrip";
 import { Poster } from "./Poster";
 import { RankBadge } from "./RankBadge";
+import { WatchlistPosterAction } from "./WatchlistPosterAction";
 import { WatchNowModal } from "./WatchNowModal";
 
 interface WatchlistCardProps {
@@ -34,8 +36,22 @@ function stopInteractiveEvent(
 
 export function WatchlistCard({ item, compact, dragHandle, overlay = false }: WatchlistCardProps) {
   const action = useWatchlistAction();
+  const editor = useWatchlistEntryEditor();
   const [error, setError] = useState<string | null>(null);
   const [watchNowOpen, setWatchNowOpen] = useState(false);
+  const editorMedia = {
+    id: item.mediaId,
+    title: item.media.title,
+    posterUrl: item.media.posterUrl,
+    kind: item.media.kind,
+    year: item.media.year,
+    episodeCount: null,
+    totalEpisodes: null,
+    // Refresh series metadata so editing an older entry uses the aggregate
+    // episode total across every main season rather than a stale single-season
+    // value. Movies do not need a detail refresh.
+    detailResolved: item.media.kind === "movie",
+  };
 
   async function run(next: WatchlistAction) {
     setError(null);
@@ -54,13 +70,19 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
     >
       <div className={`absolute inset-x-0 top-0 h-0.5 rank-stripe-${item.rank}`} />
       <div className="flex gap-4">
-        <Link
-          to={`/title/${item.mediaId}`}
-          className="shrink-0"
-          onPointerDown={stopInteractiveEvent}
-        >
-          <Poster title={item.media.title} url={item.media.posterUrl} className={`${compact ? "h-[104px] w-[72px]" : "h-[148px] w-[102px]"} rounded-xl`} />
-        </Link>
+        <div className="poster-action-host relative shrink-0">
+          <Link
+            to={`/title/${item.mediaId}`}
+            className="block"
+            onPointerDown={stopInteractiveEvent}
+          >
+            <Poster title={item.media.title} url={item.media.posterUrl} className={`${compact ? "h-[104px] w-[72px]" : "h-[148px] w-[102px]"} rounded-xl`} />
+          </Link>
+          <WatchlistPosterAction
+            media={editorMedia}
+            disabled={overlay}
+          />
+        </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-start justify-between gap-2">
             <RankBadge rank={item.rank} compact={compact} />
@@ -87,11 +109,9 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
           {!compact && item.media.overview && <p className="line-clamp-2 mt-2 text-xs leading-relaxed text-muted">{item.media.overview}</p>}
           {(item.media.kind === "tv" || item.media.kind === "anime") && !overlay && (
             <EpisodeProgressStrip
-              watchlistItemId={item.id}
               watchedEpisodes={item.watchedEpisodes}
               totalEpisodes={item.totalEpisodes}
               compact
-              disabled={item.status === "watched"}
             />
           )}
           <div className="mt-auto pt-3">
@@ -119,6 +139,16 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
         >
           {RANKS.map((rank) => <option key={rank} value={rank}>Rank {rank}</option>)}
         </select>
+        {!overlay && (
+          <button
+            className="button-secondary px-3 py-2 text-xs"
+            disabled={action.isPending}
+            onPointerDown={stopInteractiveEvent}
+            onClick={() => void editor.openEntry(editorMedia)}
+          >
+            ✎ Edit entry
+          </button>
+        )}
         {!overlay && (
           <button
             className="button-secondary px-3 py-2 text-xs"

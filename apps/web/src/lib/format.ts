@@ -26,5 +26,25 @@ export function initials(title: string): string {
 }
 
 export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong. Please try again.";
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === "object" && error !== null) {
+    const candidate = error as {
+      message?: unknown;
+      details?: unknown;
+      error?: { message?: unknown };
+    };
+    if (typeof candidate.message === "string" && candidate.message) {
+      return candidate.message;
+    }
+    if (typeof candidate.details === "string" && candidate.details) {
+      return candidate.details;
+    }
+    if (
+      typeof candidate.error?.message === "string" &&
+      candidate.error.message
+    ) {
+      return candidate.error.message;
+    }
+  }
+  return "Something went wrong. Please try again.";
 }

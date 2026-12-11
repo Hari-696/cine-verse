@@ -58,6 +58,11 @@ test("mapWatchlistItemRow maps episode progress and nested media before validati
       release_date: "2026-01-01",
       year: 2026,
       canonical_source: "tmdb",
+      media_external_ids: [
+        { source: "tmdb", external_id: "42", media_kind: "tv" },
+        { source: "anilist", external_id: "900", media_kind: "anime" },
+      ],
+      anime_series_members: [{ anilist_id: 901 }],
     },
   });
 
@@ -69,6 +74,12 @@ test("mapWatchlistItemRow maps episode progress and nested media before validati
   assert.deepEqual(item.seasonProgress, { "1": 4 });
   assert.equal(item.media.kind, "tv");
   assert.equal(item.media.source, "tmdb");
+  assert.deepEqual(item.mediaAliases, [
+    "e1a19f84-cf9d-4e59-a2b1-cdf41808a55d",
+    "tmdb:tv:42",
+    "anilist:anime:900",
+    "anilist:anime:901",
+  ]);
 });
 
 test("mapEpisodeProgressRow maps the RPC row and detects completion", () => {
