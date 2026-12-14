@@ -177,6 +177,7 @@ export interface CatalogMediaRow {
   trailer_youtube_id: string | null;
   genres: string[];
   canonical_source: "tmdb" | "anilist";
+  updated_at: string | null;
   media_external_ids: {
     source: "tmdb" | "anilist";
     external_id: string;
@@ -244,7 +245,7 @@ export async function loadCatalogMedia(id: string): Promise<CatalogMediaRow | nu
     .from("media_items")
     .select(`
       id, kind, title, original_title, overview, poster_url, backdrop_url,
-      release_date, year, origin_countries, runtime_minutes, episode_count, vote_average,
+      release_date, year, origin_countries, updated_at, runtime_minutes, episode_count, vote_average,
       trailer_youtube_id, genres, canonical_source,
       media_external_ids(source, external_id, media_kind),
       anime_series_members(anilist_id, is_representative),

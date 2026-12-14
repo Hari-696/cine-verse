@@ -628,6 +628,7 @@ async function resolveCountry(
 }
 
 Deno.serve(async (request) => {
+  const startTime = Date.now();
   const options = preflight(request);
   if (options) return options;
   try {
@@ -641,6 +642,15 @@ Deno.serve(async (request) => {
     if (!initial) {
       throw new HttpError(404, "MEDIA_NOT_FOUND", "This title is not in the catalog.");
     }
+
+    // Cache fast-path: if media was updated within 24h, skip upstream refreshes
+    const updatedAt = initial.updated_at;
+    const now = Date.now();
+    const hoursSinceUpdate = updatedAt
+      ? (now - new Date(updatedAt).getTime()) / (1000 * 60 * 60)
+      : Infinity;
+    const isFresh = hoursSinceUpdate < 24;
+
     const tmdb = initial.media_external_ids.find((external) =>
       external.source === "tmdb"
     );
@@ -657,25 +667,56 @@ Deno.serve(async (request) => {
     let watchProviderCountry = country;
     let tmdbRich: TmdbRichDetail | null = null;
     let animeRich: AniListRichDetail | null = null;
-    if (tmdb) {
-      const kind = tmdb.media_kind === "movie" ? "movie" : "tv";
-      const refreshedTmdb = await refreshTmdb(
-        initial,
-        kind,
-        Number(tmdb.external_id),
-        country,
-      );
-      warnings = refreshedTmdb.warnings;
-      watchProviderCountry = refreshedTmdb.watchProviderCountry;
-      tmdbRich = refreshedTmdb.rich;
-    }
-    if (resolvedAnilistId !== null) {
-      const refreshedAnime = await refreshAnime(initial, resolvedAnilistId);
-      warnings = [...warnings, ...refreshedAnime.warnings];
-      animeRich = refreshedAnime.rich;
-    }
+
+    // Parallel refresh of TMDB and AniList (skip if cache is fresh)
+    let tmdbDuration = 0;
+    let animeDuration = 0;
+    const refreshTmdbPromise = isFresh || !tmdb
+      ? Promise.resolve({
+        warnings: [] as string[],
+        watchProviderCountry: country as string,
+        rich: null as TmdbRichDetail | null,
+      })
+      : (async () => {
+        const t = Date.now();
+        const kind = tmdb.media_kind === "movie" ? "movie" : "tv";
+        const result = await refreshTmdb(
+          initial,
+          kind,
+          Number(tmdb.external_id),
+          country,
+        );
+        tmdbDuration = Date.now() - t;
+        return result;
+      })();
+    const refreshAnimePromise = isFresh || resolvedAnilistId === null
+      ? Promise.resolve({
+        warnings: [] as string[],
+        rich: null as AniListRichDetail | null,
+      })
+      : (async () => {
+        const t = Date.now();
+        const result = await refreshAnime(initial, resolvedAnilistId);
+        animeDuration = Date.now() - t;
+        return result;
+      })();
+
+    const [refreshedTmdb, refreshedAnime] = await Promise.all([
+      refreshTmdbPromise,
+      refreshAnimePromise,
+    ]);
+    warnings = [...refreshedTmdb.warnings, ...refreshedAnime.warnings];
+    watchProviderCountry = refreshedTmdb.watchProviderCountry;
+    tmdbRich = refreshedTmdb.rich;
+    animeRich = refreshedAnime.rich;
 
     const refreshed = await loadCatalogMedia(initial.id);
+    const timing = [
+      `cache;dur=${Math.max(0, Date.now() - startTime - tmdbDuration - animeDuration)}`,
+      `tmdb;dur=${tmdbDuration}`,
+      `anilist;dur=${animeDuration}`,
+    ].filter(Boolean).join(", ");
+
     return jsonResponse(
       request,
       detailResponse(
@@ -685,6 +726,8 @@ Deno.serve(async (request) => {
         tmdbRich,
         animeRich,
       ),
+      200,
+      { "Server-Timing": timing },
     );
   } catch (error) {
     return errorResponse(request, error);
