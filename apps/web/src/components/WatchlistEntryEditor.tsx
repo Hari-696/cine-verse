@@ -29,11 +29,11 @@ import {
   parseWatchlistEntryNumbers,
   resolveWatchlistMembership,
   resolveWatchlistProgress,
-  WATCH_STATUS_OPTIONS,
   type WatchlistEditorMedia,
   type WatchlistEditorMediaInput,
 } from "../lib/watchlist-entry";
 import { Poster } from "./Poster";
+import { CossPCombobox18 } from "./ui/coss-p-combobox-18";
 
 interface WatchlistEntryProviderProps {
   children: ReactNode;
@@ -430,38 +430,39 @@ export function WatchlistEntryModal({
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <label className="min-w-0 text-xs font-semibold text-soft">
                   Status
-                  <select
-                    className="field mt-1.5 h-10 !py-0 px-3 leading-normal text-sm"
-                    value={watchStatus ?? ""}
+                  <CossPCombobox18
+                    value={watchStatus ?? null}
+                    onValueChange={(next) =>
+                      setWatchStatus(next as WatchStatus)
+                    }
+                    options={[
+                      { value: null, label: "Not Set" },
+                      { value: "watching", label: "Watching" },
+                      { value: "planning", label: "Planning" },
+                      { value: "completed", label: "Completed" },
+                      { value: "rewatching", label: "Re-watching" },
+                      { value: "paused", label: "Paused" },
+                      { value: "dropped", label: "Dropped" },
+                    ]}
                     disabled={mutation.isPending}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setWatchStatus(value === "" ? null : (value as WatchStatus));
-                    }}
-                  >
-                    {WATCH_STATUS_OPTIONS.map((option) => (
-                      <option
-                        key={String(option.value)}
-                        value={option.value ?? ""}
-                      >
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
+                    triggerClassName="h-9"
+                  />
                 </label>
 
                 <label className="min-w-0 text-xs font-semibold text-soft">
                   Priority Rank
-                  <select
-                    className="field mt-1.5 h-10 !py-0 px-3 leading-normal text-sm"
-                    value={rank}
+                  <CossPCombobox18
+                    value={String(rank)}
+                    onValueChange={(next) =>
+                      setRank(Number(next) as Rank)
+                    }
+                    options={RANKS.map((option) => ({
+                      value: String(option),
+                      label: `R${option}`,
+                    }))}
                     disabled={mutation.isPending}
-                    onChange={(event) => setRank(Number(event.target.value) as Rank)}
-                  >
-                    {RANKS.map((option) => (
-                      <option key={option} value={option}>R{option}</option>
-                    ))}
-                  </select>
+                    triggerClassName="h-9"
+                  />
                 </label>
 
                 {supportsEpisodeProgress && (
@@ -489,17 +490,24 @@ export function WatchlistEntryModal({
 
                 <label className="min-w-0 text-xs font-semibold text-soft">
                   Score
-                  <input
-                    className="field mt-1.5 h-10 !py-0 px-3 leading-normal text-sm"
-                    type="number"
-                    inputMode="decimal"
-                    min={1}
-                    max={10}
-                    step={0.1}
-                    placeholder="—"
-                    value={userScore}
+                  <CossPCombobox18
+                    value={userScore ?? null}
+                    onValueChange={(next) => setUserScore(next ?? "")}
+                    options={[
+                      { value: null, label: "Select" },
+                      { value: "10", label: "(10) Masterpiece" },
+                      { value: "9", label: "(9) Great" },
+                      { value: "8", label: "(8) Very Good" },
+                      { value: "7", label: "(7) Good" },
+                      { value: "6", label: "(6) Fine" },
+                      { value: "5", label: "(5) Average" },
+                      { value: "4", label: "(4) Bad" },
+                      { value: "3", label: "(3) Very Bad" },
+                      { value: "2", label: "(2) Horrible" },
+                      { value: "1", label: "(1) Appalling" },
+                    ]}
                     disabled={mutation.isPending}
-                    onChange={(event) => setUserScore(event.target.value)}
+                    triggerClassName="h-9"
                   />
                 </label>
               </div>

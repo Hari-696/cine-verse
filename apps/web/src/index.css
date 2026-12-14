@@ -20,6 +20,16 @@
   color: #f4f5fb;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+
+  --background: #0b0d13;
+  --foreground: #f4f5fb;
+  --popover: #0b0d13;
+  --accent: #8b5cf6;
+  --accent-foreground: #ffffff;
+  --muted-foreground: #8e96aa;
+  --input: #30364c;
+  --border: #30364c;
+  --ring: #8b5cf6;
 }
 
 * { box-sizing: border-box; }

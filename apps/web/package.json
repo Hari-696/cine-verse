@@ -12,15 +12,19 @@
     "test": "pnpm --filter @cine-verse/contracts build && tsx --test src/lib/format.test.ts src/lib/mappers.test.ts src/lib/watchlist-entry.test.ts"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@cine-verse/contracts": "workspace:*",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@supabase/supabase-js": "^2.81.1",
     "@tanstack/react-query": "^5.90.5",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.6",
+    "tailwind-merge": "^3.7.3",
     "zustand": "^5.0.8"
   },
   "devDependencies": {
