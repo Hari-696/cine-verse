@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "pnpm --filter @cine-verse/contracts build && tsx --test src/lib/format.test.ts src/lib/mappers.test.ts src/lib/watchlist-entry.test.ts"
+    "test": "pnpm --filter @cine-verse/contracts build && tsx --test src/lib/format.test.ts src/lib/mappers.test.ts src/lib/watchlist-entry.test.ts src/components/watchlist-entry-editor.test.tsx"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -30,6 +30,9 @@
   "devDependencies": {
     "@eslint/js": "^9.39.1",
     "@tailwindcss/vite": "^4.1.17",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^24.19.4",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
@@ -38,6 +41,7 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "jsdom": "^31.3.0",
     "tailwindcss": "^4.1.17",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",

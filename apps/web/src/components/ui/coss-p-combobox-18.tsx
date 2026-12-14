@@ -81,6 +81,7 @@ export const CossPCombobox18 = forwardRef<
       Clear,
       Icon,
       Item,
+      Portal,
       Positioner,
       Popup,
       List,
@@ -157,8 +158,9 @@ export const CossPCombobox18 = forwardRef<
             </Icon>
           </Trigger>
 
-          <Positioner className="z-[100]">
-            <Popup
+          <Portal>
+            <Positioner className="z-[100]">
+              <Popup
               className="relative min-w-[150px] rounded-xl border border-[#30364c] bg-[#14141b] p-1 shadow-2xl shadow-black/45 outline-none"
             >
               {searchable && (
@@ -220,6 +222,7 @@ export const CossPCombobox18 = forwardRef<
               </List>
             </Popup>
           </Positioner>
+          </Portal>
         </Root>
       </span>
     );

@@ -1,6 +1,7 @@
 import { supabase } from "./supabase";
 
-const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
+const env = import.meta.env ?? {};
+const functionsUrl = `${env.VITE_SUPABASE_URL ?? "http://localhost"}/functions/v1`;
 
 export class EdgeRequestError extends Error {
   constructor(
