@@ -43,23 +43,33 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
     },
     ref,
   ) => {
-    const [searchValue, setSearchValue] = useState("");
+    const [query, setQuery] = useState("");
     const inputRef = useRef<HTMLInputElement>(null);
 
     const filteredItems = useMemo(
       () =>
         items.filter((item) =>
-          item.label.toLowerCase().includes(searchValue.toLowerCase()),
+          item.label.toLowerCase().includes(query.toLowerCase()),
         ),
-      [items, searchValue],
+      [items, query],
     );
 
     const handleValueChange = useCallback(
       (next: string | null) => {
-        setSearchValue(next ?? "");
         if (next !== null) onValueChange(next);
       },
       [onValueChange],
+    );
+
+    const handleInputValueChange = useCallback(
+      (next: string, details: { reason: string }) => {
+        // Only update the query when the user actually types; ignore Base UI's
+        // automatic item-selection sync (e.g. reason === "item-press") so the
+        // selected item's raw value never leaks into the search input.
+        if (details.reason === "item-press") return;
+        setQuery(next);
+      },
+      [],
     );
 
     const selectedItem = useMemo(
@@ -71,7 +81,12 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
       <span ref={ref} className={cn("inline-block w-full", className)}>
         <Root
           value={value ?? ""}
+          inputValue={query}
           onValueChange={handleValueChange}
+          onInputValueChange={handleInputValueChange}
+          onOpenChange={() => {
+            setQuery("");
+          }}
           disabled={disabled}
         >
           {/* Closed trigger matches the .field text input exactly: same height, padding, border, radius, and surface */}
@@ -110,10 +125,8 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
                       ref={inputRef}
                       className="w-full bg-transparent border-0 p-1.5 outline-none focus:ring-0 text-sm text-zinc-950 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400/70"
                       placeholder={searchPlaceholder}
-                      value={searchValue}
-                      onChange={(event) =>
-                        setSearchValue(event.target.value)
-                      }
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
                       onFocus={(event) => {
                         event.currentTarget.select();
                       }}
