@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 const {
   Root,
   Trigger,
-  Clear,
   Icon,
   Item,
   Portal,
@@ -86,25 +85,6 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
             <span className="min-w-0 truncate">
               {selectedItem ? selectedItem.label : placeholder}
             </span>
-            {searchable && value !== null && (
-              <Clear onClick={(event) => {
-                event.stopPropagation();
-                setSearchValue("");
-                handleValueChange(null);
-              }}>
-                <button type="button" className="flex h-5 w-5 items-center justify-center">
-                  <svg
-                    className="w-3 h-3 text-zinc-950 dark:text-zinc-50"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M18 6L6 18M6 6l12 12" />
-                  </svg>
-                </button>
-              </Clear>
-            )}
             <Icon className="shrink-0">
               <svg
                 className="w-4 h-4 text-zinc-950 dark:text-zinc-50"
