@@ -9,7 +9,6 @@ import {
 import { useWatchlist, useWatchlistAction } from "../hooks/useWatchlist";
 import { useWatchlistEntryEditor } from "../hooks/useWatchlistEntryEditor";
 import { Poster } from "./Poster";
-import { WatchlistPosterAction } from "./WatchlistPosterAction";
 import { AppCombobox } from "./ui/combobox";
 import { editorMediaFromDetail } from "../lib/watchlist-entry";
 import {
@@ -81,7 +80,6 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
             url={item.posterUrl}
             className="aspect-[2/3] w-full"
           />
-          <WatchlistPosterAction media={editorMedia} />
         </div>
 
         <div className="mt-4 flex gap-2">
