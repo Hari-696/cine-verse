@@ -32,6 +32,10 @@ A **$0 local-first media tracker** with:
 | Phase 4 | Cloud deployment (Supabase Cloud + Vercel/Cloudflare Pages) | [ ] | |
 | Phase 2C (deferred) | Chrome/Brave Browser Extension auto-tracker — deferred until after all core web, backend, and deployment phases are complete | [ ] | |
 
+## Phase 4 Preparation (in progress)
+
+CI workflow (`.github/workflows/ci.yml`), Vercel SPA config (`apps/web/vercel.json`), frontend env example (`apps/web/.env.example`), and deployment guide (`DEPLOYMENT.md`) are committed. The final live-deployment verification step (linking Supabase Cloud, setting secrets, deploying functions, and configuring Vercel env vars) remains unchecked until you perform it.
+
 ---
 
 ## Verification Commands
