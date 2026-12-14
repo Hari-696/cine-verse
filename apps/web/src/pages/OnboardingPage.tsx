@@ -14,6 +14,7 @@ import { useProfile, useRankSettings, useStreamingProviders, useUpdateProfile, u
 import { COUNTRIES } from "../lib/countries";
 import { errorMessage } from "../lib/format";
 import { supabase } from "../lib/supabase";
+import { CineVerseLogo } from "../components/CineVerseLogo";
 
 function initialDecay(settings: RankSettingDTO[]): RankDecayValues {
   return Object.fromEntries(
@@ -159,7 +160,7 @@ export function OnboardingPage() {
     <div className="app-background min-h-screen py-8 sm:py-12">
       <main className="mx-auto max-w-3xl px-4 sm:px-6">
         <div className="mb-9">
-          <div className="mb-7 flex items-center gap-2.5 text-lg font-black tracking-[-0.04em]"><span className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/40 bg-accent/15 text-accent-bright">✦</span>Cine<span className="-ml-2.5 text-accent-bright">·Verse</span></div>
+          <div className="mb-7 flex items-center gap-2.5 text-lg font-black tracking-[-0.04em]"><CineVerseLogo className="h-9 w-9" />Cine<span className="-ml-2.5 text-accent-bright">·Verse</span></div>
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-cyan">A quick first orbit</p>
           <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Tune your universe.</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">Three small choices now make discovery and watch provider information more useful from day one.</p>

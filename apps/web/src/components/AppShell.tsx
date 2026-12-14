@@ -3,6 +3,7 @@ import { useProfile } from "../hooks/useProfile";
 import { useUiPreferences } from "../store/ui";
 import { useTheme } from "../lib/theme";
 import { ThemeProvider } from "../lib/theme";
+import { CineVerseLogo } from "./CineVerseLogo";
 import { AttributionFooter } from "./AttributionFooter";
 import { LoadingScreen } from "./LoadingScreen";
 import { SearchPalette } from "./SearchPalette";
@@ -29,8 +30,8 @@ export function AppShell() {
       <div className="app-background w-full max-w-full transition-colors duration-200">
         <header className="sticky top-0 z-40 w-full max-w-full border-b border-border bg-[var(--glass-bg)] backdrop-blur-md">
           <div className="mx-auto flex h-[72px] w-full min-w-0 max-w-[1480px] items-center gap-3 px-4 sm:gap-6 sm:px-6 lg:px-8">
-            <NavLink to="/watchlist" className="flex shrink-0 items-center gap-2.5" aria-label="Cine-Verse home">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/40 bg-accent/15 text-lg text-accent-bright shadow-[0_0_25px_rgb(139_92_246/15%)]">✦</span>
+            <NavLink to="/watchlist" className="flex shrink-0 items-center gap-2" aria-label="Cine-Verse home">
+              <CineVerseLogo className="h-8 w-8" />
               <span className="hidden text-lg font-black tracking-[-0.04em] min-[420px]:inline">Cine<span className="text-accent-bright">·Verse</span></span>
             </NavLink>
 
