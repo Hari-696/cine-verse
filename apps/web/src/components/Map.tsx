@@ -3,6 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useMapData } from "../hooks/useMapData";
 import { useProfile } from "../hooks/useProfile";
+import { useTheme } from "../lib/theme";
 import { countryCentroid } from "../lib/country-centroids";
 import { type MapCountry, type MapTitle } from "../lib/map";
 import { type Rank, isRank } from "@cine-verse/contracts";
@@ -15,9 +16,10 @@ const rankStyles: Record<Rank, string> = {
   5: "border-slate-400/30 bg-slate-400/10 text-slate-300",
 };
 
-const TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+const DARK_TILE_URL = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+const LIGHT_TILE_URL = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
 const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © CARTO';
 
 const HOME_COLOR = "#22d3ee";
 const COUNTRY_COLOR = "#15803d";
@@ -142,13 +144,16 @@ function buildPopupContent(country: MapCountry): HTMLElement {
 export function Map() {
   const mapData = useMapData();
   const profile = useProfile();
+  const { theme } = useTheme();
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const [selectedCountry, setSelectedCountry] = useState<MapCountry | null>(null);
 
   const countries = useMemo(() => mapData.data ?? [], [mapData.data]);
   const homeCountry = profile.data?.country ?? null;
+  const tileUrl = theme === "dark" ? DARK_TILE_URL : LIGHT_TILE_URL;
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return;
@@ -158,22 +163,30 @@ export function Map() {
       attributionControl: true,
       touchZoom: true,
       scrollWheelZoom: true,
+      minZoom: 2,
+      worldCopyJump: false,
+      maxBounds: [[-85, -180], [85, 180]],
+      maxBoundsViscosity: 1.0,
     });
-    L.tileLayer(TILE_URL, {
+    const tileLayer = L.tileLayer(tileUrl, {
       attribution: TILE_ATTRIBUTION,
       maxZoom: 19,
+      noWrap: true,
     }).addTo(map);
 
+    tileLayerRef.current = tileLayer;
     mapInstanceRef.current = map;
     layerGroupRef.current = L.layerGroup().addTo(map);
 
     return () => {
       layerGroupRef.current?.clearLayers();
+      tileLayerRef.current?.remove();
       map.remove();
       mapInstanceRef.current = null;
+      tileLayerRef.current = null;
       layerGroupRef.current = null;
     };
-  }, []);
+  }, [tileUrl]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -249,61 +262,63 @@ export function Map() {
   const hasHomeCountry = Boolean(homeCountry);
 
   return (
-    <div className="relative flex h-[600px] w-full">
-      <div className="ref h-full w-full" ref={mapRef} />
-      <aside className="absolute right-0 top-0 h-full w-full md:w-[340px] border-l border-border bg-card shadow-lg flex flex-col z-20">
-        <div className="p-4 border-b border-border flex items-center justify-between">
-          <h2 className="text-sm font-bold">Regions</h2>
-          <p className="text-xs text-muted-foreground">
-            {countries.length} region{countries.length === 1 ? "" : "s"}
-          </p>
-        </div>
-        <div className="flex-1 overflow-y-auto p-3 space-y-2">
-          {!hasHomeCountry ? (
-            <div className="rounded-lg border border-dashed border-border bg-muted p-3 text-xs text-muted-foreground text-center">
-              Set your country in Settings to center the map on your region.
-            </div>
-          ) : null}
-          {countries.map((country) => (
-            <button
-              key={country.code}
-              type="button"
-              onClick={() => {
-                const centroid = countryCentroid(country.code);
-                if (!centroid) return;
-                const map = mapInstanceRef.current;
-                if (!map) return;
-                map.flyTo(centroid, country.isHome ? 5 : 6, { duration: 1 });
-                setSelectedCountry(country);
-              }}
-              className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition ${
-                selectedCountry?.code === country.code
-                  ? "border-accent bg-accent/10 text-accent-bright"
-                  : country.isHome
-                    ? "border-cyan-400/30 bg-cyan-400/5 text-cyan-200"
-                    : "border-transparent bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-            >
-              <div className="shrink-0" style={{ width: 8, height: 8, borderRadius: "50%", background: country.isHome ? HOME_COLOR : COUNTRY_COLOR }} />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between mb-0.5">
-                  <span className="font-medium truncate">{country.name}</span>
-                  {country.isHome && <span className="text-[10px] font-bold text-cyan-400">home</span>}
-                </div>
-                <span className="text-[11px] text-muted-foreground truncate">
-                  {country.titleCount} title{country.titleCount === 1 ? "" : "s"}
-                </span>
-              </div>
-            </button>
-          ))}
-          {countries.length === 0 && (
-            <p className="text-xs text-muted-foreground text-center">
-              Add titles to your watchlist and view their detail pages to see
-              where they stream.
+    <div className="relative z-0 overflow-hidden rounded-xl border border-border bg-card h-[600px] w-full">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-2 h-full w-full p-2">
+        <div className="h-full w-full min-w-0 rounded-lg overflow-hidden" ref={mapRef} />
+        <aside className="bg-card text-card-foreground border border-border rounded-xl flex flex-col h-full overflow-hidden">
+          <div className="p-4 border-b border-border flex items-center justify-between">
+            <h2 className="text-sm font-bold">Regions</h2>
+            <p className="text-xs text-muted-foreground">
+              {countries.length} region{countries.length === 1 ? "" : "s"}
             </p>
-          )}
-        </div>
-      </aside>
+          </div>
+          <div className="flex-1 overflow-y-auto p-3 space-y-2">
+            {!hasHomeCountry ? (
+              <div className="rounded-lg border border-dashed border-border bg-muted p-3 text-xs text-muted-foreground text-center">
+                Set your country in Settings to center the map on your region.
+              </div>
+            ) : null}
+            {countries.map((country) => (
+              <button
+                key={country.code}
+                type="button"
+                onClick={() => {
+                  const centroid = countryCentroid(country.code);
+                  if (!centroid) return;
+                  const map = mapInstanceRef.current;
+                  if (!map) return;
+                  map.flyTo(centroid, country.isHome ? 5 : 6, { duration: 1 });
+                  setSelectedCountry(country);
+                }}
+                className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition ${
+                  selectedCountry?.code === country.code
+                    ? "border-accent bg-accent/10 text-accent-bright"
+                    : country.isHome
+                      ? "border-cyan-400/30 bg-cyan-400/5 text-cyan-200"
+                      : "border-transparent bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                <div className="shrink-0" style={{ width: 8, height: 8, borderRadius: "50%", background: country.isHome ? HOME_COLOR : COUNTRY_COLOR }} />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-0.5">
+                    <span className="font-medium truncate">{country.name}</span>
+                    {country.isHome && <span className="text-[10px] font-bold text-cyan-400">home</span>}
+                  </div>
+                  <span className="text-[11px] text-muted-foreground truncate">
+                    {country.titleCount} title{country.titleCount === 1 ? "" : "s"}
+                  </span>
+                </div>
+              </button>
+            ))}
+            {countries.length === 0 && (
+              <p className="text-xs text-muted-foreground text-center">
+                Add titles to your watchlist and view their detail pages to see
+                where they stream.
+              </p>
+            )}
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
