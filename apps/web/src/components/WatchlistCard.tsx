@@ -1,5 +1,5 @@
 import { formatDate, mediaKindLabel, errorMessage } from "../lib/format";
-import { parseRank, RANKS, type Rank, type WatchlistItemDTO } from "@cine-verse/contracts";
+import { parseRank, RANKS, type WatchlistItemDTO } from "@cine-verse/contracts";
 import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -14,6 +14,7 @@ import { Poster } from "./Poster";
 import { RankBadge } from "./RankBadge";
 import { WatchlistPosterAction } from "./WatchlistPosterAction";
 import { WatchNowModal } from "./WatchNowModal";
+import { AppCombobox } from "./ui/combobox";
 
 interface WatchlistCardProps {
   item: WatchlistItemDTO;
@@ -126,19 +127,16 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        <select
-          className="field min-w-0 flex-1 px-2.5 py-2 text-xs"
-          value={item.rank}
-          disabled={action.isPending || overlay}
-          onPointerDown={stopInteractiveEvent}
+        <AppCombobox
+          items={RANKS.map((rank) => ({ label: `Rank ${rank}`, value: String(rank) }))}
+          value={String(item.rank)}
+          onValueChange={(next) =>
+            void run({ type: "rank", mediaId: item.mediaId, rank: parseRank(Number(next)) })
+          }
+          searchable={false}
           aria-label={`Change priority for ${item.media.title}`}
-          onChange={(event) => {
-            const rank: Rank = parseRank(Number(event.target.value));
-            void run({ type: "rank", mediaId: item.mediaId, rank });
-          }}
-        >
-          {RANKS.map((rank) => <option key={rank} value={rank}>Rank {rank}</option>)}
-        </select>
+          disabled={action.isPending || overlay}
+        />
         {!overlay && (
           <button
             className="button-secondary px-3 py-2 text-xs"

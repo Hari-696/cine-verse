@@ -10,6 +10,7 @@ import { useWatchlist, useWatchlistAction } from "../hooks/useWatchlist";
 import { useWatchlistEntryEditor } from "../hooks/useWatchlistEntryEditor";
 import { Poster } from "./Poster";
 import { WatchlistPosterAction } from "./WatchlistPosterAction";
+import { AppCombobox } from "./ui/combobox";
 import { editorMediaFromDetail } from "../lib/watchlist-entry";
 import {
   errorMessage,
@@ -134,21 +135,19 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
                   Priority Rank
                 </dt>
                 <dd className="col-span-2">
-                  <select
-                    className="field py-2 text-sm"
-                    value={currentRank}
-                    disabled={action.isPending}
-                    aria-label="Watchlist priority"
-                    onChange={(event) =>
-                      changeRank(parseRank(Number(event.target.value)))
+                  <AppCombobox
+                    items={RANKS.map((rank) => ({
+                      label: `R${rank} ${RANK_LABELS[rank]}`,
+                      value: String(rank),
+                    }))}
+                    value={String(currentRank)}
+                    onValueChange={(next) =>
+                      changeRank(parseRank(Number(next)))
                     }
-                  >
-                    {RANKS.map((rank) => (
-                      <option key={rank} value={rank}>
-                        R{rank} {RANK_LABELS[rank]}
-                      </option>
-                    ))}
-                  </select>
+                    searchable={false}
+                    aria-label="Watchlist priority"
+                    disabled={action.isPending}
+                  />
                 </dd>
               </div>
             )}

@@ -10,6 +10,7 @@ import { useDismissedMedia, useWatchlistAction } from "../hooks/useWatchlist";
 import { COUNTRIES } from "../lib/countries";
 import { errorMessage } from "../lib/format";
 import { supabase } from "../lib/supabase";
+import { AppCombobox } from "../components/ui/combobox";
 
 function decayValues(settings: RankSettingDTO[]): RankDecayValues {
   return {
@@ -30,7 +31,15 @@ function ProfileSettings({ profile }: { profile: ProfileDTO }) {
       <h2 className="text-lg font-bold">Profile & region</h2><p className="mt-1 text-xs text-muted-foreground">Your country controls regional watch provider availability.</p>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium text-muted-foreground">Display name<input className="field mt-2" maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></label>
-        <label className="text-sm font-medium text-muted-foreground">Country<select className="field mt-2" required value={country} onChange={(event) => setCountry(event.target.value)}>{COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
+        <label className="text-sm font-medium text-muted-foreground">Country
+          <AppCombobox
+            items={COUNTRIES.map(([code, name]) => ({ label: name, value: code }))}
+            value={country || null}
+            onValueChange={setCountry}
+            placeholder="Select your country"
+            searchable
+          />
+        </label>
       </div>
       <div className="mt-4 flex items-center gap-3"><button className="button-primary text-sm" disabled={update.isPending}>{update.isPending ? "Saving…" : "Save profile"}</button>{message && <p className="text-xs text-muted-foreground" role="status">{message}</p>}</div>
     </form>

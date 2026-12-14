@@ -15,6 +15,7 @@ import { COUNTRIES } from "../lib/countries";
 import { errorMessage } from "../lib/format";
 import { supabase } from "../lib/supabase";
 import { CineVerseLogo } from "../components/CineVerseLogo";
+import { AppCombobox } from "../components/ui/combobox";
 
 function initialDecay(settings: RankSettingDTO[]): RankDecayValues {
   return Object.fromEntries(
@@ -89,10 +90,13 @@ function OnboardingForm({
             <input className="field mt-2" value={displayName} maxLength={80} onChange={(event) => setDisplayName(event.target.value)} />
           </label>
           <label className="text-sm font-medium text-muted-foreground">Country <span className="text-destructive">*</span>
-            <select className="field mt-2" required value={country} onChange={(event) => setCountry(event.target.value)}>
-              <option value="" disabled>Select your country</option>
-              {COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-            </select>
+            <AppCombobox
+              items={COUNTRIES.map(([code, name]) => ({ label: name, value: code }))}
+              value={country || null}
+              onValueChange={setCountry}
+              placeholder="Select your country"
+              searchable
+            />
           </label>
         </div>
       </section>
