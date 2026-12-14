@@ -440,7 +440,7 @@ export function WatchlistEntryModal({
                 <label className="min-w-0 text-xs font-semibold text-soft">
                   Status
                   <select
-                    className="field mt-1.5 !py-2 text-sm"
+                    className="field mt-1.5 h-10 text-sm"
                     value={watchStatus}
                     disabled={mutation.isPending}
                     onChange={(event) => setWatchStatus(event.target.value as WatchStatus)}
@@ -454,7 +454,7 @@ export function WatchlistEntryModal({
                 <label className="min-w-0 text-xs font-semibold text-soft">
                   Priority Rank
                   <select
-                    className="field mt-1.5 !py-2 text-sm"
+                    className="field mt-1.5 h-10 text-sm"
                     value={rank}
                     disabled={mutation.isPending}
                     onChange={(event) => setRank(Number(event.target.value) as Rank)}
@@ -468,9 +468,9 @@ export function WatchlistEntryModal({
                 {supportsEpisodeProgress && (
                   <label className="min-w-0 text-xs font-semibold text-soft">
                     Eps Progress / Total
-                    <span className="relative mt-1.5 flex items-center gap-1 rounded-xl border px-3 py-2 focus-within:border-accent/40 focus-within:ring-1 focus-within:ring-accent/30">
+                    <span className="relative mt-1.5 h-10 flex items-center gap-1 rounded-xl border border-[#30364c] bg-[#0d101b] px-3 focus-within:border-accent/40 focus-within:ring-1 focus-within:ring-accent/30">
                       <input
-                        className="field !py-2 pr-0 text-sm appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="w-full min-w-0 bg-transparent border-0 p-0 outline-none focus:ring-0 text-sm appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                         type="number"
                         inputMode="numeric"
                         min={0}
@@ -481,7 +481,7 @@ export function WatchlistEntryModal({
                         disabled={mutation.isPending}
                         onChange={(event) => setWatchedEpisodes(event.target.value)}
                       />
-                      <span className="pointer-events-none text-[11px] font-medium text-muted">
+                      <span className="pointer-events-none whitespace-nowrap shrink-0 text-[11px] font-medium text-muted">
                         / {totalEpisodes ?? "?"}
                       </span>
                     </span>
@@ -491,7 +491,7 @@ export function WatchlistEntryModal({
                 <label className="min-w-0 text-xs font-semibold text-soft">
                   Score
                   <input
-                    className="field mt-1.5 !py-2 text-sm"
+                    className="field mt-1.5 h-10 text-sm"
                     type="number"
                     inputMode="decimal"
                     min={1}
