@@ -203,7 +203,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
         </div>
       )}
 
-      <div className="mt-8 border-b border-border/80">
+      <div className="mt-8">
         <div
           className="flex gap-6 overflow-x-auto"
           role="tablist"

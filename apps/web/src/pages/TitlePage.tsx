@@ -73,16 +73,15 @@ export function TitlePage() {
 
   return (
     <article className="pb-14">
-      <section className="relative isolate h-48 sm:h-64 overflow-hidden border-b border-border">
+      <section className="relative isolate h-56 sm:h-72 md:h-80 overflow-hidden">
         {item.backdropUrl && (
           <img
             src={item.backdropUrl}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover opacity-20"
+            className="absolute inset-0 h-full w-full object-cover object-center"
           />
         )}
-        <div className="absolute inset-0 bg-black/75" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/45 to-black/30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
         <div className="relative mx-auto flex max-w-[1480px] h-full items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <Link
             to="/watchlist"
@@ -96,7 +95,7 @@ export function TitlePage() {
         </div>
       </section>
 
-      <div className="relative z-10 mx-auto -mt-20 grid max-w-[1480px] gap-8 px-4 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12 lg:px-8">
+      <div className="relative z-10 mx-auto -mt-24 grid max-w-[1480px] gap-8 px-4 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12 lg:px-8">
         <TitleSidebar item={item} onWatchNow={() => setWatchNowOpen(true)} />
         <div className="min-w-0">
           <TitleDetailTabs item={item} watchlistItem={watchlistItem} />
