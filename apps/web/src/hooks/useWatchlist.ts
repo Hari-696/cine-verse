@@ -37,7 +37,12 @@ export function useWatchlist() {
 }
 
 export type WatchlistAction =
-  | { type: "add"; mediaId: string; rank: Rank }
+  | {
+      type: "add";
+      mediaId: string;
+      rank: Rank;
+      media: { title: string; posterUrl: string | null; kind: string; year: number | null };
+    }
   | { type: "rank"; mediaId: string; rank: Rank }
   | { type: "watched" | "restore" | "dismiss" | "undo"; mediaId: string };
 
@@ -75,7 +80,92 @@ export function useWatchlistAction() {
       }
       if (result.error) throw result.error;
     },
-    onSuccess: () => {
+    onMutate: async (action) => {
+      await queryClient.cancelQueries({ queryKey: ["watchlist", userId] });
+      const previousWatchlist = queryClient.getQueryData<WatchlistItemWithAliases[]>(
+        ["watchlist", userId],
+      );
+
+      queryClient.setQueryData<WatchlistItemWithAliases[]>(
+        ["watchlist", userId],
+        (old = []) => {
+          switch (action.type) {
+            case "add":
+              if (old.some((item) => item.mediaId === action.mediaId)) return old;
+              return [
+                {
+                  id: crypto.randomUUID(),
+                  mediaId: action.mediaId,
+                  rank: action.rank,
+                  status: "active",
+                  watchStatus: null,
+                  isFavorite: false,
+                  userScore: null,
+                  startDate: null,
+                  endDate: null,
+                  rewatches: 0,
+                  notes: null,
+                  seasonProgress: {},
+                  rankEnteredAt: new Date().toISOString(),
+                  decayDays: null,
+                  decayDueAt: null,
+                  watchedEpisodes: 0,
+                  totalEpisodes: null,
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString(),
+                  media: {
+                    id: action.mediaId,
+                    kind: action.media.kind as WatchlistItemWithAliases["media"]["kind"],
+                    title: action.media.title,
+                    originalTitle: null,
+                    overview: "",
+                    posterUrl: action.media.posterUrl,
+                    backdropUrl: null,
+                    releaseDate: action.media.year
+                      ? `${action.media.year}-01-01`
+                      : null,
+                    year: action.media.year,
+                    source: "tmdb",
+                    matchedSeason: null,
+                  },
+                  mediaAliases: [action.mediaId],
+                  runtimeMinutes: null,
+                  communityScore: null,
+                } as WatchlistItemWithAliases,
+                ...old,
+              ];
+            case "rank":
+              return old.map((item) =>
+                item.mediaId === action.mediaId
+                  ? ({ ...item, rank: action.rank, rankEnteredAt: new Date().toISOString() } as WatchlistItemWithAliases)
+                  : item,
+              );
+            case "watched":
+              return old.map((item) =>
+                item.mediaId === action.mediaId
+                  ? ({ ...item, status: "watched", decayDueAt: null } as WatchlistItemWithAliases)
+                  : item,
+              );
+            case "restore":
+              return old.map((item) =>
+                item.mediaId === action.mediaId
+                  ? ({ ...item, status: "active", decayDueAt: null } as WatchlistItemWithAliases)
+                  : item,
+              );
+            case "dismiss":
+              return old.filter((item) => item.mediaId !== action.mediaId);
+            case "undo":
+              return old;
+          }
+        },
+      );
+
+      return { previousWatchlist };
+    },
+    onError: (_err, _action, context) => {
+      queryClient.setQueryData(["watchlist", userId], context?.previousWatchlist);
+    },
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["watchlist", userId] });
       void queryClient.invalidateQueries({ queryKey: ["dismissed-media", userId] });
       void queryClient.invalidateQueries({ queryKey: ["dismissed-media-ids", userId] });
@@ -100,7 +190,69 @@ export function useWatchlistEntryMutation() {
       });
       if (error) throw error;
     },
-    onSuccess: () => {
+    onMutate: async (input) => {
+      await queryClient.cancelQueries({ queryKey: ["watchlist", userId] });
+      const previousWatchlist = queryClient.getQueryData<WatchlistItemWithAliases[]>(
+        ["watchlist", userId],
+      );
+
+      queryClient.setQueryData<WatchlistItemWithAliases[]>(
+        ["watchlist", userId],
+        (old = []) =>
+          old.map((item) =>
+            item.mediaId === input.mediaId
+              ? {
+                  ...item,
+                  ...(input.rank !== undefined
+                    ? { rank: input.rank, rankEnteredAt: new Date().toISOString() }
+                    : {}),
+                  ...(input.entry.watchStatus !== undefined
+                    ? {
+                        status: input.entry.watchStatus as WatchlistItemWithAliases["status"],
+                        decayDueAt:
+                          input.entry.watchStatus === "completed"
+                            ? null
+                            : item.decayDueAt,
+                      }
+                    : {}),
+                  ...(input.watchedEpisodes !== undefined
+                    ? { watchedEpisodes: input.watchedEpisodes }
+                    : {}),
+                  ...(input.totalEpisodes !== undefined
+                    ? { totalEpisodes: input.totalEpisodes }
+                    : {}),
+                  ...(input.entry.isFavorite !== undefined
+                    ? { isFavorite: input.entry.isFavorite }
+                    : {}),
+                  ...(input.entry.userScore !== undefined
+                    ? { userScore: input.entry.userScore }
+                    : {}),
+                  ...(input.entry.startDate !== undefined
+                    ? { startDate: input.entry.startDate }
+                    : {}),
+                  ...(input.entry.endDate !== undefined
+                    ? { endDate: input.entry.endDate }
+                    : {}),
+                  ...(input.entry.rewatches !== undefined
+                    ? { rewatches: input.entry.rewatches }
+                    : {}),
+                  ...(input.entry.notes !== undefined
+                    ? { notes: input.entry.notes }
+                    : {}),
+                  ...(input.entry.seasonProgress !== undefined
+                    ? { seasonProgress: input.entry.seasonProgress }
+                    : {}),
+                }
+              : item,
+          ),
+      );
+
+      return { previousWatchlist };
+    },
+    onError: (_err, _input, context) => {
+      queryClient.setQueryData(["watchlist", userId], context?.previousWatchlist);
+    },
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["watchlist", userId] });
       void queryClient.invalidateQueries({ queryKey: ["dismissed-media", userId] });
       void queryClient.invalidateQueries({ queryKey: ["dismissed-media-ids", userId] });

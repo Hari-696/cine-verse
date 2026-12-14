@@ -70,35 +70,35 @@ export function WatchlistEntryProvider({ children }: WatchlistEntryProviderProps
 
   const openEntry = useCallback(async (input: WatchlistEditorMediaInput) => {
     setError(null);
-    try {
-      if (input.detailResolved && isCanonicalMediaId(input.id)) {
-        setTarget(editorMediaFromInput(input));
-        return true;
-      }
 
-      try {
-        const body = await edgeGet<unknown>("media-detail", { id: input.id });
-        const detail = parseMediaDetail(body);
-        setResolvedMediaIds((current) => (
-          current[input.id] === detail.id
-            ? current
-            : { ...current, [input.id]: detail.id }
-        ));
-        setTarget(editorMediaFromDetail(detail));
-      } catch (reason) {
-        if (!isCanonicalMediaId(input.id)) throw reason;
-        setResolvedMediaIds((current) => (
-          current[input.id] === input.id
-            ? current
-            : { ...current, [input.id]: input.id }
-        ));
-        setTarget(editorMediaFromInput(input));
-      }
-      return true;
-    } catch (reason) {
-      setError(errorMessage(reason));
-      return false;
+    // Open the modal immediately with available input data so the user sees
+    // it without waiting for a network round-trip.
+    setTarget(editorMediaFromInput(input));
+
+    // Fetch full detail in the background (non-blocking) for canonical media IDs
+    // that haven't been resolved yet. The modal updates automatically when
+    // the detail resolves.
+    if (isCanonicalMediaId(input.id) && !input.detailResolved) {
+      void (async () => {
+        try {
+          const body = await edgeGet<unknown>("media-detail", {
+            id: input.id,
+          });
+          const detail = parseMediaDetail(body);
+          setResolvedMediaIds((current) =>
+            current[input.id] === detail.id
+              ? current
+              : { ...current, [input.id]: detail.id },
+          );
+          setTarget(editorMediaFromDetail(detail));
+        } catch (reason) {
+          // Detail fetch failed but the modal is already open with input data.
+          console.error("Detail fetch failed", reason);
+        }
+      })();
     }
+
+    return true;
   }, []);
 
   const watchlistMediaIds = useMemo(
@@ -360,7 +360,7 @@ export function WatchlistEntryModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/80 p-3 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-3 backdrop-blur-md sm:p-6"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();

@@ -3,7 +3,7 @@ import {
   type MediaSummaryDTO,
 } from "@cine-verse/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDismissedIds, useWatchlistAction } from "../hooks/useWatchlist";
 import { useWatchlistEntryEditor } from "../hooks/useWatchlistEntryEditor";
@@ -114,16 +114,23 @@ export function SearchPalette() {
   const [input, setInput] = useState("");
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
-  const deferredQuery = useDeferredValue(input.trim());
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const container = useRef<HTMLDivElement>(null);
   const dismissed = useDismissedIds();
 
+  // Debounce search input to avoid firing a request on every keystroke.
+  useEffect(() => {
+    const trimmed = input.trim();
+    const timer = setTimeout(() => setDebouncedQuery(trimmed), 250);
+    return () => clearTimeout(timer);
+  }, [input]);
+
   const search = useQuery({
-    queryKey: ["media-search", deferredQuery, page],
-    enabled: open && deferredQuery.length >= 2,
+    queryKey: ["media-search", debouncedQuery, page],
+    enabled: open && debouncedQuery.length >= 2,
     staleTime: 5 * 60 * 1000,
     queryFn: async ({ signal }) => {
-      const body = await edgeGet<unknown>("media-search", { q: deferredQuery, page }, signal);
+      const body = await edgeGet<unknown>("media-search", { q: debouncedQuery, page }, signal);
       return parseMediaSearchResponse(body);
     },
   });
@@ -150,7 +157,7 @@ export function SearchPalette() {
           value={input}
           placeholder="Search movies, series, anime…"
           aria-label="Search the global media catalog"
-          aria-expanded={open && deferredQuery.length >= 2}
+          aria-expanded={open && debouncedQuery.length >= 2}
           aria-controls="media-search-results"
           autoComplete="off"
           onFocus={() => setOpen(true)}
@@ -167,10 +174,10 @@ export function SearchPalette() {
         )}
       </form>
 
-      {open && deferredQuery.length >= 2 && (
+      {open && debouncedQuery.length >= 2 && (
         <div id="media-search-results" className="panel absolute left-0 right-0 top-[calc(100%+10px)] z-50 max-h-[min(680px,75vh)] overflow-y-auto bg-card shadow-2xl">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <p className="truncate text-xs text-muted-foreground">Global results for <span className="font-semibold text-soft">“{deferredQuery}”</span></p>
+            <p className="truncate text-xs text-muted-foreground">Global results for <span className="font-semibold text-soft">“{debouncedQuery}”</span></p>
             <span className="ml-2 shrink-0 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">TMDB + AniList</span>
           </div>
           {search.isPending ? (
