@@ -156,8 +156,12 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
         <h1 className="mt-2 max-w-5xl text-3xl font-black tracking-[-0.05em] text-foreground sm:text-5xl">
           {item.title}
         </h1>
-        {item.originalTitle && item.originalTitle !== item.title && (
-          <p className="mt-2 text-sm text-muted-foreground/70">{item.originalTitle}</p>
+        {item.originalTitle &&
+          item.originalTitle.trim().toLowerCase() !==
+            item.title.trim().toLowerCase() && (
+          <p className="mt-2 text-sm text-muted-foreground/70">
+            {item.originalTitle}
+          </p>
         )}
         <div className="mt-4 flex flex-wrap gap-x-3 gap-y-2 text-xs text-muted-foreground/90">
           {item.year && <span>{item.year}</span>}

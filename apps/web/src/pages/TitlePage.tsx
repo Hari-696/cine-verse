@@ -85,19 +85,18 @@ export function TitlePage() {
         <div className="relative mx-auto flex max-w-[1480px] h-full items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <Link
             to="/watchlist"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground/80 transition hover:text-foreground"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-white transition hover:text-white"
           >
             ← Back to watchlist
           </Link>
-          <span className="rounded-full border border-border bg-muted px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground backdrop-blur-md">
-            {item.source === "tmdb" ? "TMDB" : "AniList"} metadata
-          </span>
         </div>
       </section>
 
-      <div className="relative z-10 mx-auto -mt-24 grid max-w-[1480px] gap-8 px-4 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12 lg:px-8">
-        <TitleSidebar item={item} onWatchNow={() => setWatchNowOpen(true)} />
-        <div className="min-w-0">
+      <div className="relative mx-auto max-w-[1480px] gap-8 px-4 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12 lg:px-8">
+        <div className="-mt-20 lg:-mt-24">
+          <TitleSidebar item={item} onWatchNow={() => setWatchNowOpen(true)} />
+        </div>
+        <div className="min-w-0 pt-4 sm:pt-5">
           <TitleDetailTabs item={item} watchlistItem={watchlistItem} />
         </div>
       </div>
