@@ -3,7 +3,7 @@
 -- countryOfOrigin during catalog ingestion and detail refresh.
 ALTER TABLE public.media_items
   ADD COLUMN origin_countries text[] NOT NULL DEFAULT '{}'
-    CHECK (origin_countries ~* '^(\{[A-Z]{2}(,[A-Z]{2})*\}?|{})$');
+    CHECK (array_to_string(origin_countries, ',') ~ '^([A-Z]{2}(,[A-Z]{2})*)?$');
 
 CREATE INDEX media_items_origin_countries_idx
   ON public.media_items USING gin (origin_countries);
