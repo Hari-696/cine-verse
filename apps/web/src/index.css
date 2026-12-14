@@ -304,15 +304,4 @@ button:focus-visible {
   }
 }
 
-/* Leaflet OpenStreetMap tiles styled to match Cine-Verse monochrome theme. */
-:root .leaflet-tile-pane {
-  filter: grayscale(30%) contrast(98%);
-}
-.dark .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%) grayscale(35%);
-}
-/* Keep pins and popups true to color. */
-.leaflet-marker-pane,
-.leaflet-popup-pane {
-  filter: none;
-}
+

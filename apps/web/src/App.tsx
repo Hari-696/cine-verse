@@ -8,7 +8,6 @@ import { AuthPage } from "./pages/AuthPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TitlePage } from "./pages/TitlePage";
-import { MapPage } from "./pages/MapPage";
 import { WatchlistPage } from "./pages/WatchlistPage";
 
 const queryClient = new QueryClient({
@@ -37,7 +36,6 @@ export default function App() {
             <Route element={<RequireAuth><WatchlistEntryProvider><AppShell /></WatchlistEntryProvider></RequireAuth>}>
               <Route path="/" element={<Navigate to="/watchlist" replace />} />
               <Route path="/watchlist" element={<WatchlistPage />} />
-              <Route path="/map" element={<MapPage />} />
               <Route path="/title/:mediaId" element={<TitlePage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>

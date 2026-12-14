@@ -28,7 +28,7 @@ A **$0 local-first media tracker** with:
 
 | Phase | Description | Status | Commits |
 |-------|-------------|--------|---------|
-| Phase 3 | Map Homepage for geographic discovery | [x] | `077b577` |
+| Phase 3 (removed) | Map Homepage for geographic discovery — dropped before release | [x] | `077b577` |
 | Phase 4 | Cloud deployment (Supabase Cloud + Vercel/Cloudflare Pages) | [ ] | |
 | Phase 2C (deferred) | Chrome/Brave Browser Extension auto-tracker — deferred until after all core web, backend, and deployment phases are complete | [ ] | |
 
