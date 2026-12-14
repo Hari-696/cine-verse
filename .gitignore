@@ -32,5 +32,6 @@ Thumbs.db
 
 # Logs
 *.log
+*.out
 npm-debug.log*
 pnpm-debug.log*

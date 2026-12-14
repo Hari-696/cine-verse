@@ -6,7 +6,6 @@ import { errorMessage } from "../lib/format";
 
 export function WatchlistPage() {
   const watchlist = useWatchlist();
-  const compact = useUiPreferences((state) => state.compactWatchlist);
   const view = useUiPreferences((state) => state.watchlistView);
   const setView = useUiPreferences((state) => state.setWatchlistView);
   const items = watchlist.data ?? [];
@@ -66,7 +65,7 @@ export function WatchlistPage() {
 
           <div className="space-y-10">
             {view === "kanban" ? (
-              <WatchlistKanban items={active} compact={compact} />
+              <WatchlistKanban items={active} />
             ) : (
               <WatchlistPosterGrid items={items} />
             )}

@@ -26,59 +26,110 @@ import {
 } from "@cine-verse/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useRankSettings } from "../hooks/useProfile";
 import { useWatchlistAction } from "../hooks/useWatchlist";
 import { errorMessage } from "../lib/format";
-import { WatchlistCard } from "./WatchlistCard";
+import { Poster } from "./Poster";
 
 interface WatchlistKanbanProps {
   items: WatchlistItemDTO[];
-  compact: boolean;
+  onRankChange?: (mediaId: string, rank: Rank) => void;
 }
 
-function SortableWatchlistCard({ item, compact }: { item: WatchlistItemDTO; compact: boolean }) {
+const KIND_LABELS: Record<WatchlistItemDTO["media"]["kind"], string> = {
+  movie: "Movie",
+  tv: "TV",
+  anime: "Anime",
+};
+
+function KanbanCard({
+  item,
+}: {
+  item: WatchlistItemDTO;
+}) {
   const {
     attributes,
-    isDragging,
     listeners,
-    setActivatorNodeRef,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
+    isDragging,
   } = useSortable({
     id: item.id,
     data: { rank: item.rank },
   });
 
-  const setCombinedRef = useCallback((node: HTMLDivElement | null) => {
-    setNodeRef(node);
-    setActivatorNodeRef(node);
-  }, [setActivatorNodeRef, setNodeRef]);
-
-  const dragHandle = (
-    <span
-      className="cursor-grab rounded-md px-1.5 py-0.5 text-sm leading-none text-muted-foreground-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
-      title="Drag to change priority"
-      aria-hidden="true"
-    >
-      ⠿
-    </span>
+  const setCombinedRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      setNodeRef(node);
+    },
+    [setNodeRef],
   );
 
   return (
     <div
       ref={setCombinedRef}
-      className="cursor-grab rounded-[1.25rem] active:cursor-grabbing"
+      className="group relative mb-2 min-w-0"
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
-        opacity: isDragging ? 0.35 : 1,
+        opacity: isDragging ? 0.4 : 1,
       }}
       {...attributes}
       {...(listeners ?? {})}
     >
-      <WatchlistCard item={item} compact={compact} dragHandle={dragHandle} />
+      <article
+        className="panel p-2 overflow-hidden relative"
+        onPointerDown={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("a, button, input, select")
+          ) {
+            event.stopPropagation();
+          }
+        }}
+      >
+        <div className="absolute inset-x-0 top-0 h-[2px] bg-[var(--border)]" />
+        <div className="flex items-start gap-2">
+          <div className="shrink-0">
+            <span
+              ref={setActivatorNodeRef}
+              className="cursor-grab rounded-md px-1 py-0.5 text-[10px] text-muted-foreground/50 hover:text-foreground hover:bg-muted active:cursor-grabbing"
+              title="Drag to change priority"
+              aria-hidden="true"
+            >
+              ⠿
+            </span>
+          </div>
+          <Link
+            to={`/title/${item.mediaId}`}
+            className="block shrink-0"
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <Poster
+              title={item.media.title}
+              url={item.media.posterUrl}
+              className="aspect-[2/3] w-11 shrink-0 rounded-md object-cover"
+            />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <Link
+              to={`/title/${item.mediaId}`}
+              className="text-sm font-medium leading-snug line-clamp-2 hover:text-accent-bright"
+              onPointerDown={(event) => event.stopPropagation()}
+              title={item.media.title}
+            >
+              {item.media.title}
+            </Link>
+            <span className="mt-1 text-[10px] font-mono text-muted-foreground">
+              {KIND_LABELS[item.media.kind]}
+            </span>
+          </div>
+        </div>
+      </article>
     </div>
   );
 }
@@ -86,11 +137,9 @@ function SortableWatchlistCard({ item, compact }: { item: WatchlistItemDTO; comp
 function RankColumn({
   rank,
   items,
-  compact,
 }: {
   rank: Rank;
   items: WatchlistItemDTO[];
-  compact: boolean;
 }) {
   const { isOver, setNodeRef } = useDroppable({
     id: `rank-${rank}`,
@@ -101,21 +150,27 @@ function RankColumn({
   return (
     <section
       ref={setNodeRef}
-      className={`flex min-h-[22rem] min-w-[17rem] flex-col rounded-2xl border p-3 transition-colors ${
+      className={`min-w-0 flex flex-col rounded-2xl border p-2 transition-colors ${
         isOver ? "border-accent/70 bg-accent/10" : "border-border bg-muted/70"
       }`}
       aria-labelledby={`kanban-rank-${rank}-heading`}
     >
-      <div className="mb-3 flex items-center justify-between gap-2 border-b border-border pb-3">
+      <div className="mb-2 flex items-center justify-between gap-2 border-b border-border pb-1">
         <div className="min-w-0">
-          <h2 id={`kanban-rank-${rank}-heading`} className="truncate text-sm font-bold">
-            R{rank} · {definition.label}
-          </h2>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-1">
+            <span className="text-xs font-bold">{`R${rank}`}</span>
+            <span
+              className="text-[10px] text-muted-foreground truncate"
+              title={definition.label}
+            >
+              {definition.label}
+            </span>
+          </div>
+          <p className="mt-0.5 text-[10px] text-muted-foreground">
             {rank === 5 ? "Never decays" : `${definition.defaultDecayDays}-day default`}
           </p>
         </div>
-        <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+        <span className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
           {items.length}
         </span>
       </div>
@@ -123,9 +178,9 @@ function RankColumn({
         items={items.map((item) => item.id)}
         strategy={verticalListSortingStrategy}
       >
-        <div className="flex flex-1 flex-col gap-3">
+        <div className="flex flex-1 flex-col gap-2">
           {items.map((item) => (
-            <SortableWatchlistCard key={item.id} item={item} compact={compact} />
+            <KanbanCard key={item.id} item={item} />
           ))}
           {items.length === 0 && (
             <div className="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-border px-3 text-center text-xs text-muted-foreground">
@@ -138,7 +193,10 @@ function RankColumn({
   );
 }
 
-export function WatchlistKanban({ items, compact }: WatchlistKanbanProps) {
+export function WatchlistKanban({
+  items,
+  onRankChange,
+}: WatchlistKanbanProps) {
   const queryClient = useQueryClient();
   const userId = useAuth().session?.user.id;
   const rankSettings = useRankSettings();
@@ -163,7 +221,11 @@ export function WatchlistKanban({ items, compact }: WatchlistKanbanProps) {
 
     const activeRank = Number(event.active.data.current?.rank);
     const overRank = Number(event.over.data.current?.rank);
-    if (!Number.isInteger(activeRank) || !Number.isInteger(overRank) || activeRank === overRank) {
+    if (
+      !Number.isInteger(activeRank) ||
+      !Number.isInteger(overRank) ||
+      activeRank === overRank
+    ) {
       return;
     }
 
@@ -174,12 +236,13 @@ export function WatchlistKanban({ items, compact }: WatchlistKanbanProps) {
     const queryKey = ["watchlist", userId] as const;
     const snapshot = queryClient.getQueryData<WatchlistItemDTO[]>(queryKey);
     const now = new Date();
-    const configuredDays = rankSettings.data?.find((setting) => setting.rank === targetRank)?.decayDays;
+    const configuredDays = rankSettings.data?.find(
+      (setting) => setting.rank === targetRank,
+    )?.decayDays;
     const days = targetRank === 5 ? null : configuredDays ?? defaultDecayDaysFor(targetRank);
-    const dueAt = days === null
-      ? null
-      : new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
+    const dueAt = days === null ? null : new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
 
+    // Optimistic update.
     queryClient.setQueryData<WatchlistItemDTO[]>(queryKey, (current) =>
       current?.map((candidate) =>
         candidate.id === item.id
@@ -193,6 +256,13 @@ export function WatchlistKanban({ items, compact }: WatchlistKanbanProps) {
           : candidate,
       ),
     );
+
+    // When an onRankChange callback is provided (tests), use it instead of the
+    // RPC so the caller owns persistence.
+    if (onRankChange) {
+      onRankChange(item.mediaId, targetRank);
+      return;
+    }
 
     try {
       await action.mutateAsync({ type: "rank", mediaId: item.mediaId, rank: targetRank });
@@ -216,20 +286,21 @@ export function WatchlistKanban({ items, compact }: WatchlistKanbanProps) {
         onDragCancel={() => setActiveId(null)}
         onDragEnd={(event) => void handleDragEnd(event)}
       >
-        <div className="grid auto-cols-[minmax(17rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-4">
+        <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {RANKS.map((rank) => (
             <RankColumn
               key={rank}
               rank={rank}
               items={items.filter((item) => item.rank === rank)}
-              compact={compact}
             />
           ))}
         </div>
         <DragOverlay>
-          {activeItem ? <WatchlistCard item={activeItem} compact={compact} overlay /> : null}
+          {activeItem ? <KanbanCard item={activeItem} /> : null}
         </DragOverlay>
       </DndContext>
     </div>
   );
 }
+
+WatchlistKanban.displayName = "WatchlistKanban";
