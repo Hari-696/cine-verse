@@ -80,7 +80,7 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
             disabled={disabled}
             aria-label={ariaLabel}
             className={cn(
-              "inline-flex w-full items-center justify-between gap-2 rounded-xl border border-input bg-input px-[0.85rem] py-[0.72rem] text-base leading-normal text-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent/40 disabled:opacity-60",
+              "inline-flex w-full items-center justify-between gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-[0.85rem] py-[0.72rem] text-base leading-normal text-zinc-950 dark:text-zinc-50 transition-colors focus:outline-none focus:ring-1 focus:ring-zinc-950 dark:focus:ring-zinc-50 focus:border-zinc-950 dark:focus:border-zinc-50 disabled:opacity-60",
             )}
           >
             <span className="min-w-0 truncate">
@@ -94,7 +94,7 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
               }}>
                 <button type="button" className="flex h-5 w-5 items-center justify-center">
                   <svg
-                    className="w-3 h-3 text-muted-foreground"
+                    className="w-3 h-3 text-zinc-950 dark:text-zinc-50"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -107,7 +107,7 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
             )}
             <Icon className="shrink-0">
               <svg
-                className="w-4 h-4 text-muted-foreground"
+                className="w-4 h-4 text-zinc-950 dark:text-zinc-50"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -121,14 +121,14 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
           <Portal>
             <Positioner className="z-50">
               <Popup
-                className="min-w-[--anchor-width] w-[--anchor-width] relative rounded-xl border border-border bg-popover text-popover-foreground p-1 shadow-xl outline-none"
+                className="w-[var(--anchor-width)] min-w-[var(--anchor-width)] max-h-[280px] relative rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50 p-1 shadow-xl outline-none"
               >
                 {/* Search input lives only inside the open popup, not duplicated in the trigger */}
                 {searchable && (
                   <div className="px-2 py-1">
                     <input
                       ref={inputRef}
-                      className="w-full bg-transparent border-0 p-1.5 outline-none focus:ring-0 text-sm text-popover-foreground placeholder:text-popover-foreground/50"
+                      className="w-full bg-transparent border-0 p-1.5 outline-none focus:ring-0 text-sm text-zinc-950 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400/70"
                       placeholder={searchPlaceholder}
                       value={searchValue}
                       onChange={(event) =>
@@ -142,10 +142,10 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
                   </div>
                 )}
                 <List
-                  className="max-h-60 overflow-y-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
+                  className="max-h-[240px] overflow-y-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
                 >
                   {filteredItems.length === 0 && (
-                    <Empty className="cursor-default select-none px-2 py-1.5 rounded-lg text-sm text-popover-foreground">
+                    <Empty className="cursor-default select-none px-2 py-1.5 rounded-lg text-sm text-zinc-950 dark:text-zinc-50">
                       No results
                     </Empty>
                   )}
@@ -156,8 +156,8 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
                       className={cn(
                         "cursor-pointer select-none flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm",
                         item.value === value
-                          ? "bg-accent/10 text-accent-foreground"
-                          : "text-popover-foreground hover:bg-accent/10 hover:text-accent-foreground [data-highlighted]:bg-accent [data-highlighted]:text-accent-foreground",
+                          ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white"
+                          : "text-zinc-950 dark:text-zinc-50 hover:bg-zinc-100 dark:hover:bg-zinc-800 data-[highlighted]:bg-zinc-100 data-[highlighted]:text-zinc-950 dark:data-[highlighted]:bg-zinc-800 dark:data-[highlighted]:text-white",
                       )}
                       onClick={() => {
                         handleValueChange(item.value);
@@ -166,7 +166,7 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
                       <span className="min-w-0 truncate">{item.label}</span>
                       {item.value === value && (
                         <svg
-                          className="w-4 h-4 shrink-0 text-accent-foreground ml-auto"
+                          className="w-4 h-4 shrink-0 text-zinc-950 dark:text-zinc-50 ml-auto"
                           viewBox="0 0 24 24"
                           fill="none"
                           stroke="currentColor"
