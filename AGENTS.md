@@ -85,6 +85,12 @@ R1 is highest priority and R5 is lowest. Sort highest priority first with `rank 
 - Its example in `supabase/.env.example` stays commented out by default.
 - Never commit real tokens, service-role keys, `.env`, `.env.local`, or other secret environment files. Only browser-safe `VITE_` settings may reach frontend code.
 
+### Edge Function CORS and Auth
+
+- **Edge Function CORS headers** - All Edge Function responses (including errors and OPTIONS preflight) must include CORS headers via `corsHeaders()` in `supabase/functions/_shared/http.ts`. The `allowedOrigin()` helper reads `APP_ORIGIN` from env vars. When `APP_ORIGIN` is not set, all origins are allowed (`*`). When set, only listed origins are allowed.
+- **Edge Function JWT verification** - Edge Functions that perform their own authentication (e.g. `media-search`, `media-detail`) must set `verify_jwt = false` in `supabase/config.toml`. The Edge Function code handles JWT validation via `requireUser()` rather than relying on Supabase Edge Runtime JWT verification.
+- **Edge Function error handling** - All Edge Function handlers must wrap their logic in try/catch and return errors via `errorResponse()` which includes CORS headers, ensuring CORS headers are present even on error responses.
+
 ## Verification and Git Workflow
 
 Run these verification commands from the repository root:

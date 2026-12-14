@@ -40,12 +40,12 @@ policy = "per_worker"
 
 [functions.media-search]
 enabled = true
-verify_jwt = true
+verify_jwt = false
 entrypoint = "./functions/media-search/index.ts"
 
 [functions.media-detail]
 enabled = true
-verify_jwt = true
+verify_jwt = false
 entrypoint = "./functions/media-detail/index.ts"
 
 [functions.fcm-dispatcher]

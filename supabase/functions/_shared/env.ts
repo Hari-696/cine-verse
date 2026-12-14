@@ -17,7 +17,7 @@ let cached: EdgeEnvironment | undefined;
 
 export function edgeEnv(): EdgeEnvironment {
   if (cached) return cached;
-  const origins = (Deno.env.get("APP_ORIGIN") ?? "http://localhost:5173")
+  const origins = (Deno.env.get("APP_ORIGIN") ?? "*")
     .split(",")
     .map((origin) => origin.trim().replace(/\/$/, ""))
     .filter(Boolean);

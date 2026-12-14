@@ -15,7 +15,8 @@ function allowedOrigin(request: Request): string {
   const origin = request.headers.get("origin")?.replace(/\/$/, "");
   if (!origin) return "*";
   try {
-    if (edgeEnv().appOrigins.includes(origin)) return origin;
+    const origins = edgeEnv().appOrigins;
+    if (origins.includes("*") || origins.includes(origin)) return origin;
   } catch {
     // Configuration errors are returned by the endpoint's normal error handler.
   }
