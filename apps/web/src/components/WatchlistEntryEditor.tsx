@@ -373,34 +373,25 @@ export function WatchlistEntryModal({
         aria-modal="true"
         aria-labelledby="watchlist-entry-title"
       >
-        <div className="grid min-h-0 max-h-[calc(100dvh-1.5rem)] overflow-y-auto sm:grid-cols-[14rem_minmax(0,1fr)] sm:overflow-hidden">
-          <div className="relative hidden w-56 shrink-0 sm:block">
+        <div className="grid min-h-0 sm:grid-cols-[240px_minmax(0,1fr)] sm:grid-cols-[260px_minmax(0,1fr)]">
+          <div className="relative hidden w-[240px] sm:w-[260px] shrink-0 sm:block">
             <Poster
               title={media.title}
               url={media.posterUrl}
-              className="h-full min-h-[34rem] w-full"
+              className="aspect-[2/3] w-full rounded-lg"
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/15" />
           </div>
 
-          <div className="min-w-0 p-5 sm:max-h-[calc(100dvh-1.5rem)] sm:overflow-y-auto sm:p-6 lg:p-7">
-            <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 p-5 sm:p-6 lg:p-7">
+            <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300">
-                  {existing ? "Edit watchlist entry" : "Add to watchlist"}
-                </p>
                 <h2
                   id="watchlist-entry-title"
-                  className="mt-1.5 line-clamp-2 text-xl font-black tracking-[-0.035em] text-white sm:text-2xl"
+                  className="line-clamp-1 text-xl font-black tracking-[-0.035em] text-white sm:text-2xl"
                 >
                   {media.title}
                 </h2>
-                <p className="mt-1 text-xs text-muted">
-                  {media.year ? `${media.year} · ` : ""}
-                  {totalEpisodes === null
-                    ? "Episode total not listed"
-                    : `${totalEpisodes} episodes total`}
-                </p>
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
@@ -430,7 +421,7 @@ export function WatchlistEntryModal({
             </div>
 
             <form
-              className="mt-5 space-y-4"
+              className="mt-4 space-y-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 void save();
@@ -440,7 +431,7 @@ export function WatchlistEntryModal({
                 <label className="min-w-0 text-xs font-semibold text-soft">
                   Status
                   <select
-                    className="field mt-1.5 h-10 text-sm"
+                    className="field mt-1.5 h-9 text-sm"
                     value={watchStatus ?? ""}
                     disabled={mutation.isPending}
                     onChange={(event) => {
@@ -462,7 +453,7 @@ export function WatchlistEntryModal({
                 <label className="min-w-0 text-xs font-semibold text-soft">
                   Priority Rank
                   <select
-                    className="field mt-1.5 h-10 text-sm"
+                    className="field mt-1.5 h-9 text-sm"
                     value={rank}
                     disabled={mutation.isPending}
                     onChange={(event) => setRank(Number(event.target.value) as Rank)}
@@ -499,7 +490,7 @@ export function WatchlistEntryModal({
                 <label className="min-w-0 text-xs font-semibold text-soft">
                   Score
                   <input
-                    className="field mt-1.5 h-10 text-sm"
+                    className="field mt-1.5 h-9 text-sm"
                     type="number"
                     inputMode="decimal"
                     min={1}
@@ -513,17 +504,11 @@ export function WatchlistEntryModal({
                 </label>
               </div>
 
-              {supportsEpisodeProgress && totalEpisodes !== null && totalEpisodes > 0 && (
-                <p className="text-[10px] leading-relaxed text-muted">
-                  Watching every episode saves this entry as Completed.
-                </p>
-              )}
-
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <label className="min-w-0 text-xs font-semibold text-soft">
                   Start Date
                   <input
-                    className="field mt-1.5 !py-2 text-sm"
+                    className="field mt-1.5 h-9 text-sm"
                     type="date"
                     value={startDate}
                     disabled={mutation.isPending}
@@ -534,7 +519,7 @@ export function WatchlistEntryModal({
                 <label className="min-w-0 text-xs font-semibold text-soft">
                   End Date
                   <input
-                    className="field mt-1.5 !py-2 text-sm"
+                    className="field mt-1.5 h-9 text-sm"
                     type="date"
                     min={startDate || undefined}
                     value={endDate}
@@ -546,7 +531,7 @@ export function WatchlistEntryModal({
                 <label className="min-w-0 text-xs font-semibold text-soft">
                   Total Rewatches
                   <input
-                    className="field mt-1.5 !py-2 text-sm"
+                    className="field mt-1.5 h-9 text-sm"
                     type="number"
                     inputMode="numeric"
                     min={0}
@@ -562,8 +547,9 @@ export function WatchlistEntryModal({
               <label className="block text-xs font-semibold text-soft">
                 Notes
                 <textarea
-                  className="field mt-1.5 min-h-20 resize-y text-sm"
+                  className="field mt-1.5 h-[3rem] resize-y text-sm"
                   maxLength={10_000}
+                  rows={2}
                   placeholder="Add private notes about this title…"
                   value={notes}
                   disabled={mutation.isPending}
