@@ -29,6 +29,7 @@ export interface MediaSummaryDTO {
   year: number | null;
   source: UpstreamSource;
   matchedSeason: string | null;
+  is_anime_movie: boolean;
 }
 
 export interface PersonCreditDTO {
@@ -92,6 +93,7 @@ export interface MediaRelationDTO {
   mediaType: MediaKind;
   year: number | null;
   relationType: string;
+  is_anime_movie: boolean;
 }
 
 export interface MediaRecommendationDTO {
@@ -101,6 +103,7 @@ export interface MediaRecommendationDTO {
   mediaType: MediaKind;
   year: number | null;
   source: UpstreamSource;
+  is_anime_movie: boolean;
 }
 
 export interface NextAiringEpisodeDTO {

@@ -14,8 +14,8 @@ import { editorMediaFromDetail } from "../lib/watchlist-entry";
 import {
   errorMessage,
   formatDate,
+  formatMediaTypeLabel,
   formatRuntime,
-  mediaKindLabel,
 } from "../lib/format";
 
 interface TitleSidebarProps {
@@ -154,7 +154,7 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
                 Type
               </dt>
               <dd className="col-span-2 text-sm text-zinc-500 dark:text-zinc-400">
-                {mediaKindLabel(item.kind)}
+                {formatMediaTypeLabel(item.kind, item.is_anime_movie)}
               </dd>
               <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 {item.kind === "movie" ? "Runtime" : "Episodes"}

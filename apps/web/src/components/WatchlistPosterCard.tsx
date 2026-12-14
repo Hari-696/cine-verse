@@ -4,7 +4,11 @@ import {
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useWatchlistAction, type WatchlistAction } from "../hooks/useWatchlist";
-import { errorMessage, formatRuntime, mediaKindLabel } from "../lib/format";
+import {
+  errorMessage,
+  formatMediaTypeLabel,
+  formatRuntime,
+} from "../lib/format";
 import type { WatchlistItemWithAliases } from "../lib/mappers";
 import { Poster } from "./Poster";
 import { WatchlistPosterAction } from "./WatchlistPosterAction";
@@ -46,7 +50,7 @@ export function WatchlistPosterCard({ item }: WatchlistPosterCardProps) {
     : runtime ?? "Runtime —";
 
   const metadata = [
-    mediaKindLabel(item.media.kind),
+    formatMediaTypeLabel(item.media.kind, item.media.is_anime_movie),
     item.media.year,
     epsOrRuntime,
     score,

@@ -84,6 +84,7 @@ Deno.test("normalizes TMDB summaries and image sizes", () => {
     year: 2024,
     matchedSeason: null,
     originCountries: [],
+    is_anime_movie: false,
   });
   assertEquals(
     normalizeTmdbImagePath("https://image.tmdb.org/t/p/original/a.jpg"),

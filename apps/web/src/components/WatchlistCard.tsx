@@ -1,4 +1,8 @@
-import { formatDate, mediaKindLabel, errorMessage } from "../lib/format";
+import {
+  formatDate,
+  formatMediaTypeLabel,
+  errorMessage,
+} from "../lib/format";
 import { parseRank, RANKS, type WatchlistItemDTO } from "@cine-verse/contracts";
 import {
   useState,
@@ -106,7 +110,7 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
           >
             {item.media.title}
           </Link>
-          <p className="mt-1 text-xs text-muted-foreground">{mediaKindLabel(item.media.kind)}{item.media.year ? ` · ${item.media.year}` : ""}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{formatMediaTypeLabel(item.media.kind, item.media.is_anime_movie)}{item.media.year ? ` · ${item.media.year}` : ""}</p>
           {!compact && item.media.overview && <p className="line-clamp-2 mt-2 text-xs leading-relaxed text-muted-foreground">{item.media.overview}</p>}
           {(item.media.kind === "tv" || item.media.kind === "anime") && !overlay && (
             <EpisodeProgressStrip

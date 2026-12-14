@@ -10,7 +10,11 @@ import {
 type DetailItem = MediaDetailDTO & { warnings: string[] };
 import { Poster } from "./Poster";
 import { WatchlistPosterAction } from "./WatchlistPosterAction";
-import { formatDate, formatRuntime, mediaKindLabel } from "../lib/format";
+import {
+  formatDate,
+  formatMediaTypeLabel,
+  formatRuntime,
+} from "../lib/format";
 type DetailTab = "overview" | "seasons" | "cast" | "similar";
 
 const detailTabs: ReadonlyArray<{ id: DetailTab; label: string }> = [
@@ -87,7 +91,7 @@ function RecommendationTile({ recommendation }: { recommendation: MediaRecommend
           {recommendation.title}
         </p>
         <p className="mt-1 text-[10px] uppercase tracking-[0.08em] text-muted">
-          {mediaKindLabel(recommendation.mediaType)}
+          {formatMediaTypeLabel(recommendation.mediaType, recommendation.is_anime_movie)}
           {recommendation.year ? ` · ${recommendation.year}` : ""}
         </p>
       </Link>
@@ -140,7 +144,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
       <header className="mb-6">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan">
-            {mediaKindLabel(item.kind)}
+            {formatMediaTypeLabel(item.kind, item.is_anime_movie)}
           </span>
           {airingStatus && (
             <span className="rounded-full border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-100">

@@ -207,6 +207,7 @@ export function parseMediaSummary(value: unknown, path = "media"): MediaSummaryD
     posterUrl: nullableString(input.posterUrl, `${path}.posterUrl`),
     backdropUrl: nullableString(input.backdropUrl, `${path}.backdropUrl`),
     releaseDate,
+    is_anime_movie: input.is_anime_movie as boolean,
     year: nullableInteger(input.year, `${path}.year`),
     source,
     matchedSeason: nullableString(input.matchedSeason, `${path}.matchedSeason`),
@@ -293,6 +294,7 @@ export function parseMediaRelation(
     posterUrl: nullableString(input.posterUrl, `${path}.posterUrl`),
     mediaType: parseMediaKind(input.mediaType, `${path}.mediaType`),
     year: nullableInteger(input.year, `${path}.year`),
+    is_anime_movie: !!input.is_anime_movie,
     relationType: string(input.relationType, `${path}.relationType`),
   };
 }
@@ -312,6 +314,7 @@ export function parseMediaRecommendation(
     posterUrl: nullableString(input.posterUrl, `${path}.posterUrl`),
     mediaType: parseMediaKind(input.mediaType, `${path}.mediaType`),
     year: nullableInteger(input.year, `${path}.year`),
+    is_anime_movie: !!input.is_anime_movie,
     source,
   };
 }

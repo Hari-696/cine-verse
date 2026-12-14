@@ -10,9 +10,13 @@ export function formatDate(value: string | null, includeYear = true): string {
   }).format(date);
 }
 
-export function mediaKindLabel(kind: "movie" | "tv" | "anime"): string {
-  if (kind === "movie") return "Movie";
+export function formatMediaTypeLabel(
+  kind: "movie" | "tv" | "anime",
+  isAnimeMovie: boolean,
+): string {
+  if (kind === "anime" && isAnimeMovie) return "Anime-Movie";
   if (kind === "anime") return "Anime";
+  if (kind === "movie") return "Movie";
   return "Series";
 }
 

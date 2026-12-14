@@ -38,6 +38,8 @@ export interface WatchlistMediaRow {
   release_date: string | null;
   year: number | null;
   canonical_source: string;
+  origin_countries: string[];
+  is_anime_movie?: boolean;
   runtime_minutes?: number | null;
   vote_average?: number | string | null;
   media_external_ids?: WatchlistMediaExternalIdRow[] | null;
@@ -114,6 +116,7 @@ export function mapWatchlistMediaRow(row: WatchlistMediaRow): MediaSummaryDTO {
     backdropUrl: row.backdrop_url,
     releaseDate: row.release_date,
     year: row.year,
+    is_anime_movie: row.is_anime_movie ?? false,
     source: row.canonical_source as MediaSummaryDTO["source"],
     matchedSeason: null,
   };

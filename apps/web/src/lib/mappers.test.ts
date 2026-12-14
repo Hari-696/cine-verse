@@ -58,6 +58,7 @@ test("mapWatchlistItemRow maps episode progress and nested media before validati
       release_date: "2026-01-01",
       year: 2026,
       canonical_source: "tmdb",
+      origin_countries: [],
       runtime_minutes: 24,
       vote_average: "8.25",
       media_external_ids: [

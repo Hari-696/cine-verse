@@ -8,7 +8,10 @@ import { Link } from "react-router-dom";
 import { useDismissedIds, useWatchlistAction } from "../hooks/useWatchlist";
 import { useWatchlistEntryEditor } from "../hooks/useWatchlistEntryEditor";
 import { edgeGet } from "../lib/edge";
-import { errorMessage, mediaKindLabel } from "../lib/format";
+import {
+  errorMessage,
+  formatMediaTypeLabel,
+} from "../lib/format";
 import { Poster } from "./Poster";
 import { WatchlistPosterAction } from "./WatchlistPosterAction";
 import { AppInput } from "./ui/app-input";
@@ -67,7 +70,7 @@ function SearchResult({ item, close }: { item: MediaSummaryDTO; close: () => voi
                   {item.title}
                 </h3>
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  {mediaKindLabel(item.kind)}{item.year ? ` · ${item.year}` : ""} · {item.source === "tmdb" ? "TMDB" : "AniList"}
+                  {formatMediaTypeLabel(item.kind, item.is_anime_movie)}{item.year ? ` · ${item.year}` : ""} · {item.source === "tmdb" ? "TMDB" : "AniList"}
                 </p>
               </div>
               <button
