@@ -7,9 +7,8 @@ import {
   type MapWatchlistRow,
 } from "../lib/map";
 import { useAuth } from "./useAuth";
-import { useProfile } from "./useProfile";
 
-/** Fetch the active watchlist and group titles by streaming country.
+/** Fetch the active watchlist and group titles by country of origin.
  *
  * This is a read-only query. Ownership is enforced by RLS
  * (`watchlist_items_select_self`), so the client never sends a user id and no
@@ -17,8 +16,6 @@ import { useProfile } from "./useProfile";
  */
 export function useMapData() {
   const userId = useAuth().session?.user.id;
-  const profile = useProfile();
-  const homeCountry = profile.data?.country ?? null;
 
   return useQuery({
     queryKey: ["map", userId],
@@ -27,13 +24,8 @@ export function useMapData() {
       const { data, error } = await supabase.from("watchlist_items")
         .select(`
           id, rank, status, watch_status,
-          media:media_items(
-            id, title, poster_url, release_date, year, kind,
-            media_watch_providers(
-              country, offer_type, watch_url,
-              streaming_providers(name, logo_url)
-            )
-          )
+          media:media_items(id, title, poster_url, release_date, year, kind,
+            origin_countries)
         `)
         .eq("status", "active")
         .order("rank", { ascending: true });
@@ -41,7 +33,7 @@ export function useMapData() {
       const entries = (data as unknown as MapWatchlistRow[]).map(
         mapMapWatchlistRow,
       );
-      return groupWatchlistByCountry(entries, homeCountry);
+      return groupWatchlistByCountry(entries);
     },
   });
 }

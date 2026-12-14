@@ -26,6 +26,8 @@ export interface TmdbSearchResult {
   first_air_date?: string | null;
   popularity?: number | null;
   vote_count?: number | null;
+  origin_country?: readonly string[] | null;
+  production_countries?: readonly { iso_3166_1?: string | null }[] | null;
 }
 
 export interface AniListDate {
@@ -76,6 +78,7 @@ export interface AniListMedia {
   id: number;
   type?: string | null;
   format?: AniListMediaFormat | null;
+  countryOfOrigin?: string | null;
   title?: AniListTitle | null;
   description?: string | null;
   coverImage?: AniListCoverImage | null;
@@ -109,6 +112,7 @@ export interface MediaSummary {
   releaseDate: string | null;
   year: number | null;
   matchedSeason: string | null;
+  originCountries: string[];
 }
 
 /** A TMDB TV match attached to one particular AniList member. */
@@ -304,6 +308,9 @@ export function normalizeAniListMedia(
   const releaseDate = normalizeAniListDate(media.startDate);
   const dateYear = validYear(media.startDate?.year) ? media.startDate.year : null;
   const seasonYear = validYear(media.seasonYear) ? media.seasonYear : null;
+  const originCountries: string[] = media.countryOfOrigin
+    ? [media.countryOfOrigin]
+    : ["JP"];
   return {
     id: `anilist:${media.id}`,
     source: "anilist",
@@ -319,6 +326,7 @@ export function normalizeAniListMedia(
     year: dateYear ?? seasonYear ??
       (releaseDate ? Number(releaseDate.slice(0, 4)) : null),
     matchedSeason,
+    originCountries,
   };
 }
 
@@ -349,6 +357,8 @@ export function normalizeTmdbSearchResult(
       ? result.first_air_date ?? result.release_date
       : result.release_date ?? result.first_air_date,
   );
+  const originCountries: string[] = (result.origin_country ?? [])
+    .filter((code): code is string => typeof code === "string" && code.length > 0);
   return {
     id: `tmdb:${kind}:${result.id}`,
     source: "tmdb",
@@ -361,6 +371,7 @@ export function normalizeTmdbSearchResult(
     releaseDate,
     year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
     matchedSeason,
+    originCountries,
   };
 }
 

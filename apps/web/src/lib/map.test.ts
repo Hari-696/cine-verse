@@ -20,20 +20,7 @@ function row(overrides: Partial<MapWatchlistRow> = {}): MapWatchlistRow {
       release_date: null,
       year: 2024,
       kind: "movie",
-      media_watch_providers: [
-        {
-          country: "US",
-          offer_type: "flatrate",
-          watch_url: null,
-          streaming_providers: { name: "Netflix", logo_url: null },
-        },
-        {
-          country: "GB",
-          offer_type: "rent",
-          watch_url: null,
-          streaming_providers: { name: "Apple TV+", logo_url: null },
-        },
-      ],
+      origin_countries: ["JP"],
     },
     ...overrides,
   };
@@ -52,26 +39,10 @@ test("mapMapWatchlistRow maps snake_case columns before grouping", () => {
   assert.equal(entry.media.releaseDate, null);
   assert.equal(entry.media.year, 2024);
   assert.equal(entry.media.kind, "movie");
-
-  assert.deepEqual(entry.mediaWatchProviders, [
-    {
-      country: "US",
-      name: "Netflix",
-      logoUrl: null,
-      offerType: "flatrate",
-      watchUrl: null,
-    },
-    {
-      country: "GB",
-      name: "Apple TV+",
-      logoUrl: null,
-      offerType: "rent",
-      watchUrl: null,
-    },
-  ]);
+  assert.deepEqual(entry.media.originCountries, ["JP"]);
 });
 
-test("groupWatchlistByCountry buckets titles by streaming country", () => {
+test("groupWatchlistByCountry buckets titles by country of origin", () => {
   const titleOne: MapWatchlistEntry = {
     id: "entry-1",
     rank: 2,
@@ -83,55 +54,45 @@ test("groupWatchlistByCountry buckets titles by streaming country", () => {
       posterUrl: null,
       releaseDate: null,
       year: 2024,
-      kind: "movie",
+      kind: "anime",
+      originCountries: ["JP"],
     },
-    mediaWatchProviders: [
-      { country: "US", name: "Netflix", logoUrl: null, offerType: "flatrate", watchUrl: null },
-      { country: "GB", name: "Apple TV+", logoUrl: null, offerType: "rent", watchUrl: null },
-    ],
   };
   const titleTwo: MapWatchlistEntry = {
     ...titleOne,
     id: "entry-2",
-    media: { ...titleOne.media, id: "media-2", title: "Title Two" },
-    mediaWatchProviders: [
-      { country: "US", name: "Netflix", logoUrl: null, offerType: "flatrate", watchUrl: null },
-    ],
+    media: { ...titleOne.media, id: "media-2", title: "Title Two", originCountries: ["US"] },
+  };
+  const coProduction: MapWatchlistEntry = {
+    ...titleOne,
+    id: "entry-3",
+    media: { ...titleOne.media, id: "media-3", title: "Co-production", originCountries: ["JP", "US"] },
   };
 
-  const grouped = groupWatchlistByCountry([titleOne, titleTwo], "US");
+  const grouped = groupWatchlistByCountry([titleOne, titleTwo, coProduction]);
 
   assert.equal(grouped.length, 2);
 
+  const jp = grouped.find((country) => country.code === "JP");
+  assert.ok(jp);
+  assert.equal(jp!.titleCount, 2);
+  assert.equal(jp!.titles[0]!.title, "Title One");
+  assert.equal(jp!.titles[1]!.title, "Co-production");
+
   const us = grouped.find((country) => country.code === "US");
   assert.ok(us);
-  assert.equal(us!.isHome, true);
   assert.equal(us!.titleCount, 2);
-  assert.equal(us!.titles[0]!.title, "Title One");
-  assert.equal(us!.titles[0]!.providersInCountry.length, 1);
-  assert.equal(us!.titles[0]!.providersInCountry[0]!.name, "Netflix");
-  assert.equal(us!.titles[1]!.title, "Title Two");
+  assert.equal(us!.titles[0]!.title, "Title Two");
+  assert.equal(us!.titles[1]!.title, "Co-production");
 
-  const gb = grouped.find((country) => country.code === "GB");
-  assert.ok(gb);
-  assert.equal(gb!.isHome, false);
-  assert.equal(gb!.titleCount, 1);
-  assert.equal(gb!.titles[0]!.title, "Title One");
-  assert.equal(gb!.titles[0]!.providersInCountry[0]!.name, "Apple TV+");
-
-  // Home country sorts first, then by title count descending, then name.
-  assert.equal(grouped[0]!.code, "US");
-  assert.equal(grouped[1]!.code, "GB");
+  // Sorted by title count descending, then name alphabetically.
+  assert.equal(grouped[0]!.code, "JP");
+  assert.equal(grouped[1]!.code, "US");
 });
 
-test("groupWatchlistByCountry always includes the home country", () => {
-  const grouped = groupWatchlistByCountry([], "IN");
-
-  assert.equal(grouped.length, 1);
-  assert.equal(grouped[0]!.code, "IN");
-  assert.equal(grouped[0]!.isHome, true);
-  assert.equal(grouped[0]!.titleCount, 0);
-  assert.deepEqual(grouped[0]!.titles, []);
+test("groupWatchlistByCountry returns empty when no titles", () => {
+  const grouped = groupWatchlistByCountry([]);
+  assert.equal(grouped.length, 0);
 });
 
 test("groupWatchlistByCountry deduplicates a title within one country", () => {
@@ -147,19 +108,13 @@ test("groupWatchlistByCountry deduplicates a title within one country", () => {
       releaseDate: null,
       year: 2024,
       kind: "movie",
+      originCountries: ["US", "US"],
     },
-    mediaWatchProviders: [
-      { country: "US", name: "Netflix", logoUrl: null, offerType: "flatrate", watchUrl: null },
-      { country: "US", name: "Hulu", logoUrl: null, offerType: "ads", watchUrl: null },
-    ],
   };
 
-  const grouped = groupWatchlistByCountry([titleOne], "GB");
+  const grouped = groupWatchlistByCountry([titleOne]);
 
   const us = grouped.find((country) => country.code === "US");
   assert.ok(us);
   assert.equal(us!.titleCount, 1);
-  assert.equal(us!.titles[0]!.providersInCountry.length, 2);
-  const names = us!.titles[0]!.providersInCountry.map((p) => p.name).sort();
-  assert.deepEqual(names, ["Hulu", "Netflix"]);
 });

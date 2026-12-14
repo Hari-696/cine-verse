@@ -83,6 +83,7 @@ Deno.test("normalizes TMDB summaries and image sizes", () => {
     releaseDate: "2024-02-03",
     year: 2024,
     matchedSeason: null,
+    originCountries: [],
   });
   assertEquals(
     normalizeTmdbImagePath("https://image.tmdb.org/t/p/original/a.jpg"),
@@ -107,6 +108,7 @@ Deno.test("normalizes standalone anime, partial dates, and AniList HTML", () => 
   assertEquals(summary.year, 2020);
   assertEquals(summary.posterUrl, "https://anilist.co/poster.jpg");
   assertEquals(summary.matchedSeason, null);
+  assertEquals(summary.originCountries, ["JP"]);
 });
 
 Deno.test("clusters only allowed formats over undirected PREQUEL/SEQUEL edges recursively", () => {

@@ -12,8 +12,8 @@ export function MapPage() {
             Map
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Your watchlist, placed where it streams. Built on OpenStreetMap
-            tiles—no paid maps API required.
+            Your watchlist, pinned to where each movie, series, and anime comes
+            from. Built on OpenStreetMap tiles—no paid maps API required.
           </p>
         </div>
       </div>

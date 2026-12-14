@@ -35,6 +35,7 @@ function summaryColumns(summary: MediaSummary) {
     backdrop_url: summary.backdropUrl,
     release_date: summary.releaseDate,
     year: summary.year,
+    origin_countries: summary.originCountries,
     canonical_source: summary.source,
   };
 }
@@ -169,6 +170,7 @@ export interface CatalogMediaRow {
   backdrop_url: string | null;
   release_date: string | null;
   year: number | null;
+  origin_countries: string[];
   runtime_minutes: number | null;
   episode_count: number | null;
   vote_average: number | null;
@@ -242,7 +244,7 @@ export async function loadCatalogMedia(id: string): Promise<CatalogMediaRow | nu
     .from("media_items")
     .select(`
       id, kind, title, original_title, overview, poster_url, backdrop_url,
-      release_date, year, runtime_minutes, episode_count, vote_average,
+      release_date, year, origin_countries, runtime_minutes, episode_count, vote_average,
       trailer_youtube_id, genres, canonical_source,
       media_external_ids(source, external_id, media_kind),
       anime_series_members(anilist_id, is_representative),

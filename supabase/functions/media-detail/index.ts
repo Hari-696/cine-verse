@@ -51,6 +51,27 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const UPSTREAM_REFERENCE = /^(tmdb|anilist):(movie|tv|anime):(\d+)$/;
 const OFFER_TYPES = ["flatrate", "free", "ads", "rent", "buy"] as const;
 
+function tmdbOriginCountries(
+  body: Record<string, unknown>,
+  kind: "movie" | "tv",
+): string[] {
+  const originCountry = body.origin_country;
+  if (Array.isArray(originCountry) && originCountry.length > 0) {
+    return originCountry.filter(
+      (c): c is string => typeof c === "string" && c.length > 0,
+    );
+  }
+  if (kind === "movie") {
+    const productionCountries = body.production_countries;
+    if (Array.isArray(productionCountries)) {
+      return productionCountries
+        .map((c) => (c as Record<string, unknown>)?.iso_3166_1)
+        .filter((c): c is string => typeof c === "string" && c.length > 0);
+    }
+  }
+  return [];
+}
+
 function record(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null
     ? value as Record<string, unknown>
@@ -330,6 +351,7 @@ async function refreshTmdb(
     backdrop_url: tmdbImage(body.backdrop_path, "w1280") ?? row.backdrop_url,
     release_date: releaseDate,
     year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
+    origin_countries: tmdbOriginCountries(body, kind),
     runtime_minutes: rich.runtimeMinutes,
     episode_count: kind === "tv" ? rich.episodeCount : null,
     vote_average: rich.voteAverage,
@@ -381,6 +403,9 @@ async function refreshAnime(
     const title = media.title?.english ?? media.title?.romaji ?? media.title?.native ??
       row.title;
     const releaseDate = anilistDate(media);
+    const originCountries: string[] = media.countryOfOrigin
+      ? [media.countryOfOrigin]
+      : ["JP"];
     const { error } = await serviceClient().from("media_items").update({
       title,
       original_title: media.title?.romaji ?? media.title?.native,
@@ -390,6 +415,7 @@ async function refreshAnime(
       backdrop_url: media.bannerImage ?? row.backdrop_url,
       release_date: releaseDate,
       year: media.startDate?.year ?? null,
+      origin_countries: originCountries,
       runtime_minutes: media.duration ?? row.runtime_minutes,
       episode_count: rich.episodeCount ?? row.episode_count,
       vote_average: rich.voteAverage ?? row.vote_average,
@@ -529,6 +555,7 @@ function detailResponse(
     year: row.year,
     source: row.canonical_source,
     matchedSeason: null,
+    originCountries: row.origin_countries ?? [],
     genres: animeRich?.genres ?? tmdbRich?.genres ?? row.genres,
     runtimeMinutes: row.runtime_minutes,
     episodeCount: row.episode_count,
