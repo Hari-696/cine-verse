@@ -86,10 +86,19 @@ function OnboardingForm({
           <div><h2 className="font-bold">Make it yours</h2><p className="text-xs text-muted-foreground">Your name and region power a more relevant catalog.</p></div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium text-muted-foreground">Display name
-            <input className="field mt-2" value={displayName} maxLength={80} onChange={(event) => setDisplayName(event.target.value)} />
-          </label>
-          <label className="text-sm font-medium text-muted-foreground">Country <span className="text-destructive">*</span>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium leading-none">Display name</label>
+            <input
+              className="w-full h-10 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 px-3 py-2 text-sm leading-none text-zinc-900 dark:text-zinc-100 transition-colors focus:outline-none focus:ring-1 focus:ring-zinc-500 dark:focus:ring-zinc-400 focus:border-zinc-500 dark:focus:border-zinc-700"
+              value={displayName}
+              maxLength={80}
+              onChange={(event) => setDisplayName(event.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium leading-none">
+              Country <span className="text-destructive">*</span>
+            </label>
             <AppCombobox
               items={COUNTRIES.map(([code, name]) => ({ label: name, value: code }))}
               value={country || null}
@@ -97,7 +106,7 @@ function OnboardingForm({
               placeholder="Select your country"
               searchable
             />
-          </label>
+          </div>
         </div>
       </section>
 

@@ -75,12 +75,12 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
           onValueChange={handleValueChange}
           disabled={disabled}
         >
-          {/* Closed trigger mirrors the .field text input so heights align side-by-side */}
+          {/* Closed trigger matches the .field text input exactly: same height, padding, border, radius, and surface */}
           <Trigger
             disabled={disabled}
             aria-label={ariaLabel}
             className={cn(
-              "inline-flex w-full items-center justify-between gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-[0.85rem] py-[0.72rem] text-base leading-normal text-zinc-950 dark:text-zinc-50 transition-colors focus:outline-none focus:ring-1 focus:ring-zinc-950 dark:focus:ring-zinc-50 focus:border-zinc-950 dark:focus:border-zinc-50 disabled:opacity-60",
+              "inline-flex w-full items-center justify-between gap-2 h-10 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 px-3 py-2 text-sm leading-none text-zinc-900 dark:text-zinc-100 transition-colors focus:outline-none focus:ring-1 focus:ring-zinc-500 dark:focus:ring-zinc-400 focus:border-zinc-500 dark:focus:border-zinc-700 disabled:opacity-60",
             )}
           >
             <span className="min-w-0 truncate">

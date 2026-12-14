@@ -30,8 +30,17 @@ function ProfileSettings({ profile }: { profile: ProfileDTO }) {
     <form className="panel p-5 sm:p-6" onSubmit={(event) => { event.preventDefault(); setMessage(null); void update.mutateAsync({ displayName: displayName.trim(), country }).then(() => setMessage("Profile saved.")).catch((reason) => setMessage(errorMessage(reason))); }}>
       <h2 className="text-lg font-bold">Profile & region</h2><p className="mt-1 text-xs text-muted-foreground">Your country controls regional watch provider availability.</p>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <label className="text-sm font-medium text-muted-foreground">Display name<input className="field mt-2" maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></label>
-        <label className="text-sm font-medium text-muted-foreground">Country
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-medium leading-none">Display name</label>
+          <input
+            className="w-full h-10 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 px-3 py-2 text-sm leading-none text-zinc-900 dark:text-zinc-100 transition-colors focus:outline-none focus:ring-1 focus:ring-zinc-500 dark:focus:ring-zinc-400 focus:border-zinc-500 dark:focus:border-zinc-700"
+            maxLength={80}
+            value={displayName}
+            onChange={(event) => setDisplayName(event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-medium leading-none">Country</label>
           <AppCombobox
             items={COUNTRIES.map(([code, name]) => ({ label: name, value: code }))}
             value={country || null}
@@ -39,7 +48,7 @@ function ProfileSettings({ profile }: { profile: ProfileDTO }) {
             placeholder="Select your country"
             searchable
           />
-        </label>
+        </div>
       </div>
       <div className="mt-4 flex items-center gap-3"><button className="button-primary text-sm" disabled={update.isPending}>{update.isPending ? "Saving…" : "Save profile"}</button>{message && <p className="text-xs text-muted-foreground" role="status">{message}</p>}</div>
     </form>
