@@ -29,65 +29,83 @@ function SearchResult({ item, close }: { item: MediaSummaryDTO; close: () => voi
   }
 
   return (
-    <article className="border-b border-border p-3 last:border-0 hover:bg-muted">
-      <div className="flex gap-3">
-        <div className="poster-action-host relative shrink-0">
-          <Link to={`/title/${item.id}`} onClick={close} className="block">
+    <Link
+      to={`/title/${item.id}`}
+      onClick={close}
+      className="block h-full"
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          close();
+        }
+      }}
+    >
+      <article
+        className="border-b border-border p-3 last:border-0 cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800/30 transition-colors"
+        role="button"
+        tabIndex={0}
+      >
+        <div className="flex gap-3">
+          <div className="poster-action-host relative shrink-0">
             <Poster title={item.title} url={item.posterUrl} className="h-[92px] w-[64px] rounded-lg" />
-          </Link>
-          <WatchlistPosterAction
-            media={{
-              id: item.id,
-              title: item.title,
-              posterUrl: item.posterUrl,
-              kind: item.kind,
-              year: item.year,
-              detailResolved: false,
-            }}
-          />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <Link to={`/title/${item.id}`} onClick={close} className="line-clamp-2 text-sm font-bold leading-snug hover:text-accent-bright">
-                {item.title}
-              </Link>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                {mediaKindLabel(item.kind)}{item.year ? ` · ${item.year}` : ""} · {item.source === "tmdb" ? "TMDB" : "AniList"}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="shrink-0 rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-              title="Dismiss this title"
-              aria-label={`Dismiss ${item.title}`}
-              disabled={action.isPending}
-              onClick={() => void dismiss()}
-            >
-              ×
-            </button>
+            <WatchlistPosterAction
+              media={{
+                id: item.id,
+                title: item.title,
+                posterUrl: item.posterUrl,
+                kind: item.kind,
+                year: item.year,
+                detailResolved: false,
+              }}
+            />
           </div>
-          {item.matchedSeason && (
-            <span className="mt-1.5 inline-flex rounded-full bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
-              Matched: {item.matchedSeason}
-            </span>
-          )}
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            {added && (
-              <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold text-emerald-300">
-                ✓ In watchlist
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="line-clamp-2 text-sm font-bold leading-snug hover:text-accent-bright">
+                  {item.title}
+                </h3>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {mediaKindLabel(item.kind)}{item.year ? ` · ${item.year}` : ""} · {item.source === "tmdb" ? "TMDB" : "AniList"}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="shrink-0 rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                title="Dismiss this title"
+                aria-label={`Dismiss ${item.title}`}
+                disabled={action.isPending}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  event.preventDefault();
+                  void dismiss();
+                }}
+              >
+                ×
+              </button>
+            </div>
+            {item.matchedSeason && (
+              <span className="mt-1.5 inline-flex rounded-full bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
+                Matched: {item.matchedSeason}
               </span>
             )}
-            <span className="text-[10px] text-muted-foreground">
-              {membership === "unknown"
-                ? "Checking watchlist status…"
-                : `Hover or focus the poster to ${added ? "edit" : "add"} its entry.`}
-            </span>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              {added && (
+                <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold text-emerald-300">
+                  ✓ In watchlist
+                </span>
+              )}
+              <span className="text-[10px] text-muted-foreground">
+                {membership === "unknown"
+                  ? "Checking watchlist status…"
+                  : `Hover or focus the poster to ${added ? "edit" : "add"} its entry.`}
+              </span>
+            </div>
+            {error && <p className="mt-2 text-xs text-rose-300" role="alert">{error}</p>}
           </div>
-          {error && <p className="mt-2 text-xs text-rose-300" role="alert">{error}</p>}
         </div>
-      </div>
-    </article>
+      </article>
+    </Link>
   );
 }
 
