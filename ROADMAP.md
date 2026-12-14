@@ -28,9 +28,9 @@ A **$0 local-first media tracker** with:
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| Phase 2C | Chrome/Brave Browser Extension auto-tracker | [ ] |
 | Phase 3 | Map Homepage for geographic discovery | [ ] |
 | Phase 4 | Cloud deployment (Supabase Cloud + Vercel/Cloudflare Pages) | [ ] |
+| Phase 2C (deferred) | Chrome/Brave Browser Extension auto-tracker — deferred until after all core web, backend, and deployment phases are complete | [ ] |
 
 ---
 
