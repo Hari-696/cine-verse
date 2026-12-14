@@ -26,11 +26,11 @@ A **$0 local-first media tracker** with:
 
 ## Upcoming Phases
 
-| Phase | Description | Status |
-|-------|-------------|--------|
-| Phase 3 | Map Homepage for geographic discovery | [ ] |
-| Phase 4 | Cloud deployment (Supabase Cloud + Vercel/Cloudflare Pages) | [ ] |
-| Phase 2C (deferred) | Chrome/Brave Browser Extension auto-tracker — deferred until after all core web, backend, and deployment phases are complete | [ ] |
+| Phase | Description | Status | Commits |
+|-------|-------------|--------|---------|
+| Phase 3 | Map Homepage for geographic discovery | [x] | `90dd07e` |
+| Phase 4 | Cloud deployment (Supabase Cloud + Vercel/Cloudflare Pages) | [ ] | |
+| Phase 2C (deferred) | Chrome/Brave Browser Extension auto-tracker — deferred until after all core web, backend, and deployment phases are complete | [ ] | |
 
 ---
 
