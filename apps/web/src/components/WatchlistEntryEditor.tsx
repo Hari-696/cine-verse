@@ -45,7 +45,7 @@ function WatchlistEntryLoading() {
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       role="presentation"
     >
-      <div className="panel flex items-center gap-3 px-5 py-4 text-sm text-soft" role="status">
+      <div className="panel flex items-center gap-3 px-5 py-4 text-sm text-muted-foreground" role="status">
         <span className="h-4 w-4 animate-spin rounded-full border border-muted border-t-accent" />
         Loading watchlist entry…
       </div>
@@ -368,7 +368,7 @@ export function WatchlistEntryModal({
       <section
         ref={dialogRef}
         tabIndex={-1}
-        className="panel my-auto w-full max-w-4xl overflow-hidden bg-[#0b0d13]/95 shadow-2xl"
+        className="panel my-auto w-full max-w-4xl overflow-hidden bg-card/95 shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="watchlist-entry-title"
@@ -388,7 +388,7 @@ export function WatchlistEntryModal({
               <div className="min-w-0">
                 <h2
                   id="watchlist-entry-title"
-                  className="line-clamp-1 text-xl font-black tracking-[-0.035em] text-white sm:text-2xl"
+                  className="line-clamp-1 text-xl font-black tracking-[-0.035em] text-foreground sm:text-2xl"
                 >
                   {media.title}
                 </h2>
@@ -397,10 +397,10 @@ export function WatchlistEntryModal({
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl border bg-black/60 text-xl leading-none backdrop-blur-md transition ${
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl border bg-muted text-xl leading-none backdrop-blur-md transition ${
                     isFavorite
                       ? "border-rose-400/40 bg-rose-400/10 text-rose-300"
-                      : "border-white/10 text-muted hover:border-rose-400/35 hover:text-rose-300"
+                      : "border-border text-muted-foreground hover:border-border/50 hover:text-rose-300"
                   }`}
                   aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
                   aria-pressed={isFavorite}
@@ -411,7 +411,7 @@ export function WatchlistEntryModal({
                 </button>
                 <button
                   type="button"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-black/60 text-xl leading-none text-muted backdrop-blur-md transition hover:border-white/20 hover:text-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-muted text-xl leading-none text-muted-foreground backdrop-blur-md transition hover:border-border/50 hover:text-foreground"
                   aria-label="Close watchlist entry editor"
                   onClick={onClose}
                 >
@@ -428,7 +428,7 @@ export function WatchlistEntryModal({
               }}
             >
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <label className="min-w-0 text-xs font-semibold text-soft">
+                <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                   Status
                   <CossPCombobox18
                     value={watchStatus ?? null}
@@ -449,7 +449,7 @@ export function WatchlistEntryModal({
                   />
                 </label>
 
-                <label className="min-w-0 text-xs font-semibold text-soft">
+                <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                   Priority Rank
                   <CossPCombobox18
                     value={String(rank)}
@@ -466,9 +466,9 @@ export function WatchlistEntryModal({
                 </label>
 
                 {supportsEpisodeProgress && (
-                  <label className="min-w-0 text-xs font-semibold text-soft">
+                  <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                     Eps Progress / Total
-                    <span className="relative mt-1.5 h-10 flex items-center gap-1 rounded-xl border border-[#30364c] bg-[#0d101b] px-3 focus-within:border-accent/40 focus-within:ring-1 focus-within:ring-accent/30">
+                    <span className="relative mt-1.5 h-10 flex items-center gap-1 rounded-xl border border-border bg-muted px-3 focus-within:border-accent/40 focus-within:ring-1 focus-within:ring-accent/30">
                       <input
                         className="w-full min-w-0 bg-transparent border-0 p-0 outline-none focus:ring-0 text-sm leading-normal appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                         type="number"
@@ -481,14 +481,14 @@ export function WatchlistEntryModal({
                         disabled={mutation.isPending}
                         onChange={(event) => setWatchedEpisodes(event.target.value)}
                       />
-                      <span className="pointer-events-none whitespace-nowrap shrink-0 text-[11px] font-medium text-muted">
+                      <span className="pointer-events-none whitespace-nowrap shrink-0 text-[11px] font-medium text-muted-foreground">
                         / {totalEpisodes ?? "?"}
                       </span>
                     </span>
                   </label>
                 )}
 
-                <label className="min-w-0 text-xs font-semibold text-soft">
+                <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                   Score
                   <CossPCombobox18
                     value={userScore ?? null}
@@ -513,7 +513,7 @@ export function WatchlistEntryModal({
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <label className="min-w-0 text-xs font-semibold text-soft">
+                <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                   Start Date
                   <input
                     className="field mt-1.5 h-10 !py-0 px-3 leading-normal text-sm"
@@ -524,7 +524,7 @@ export function WatchlistEntryModal({
                   />
                 </label>
 
-                <label className="min-w-0 text-xs font-semibold text-soft">
+                <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                   End Date
                   <input
                     className="field mt-1.5 h-10 !py-0 px-3 leading-normal text-sm"
@@ -536,7 +536,7 @@ export function WatchlistEntryModal({
                   />
                 </label>
 
-                <label className="min-w-0 text-xs font-semibold text-soft">
+                <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                   Total Rewatches
                   <input
                     className="field mt-1.5 h-10 !py-0 px-3 leading-normal text-sm"
@@ -552,7 +552,7 @@ export function WatchlistEntryModal({
                 </label>
               </div>
 
-              <label className="block text-xs font-semibold text-soft">
+              <label className="block text-xs font-semibold text-muted-foreground">
                 Notes
                 <textarea
                   className="field mt-1.5 h-[3rem] resize-y text-sm"
@@ -566,12 +566,12 @@ export function WatchlistEntryModal({
               </label>
 
               {error && (
-                <p className="rounded-xl border border-rose-400/20 bg-rose-400/5 px-3 py-2 text-sm text-rose-200" role="alert">
+                <p className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">
                   {error}
                 </p>
               )}
 
-              <footer className="flex flex-wrap justify-end gap-2 border-t border-line/80 pt-4">
+              <footer className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
                 <button
                   type="button"
                   className="button-secondary"

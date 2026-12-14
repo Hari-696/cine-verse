@@ -28,23 +28,23 @@ export function WatchlistPosterGrid({ items }: WatchlistPosterGridProps) {
 
         return (
           <section key={rank} aria-labelledby={`poster-rank-${rank}-heading`}>
-            <div className="mb-4 flex flex-col gap-3 border-b border-line/80 pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mb-4 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-3">
                 <RankBadge rank={rank} compact />
                 <div className="min-w-0">
                   <h2
                     id={`poster-rank-${rank}-heading`}
-                    className="text-sm font-bold tracking-[-0.01em] text-white"
+                    className="text-sm font-bold tracking-[-0.01em] text-foreground"
                   >
                     {definition.label}
-                    <span className="ml-2 text-xs font-medium text-muted">
+                    <span className="ml-2 text-xs font-medium text-muted-foreground">
                       {rankItems.length}
                     </span>
                   </h2>
-                  <p className="mt-0.5 text-xs text-muted">{rankDescriptions[rank]}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{rankDescriptions[rank]}</p>
                 </div>
               </div>
-              <p className="shrink-0 text-[10px] font-medium uppercase tracking-[0.09em] text-muted">
+              <p className="shrink-0 text-[10px] font-medium uppercase tracking-[0.09em] text-muted-foreground">
                 {rank === 5
                   ? "Never decays"
                   : `${definition.defaultDecayDays}-day default · priority drops`}
@@ -62,16 +62,16 @@ export function WatchlistPosterGrid({ items }: WatchlistPosterGridProps) {
 
       {watched.length > 0 && (
         <section aria-labelledby="poster-watched-heading">
-          <div className="mb-4 flex items-center gap-3 border-b border-line/80 pb-4">
+          <div className="mb-4 flex items-center gap-3 border-b border-border pb-4">
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-400/10 text-sm text-emerald-300">
               ✓
             </span>
             <div>
-              <h2 id="poster-watched-heading" className="text-sm font-bold text-white">
+              <h2 id="poster-watched-heading" className="text-sm font-bold text-foreground">
                 Watched
-                <span className="ml-2 text-xs font-medium text-muted">{watched.length}</span>
+                <span className="ml-2 text-xs font-medium text-muted-foreground">{watched.length}</span>
               </h2>
-              <p className="mt-0.5 text-xs text-muted">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Finished stories. Restore any title to make it active again.
               </p>
             </div>

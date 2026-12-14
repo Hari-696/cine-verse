@@ -58,7 +58,7 @@ function SortableWatchlistCard({ item, compact }: { item: WatchlistItemDTO; comp
 
   const dragHandle = (
     <span
-      className="cursor-grab rounded-md px-1.5 py-0.5 text-sm leading-none text-muted hover:bg-white/5 hover:text-white active:cursor-grabbing"
+      className="cursor-grab rounded-md px-1.5 py-0.5 text-sm leading-none text-muted-foreground-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
       title="Drag to change priority"
       aria-hidden="true"
     >
@@ -102,20 +102,20 @@ function RankColumn({
     <section
       ref={setNodeRef}
       className={`flex min-h-[22rem] min-w-[17rem] flex-col rounded-2xl border p-3 transition-colors ${
-        isOver ? "border-accent/70 bg-accent/10" : "border-line bg-[#0d101b]/70"
+        isOver ? "border-accent/70 bg-accent/10" : "border-border bg-muted/70"
       }`}
       aria-labelledby={`kanban-rank-${rank}-heading`}
     >
-      <div className="mb-3 flex items-center justify-between gap-2 border-b border-line/80 pb-3">
+      <div className="mb-3 flex items-center justify-between gap-2 border-b border-border pb-3">
         <div className="min-w-0">
           <h2 id={`kanban-rank-${rank}-heading`} className="truncate text-sm font-bold">
             R{rank} · {definition.label}
           </h2>
-          <p className="mt-0.5 text-[11px] text-muted">
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
             {rank === 5 ? "Never decays" : `${definition.defaultDecayDays}-day default`}
           </p>
         </div>
-        <span className="rounded-full border border-line bg-white/3 px-2 py-0.5 text-[11px] font-semibold text-muted">
+        <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
           {items.length}
         </span>
       </div>
@@ -128,7 +128,7 @@ function RankColumn({
             <SortableWatchlistCard key={item.id} item={item} compact={compact} />
           ))}
           {items.length === 0 && (
-            <div className="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-line/80 px-3 text-center text-xs text-muted">
+            <div className="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-border px-3 text-center text-xs text-muted-foreground">
               Drop a title here
             </div>
           )}

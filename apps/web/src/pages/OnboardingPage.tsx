@@ -81,13 +81,13 @@ function OnboardingForm({
       <section className="panel p-5 sm:p-6">
         <div className="mb-5 flex items-center gap-3">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-sm font-bold text-accent-bright">1</span>
-          <div><h2 className="font-bold">Make it yours</h2><p className="text-xs text-muted">Your name and region power a more relevant catalog.</p></div>
+          <div><h2 className="font-bold">Make it yours</h2><p className="text-xs text-muted-foreground">Your name and region power a more relevant catalog.</p></div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium text-soft">Display name
+          <label className="text-sm font-medium text-muted-foreground">Display name
             <input className="field mt-2" value={displayName} maxLength={80} onChange={(event) => setDisplayName(event.target.value)} />
           </label>
-          <label className="text-sm font-medium text-soft">Country <span className="text-rose-300">*</span>
+          <label className="text-sm font-medium text-muted-foreground">Country <span className="text-destructive">*</span>
             <select className="field mt-2" required value={country} onChange={(event) => setCountry(event.target.value)}>
               <option value="" disabled>Select your country</option>
               {COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
@@ -99,9 +99,9 @@ function OnboardingForm({
       <section className="panel p-5 sm:p-6">
         <div className="mb-5 flex items-center gap-3">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-sm font-bold text-accent-bright">2</span>
-          <div><h2 className="font-bold">Where do you watch?</h2><p className="text-xs text-muted">Optional. Choose the services you already own—no subscriptions sold here.</p></div>
+          <div><h2 className="font-bold">Where do you watch?</h2><p className="text-xs text-muted-foreground">Optional. Choose the services you already own—no subscriptions sold here.</p></div>
         </div>
-        {providers.isLoading ? <div className="h-20 animate-pulse rounded-xl bg-white/4" /> : providers.data?.length ? (
+        {providers.isLoading ? <div className="h-20 animate-pulse rounded-xl bg-muted" /> : providers.data?.length ? (
           <div className="flex flex-wrap gap-2">
             {providers.data.map((provider) => {
               const selected = selectedProviders.has(provider.id);
@@ -110,7 +110,7 @@ function OnboardingForm({
                   key={provider.id}
                   type="button"
                   aria-pressed={selected}
-                  className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors ${selected ? "border-accent bg-accent/15 text-accent-bright" : "border-line bg-[#0d101b] text-muted hover:border-muted hover:text-white"}`}
+                  className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors ${selected ? "border-accent bg-accent/15 text-accent-bright" : "border-border bg-muted text-muted-foreground hover:border-muted hover:text-foreground"}`}
                   onClick={() => setSelectedProviders((current) => {
                     const next = new Set(current);
                     if (next.has(provider.id)) next.delete(provider.id); else next.add(provider.id);
@@ -122,20 +122,20 @@ function OnboardingForm({
               );
             })}
           </div>
-        ) : <p className="text-sm text-muted">The provider catalog is not available yet. You can continue and set this later.</p>}
+        ) : <p className="text-sm text-muted-foreground">The provider catalog is not available yet. You can continue and set this later.</p>}
       </section>
 
       <section className="panel p-5 sm:p-6">
         <div className="mb-5 flex items-center gap-3">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-sm font-bold text-accent-bright">3</span>
-          <div><h2 className="font-bold">Set your pace</h2><p className="text-xs text-muted">When time runs out, priority drops one level. Rank 5 never decays.</p></div>
+          <div><h2 className="font-bold">Set your pace</h2><p className="text-xs text-muted-foreground">When time runs out, priority drops one level. Rank 5 never decays.</p></div>
         </div>
         <RankSettingsFields values={decay} disabled={pending} onChange={(rank: DecayRank, days: number) => setDecay((current) => ({ ...current, [rank]: days }))} />
       </section>
 
       {error && <p className="rounded-xl border border-rose-400/20 bg-rose-400/8 p-3 text-sm text-rose-200" role="alert">{error}</p>}
       <div className="flex flex-col-reverse items-center justify-between gap-3 sm:flex-row">
-        <p className="text-center text-xs text-muted sm:text-left">You can change all of these preferences later.</p>
+        <p className="text-center text-xs text-muted-foreground sm:text-left">You can change all of these preferences later.</p>
         <button className="button-primary w-full px-7 sm:w-auto" disabled={pending || updateProfile.isPending}>
           {pending ? "Building your watchlist…" : "Enter Cine-Verse →"}
         </button>
@@ -149,10 +149,10 @@ export function OnboardingPage() {
   const settings = useRankSettings();
   const providers = useUserProviders();
   if (profile.isLoading || settings.isLoading || providers.isLoading) {
-    return <div className="app-background flex min-h-screen items-center justify-center text-sm text-muted">Preparing your preferences…</div>;
+    return <div className="app-background flex min-h-screen items-center justify-center text-sm text-muted-foreground">Preparing your preferences…</div>;
   }
   if (profile.error || settings.error || providers.error || !profile.data) {
-    return <div className="app-background flex min-h-screen items-center justify-center p-6"><p className="text-sm text-rose-300">{errorMessage(profile.error ?? settings.error ?? providers.error)}</p></div>;
+    return <div className="app-background flex min-h-screen items-center justify-center p-6"><p className="text-sm text-destructive">{errorMessage(profile.error ?? settings.error ?? providers.error)}</p></div>;
   }
 
   return (
@@ -162,7 +162,7 @@ export function OnboardingPage() {
           <div className="mb-7 flex items-center gap-2.5 text-lg font-black tracking-[-0.04em]"><span className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/40 bg-accent/15 text-accent-bright">✦</span>Cine<span className="-ml-2.5 text-accent-bright">·Verse</span></div>
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-cyan">A quick first orbit</p>
           <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Tune your universe.</h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base">Three small choices now make discovery and watch provider information more useful from day one.</p>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">Three small choices now make discovery and watch provider information more useful from day one.</p>
         </div>
         <OnboardingForm profile={profile.data} settings={settings.data ?? []} ownedProviders={providers.data ?? []} />
       </main>

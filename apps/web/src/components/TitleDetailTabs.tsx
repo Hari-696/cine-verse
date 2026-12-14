@@ -27,7 +27,7 @@ interface TitleDetailTabsProps {
 
 function PersonTile({ person }: { person: PersonCreditDTO }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-line/80 bg-white/[2%] p-3 transition hover:border-accent/30 hover:bg-white/[4%]">
+    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-border/80 bg-muted p-3 transition hover:border-accent/30 hover:bg-muted">
       {person.profileUrl ? (
         <img
           src={person.profileUrl}
@@ -36,12 +36,12 @@ function PersonTile({ person }: { person: PersonCreditDTO }) {
           loading="lazy"
         />
       ) : (
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/6 text-sm font-black text-soft">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-black text-muted-foreground">
           {person.name.slice(0, 2).toUpperCase()}
         </span>
       )}
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-soft" title={person.name}>
+        <p className="truncate text-sm font-semibold text-muted-foreground" title={person.name}>
           {person.name}
         </p>
         <p className="mt-0.5 truncate text-xs text-muted">
@@ -55,7 +55,7 @@ function PersonTile({ person }: { person: PersonCreditDTO }) {
 function RecommendationTile({ recommendation }: { recommendation: MediaRecommendationDTO }) {
   return (
     <article className="group min-w-0">
-      <div className="poster-action-host relative overflow-hidden rounded-2xl bg-white/[3%]">
+      <div className="poster-action-host relative overflow-hidden rounded-2xl bg-muted">
         <Link
           to={`/title/${recommendation.id}`}
           aria-label={`View ${recommendation.title}`}
@@ -83,7 +83,7 @@ function RecommendationTile({ recommendation }: { recommendation: MediaRecommend
         className="mt-2.5 block min-w-0"
         aria-label={`Open details for ${recommendation.id}`}
       >
-        <p className="line-clamp-2 text-xs font-semibold leading-snug text-soft group-hover:text-accent-bright">
+        <p className="line-clamp-2 text-xs font-semibold leading-snug text-muted-foreground group-hover:text-accent-foreground">
           {recommendation.title}
         </p>
         <p className="mt-1 text-[10px] uppercase tracking-[0.08em] text-muted">
@@ -97,7 +97,7 @@ function RecommendationTile({ recommendation }: { recommendation: MediaRecommend
 
 function EmptyTabState({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-white/[1.5%] px-6 py-12 text-center">
+    <div className="rounded-2xl border border-dashed border-border bg-muted px-6 py-12 text-center">
       <p className="text-sm text-muted">{children}</p>
     </div>
   );
@@ -148,18 +148,18 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
             </span>
           )}
           {watchlistItem?.isFavorite && (
-            <span className="rounded-full border border-rose-300/20 bg-rose-300/10 px-2.5 py-1 text-[10px] font-bold text-rose-200">
+            <span className="rounded-full border border-rose-300/20 bg-rose-300/10 px-2.5 py-1 text-[10px] font-bold text-destructive">
               ♥ Favorite
             </span>
           )}
         </div>
-        <h1 className="mt-2 max-w-5xl text-3xl font-black tracking-[-0.05em] text-white sm:text-5xl">
+        <h1 className="mt-2 max-w-5xl text-3xl font-black tracking-[-0.05em] text-foreground sm:text-5xl">
           {item.title}
         </h1>
         {item.originalTitle && item.originalTitle !== item.title && (
-          <p className="mt-2 text-sm text-soft/70">{item.originalTitle}</p>
+          <p className="mt-2 text-sm text-muted-foreground/70">{item.originalTitle}</p>
         )}
-        <div className="mt-4 flex flex-wrap gap-x-3 gap-y-2 text-xs text-soft/90">
+        <div className="mt-4 flex flex-wrap gap-x-3 gap-y-2 text-xs text-muted-foreground/90">
           {item.year && <span>{item.year}</span>}
           {runtime && <span>{runtime}</span>}
           {item.seasonCount !== null && <span>{item.seasonCount} seasons</span>}
@@ -176,7 +176,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
             {item.genres.map((genre) => (
               <span
                 key={genre}
-                className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-[11px] text-soft backdrop-blur"
+                className="rounded-full border border-border bg-muted px-3 py-1 text-[11px] text-muted-foreground backdrop-blur"
               >
                 {genre}
               </span>
@@ -203,7 +203,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
         </div>
       )}
 
-      <div className="mt-8 border-b border-line/80">
+      <div className="mt-8 border-b border-border/80">
         <div
           className="flex gap-6 overflow-x-auto"
           role="tablist"
@@ -220,8 +220,8 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
               tabIndex={activeTab === tab.id ? 0 : -1}
               className={`relative shrink-0 border-b-2 px-0.5 pb-3 text-sm font-semibold transition ${
                 activeTab === tab.id
-                  ? "border-accent text-white"
-                  : "border-transparent text-muted hover:text-soft"
+                  ? "border-accent text-foreground"
+                  : "border-transparent text-muted hover:text-muted-foreground"
               }`}
               onClick={() => setActiveTab(tab.id)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
@@ -245,42 +245,42 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
                 Storyline
               </p>
-              <h2 id="overview-story-heading" className="mt-2 text-xl font-bold text-white">
+              <h2 id="overview-story-heading" className="mt-2 text-xl font-bold text-foreground">
                 Synopsis
               </h2>
-              <p className="mt-3 max-w-4xl whitespace-pre-line text-sm leading-7 text-soft/90">
+              <p className="mt-3 max-w-4xl whitespace-pre-line text-sm leading-7 text-muted-foreground/90">
                 {item.overview || "No synopsis is available for this title yet."}
               </p>
             </section>
 
             <section aria-labelledby="overview-details-heading">
-              <h2 id="overview-details-heading" className="text-lg font-bold text-white">
+              <h2 id="overview-details-heading" className="text-lg font-bold text-foreground">
                 Details
               </h2>
               <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 text-sm sm:grid-cols-3">
                 <div>
                   <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Release</dt>
-                  <dd className="mt-1 font-medium text-soft">{formatDate(item.releaseDate)}</dd>
+                  <dd className="mt-1 font-medium text-muted-foreground">{formatDate(item.releaseDate)}</dd>
                 </div>
                 <div>
                   <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Runtime</dt>
-                  <dd className="mt-1 font-medium text-soft">{runtime ?? "Not listed"}</dd>
+                  <dd className="mt-1 font-medium text-muted-foreground">{runtime ?? "Not listed"}</dd>
                 </div>
                 <div>
                   <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Episodes</dt>
-                  <dd className="mt-1 font-medium text-soft">{totalEpisodes ?? "Not listed"}</dd>
+                  <dd className="mt-1 font-medium text-muted-foreground">{totalEpisodes ?? "Not listed"}</dd>
                 </div>
                 <div>
                   <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Seasons</dt>
-                  <dd className="mt-1 font-medium text-soft">{item.seasonCount ?? "Not listed"}</dd>
+                  <dd className="mt-1 font-medium text-muted-foreground">{item.seasonCount ?? "Not listed"}</dd>
                 </div>
                 <div>
                   <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Studios</dt>
-                  <dd className="mt-1 font-medium text-soft">{item.studios.join(", ") || "Not listed"}</dd>
+                  <dd className="mt-1 font-medium text-muted-foreground">{item.studios.join(", ") || "Not listed"}</dd>
                 </div>
                 <div>
                   <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Source</dt>
-                  <dd className="mt-1 font-medium text-soft">{item.source === "tmdb" ? "TMDB" : "AniList"}</dd>
+                  <dd className="mt-1 font-medium text-muted-foreground">{item.source === "tmdb" ? "TMDB" : "AniList"}</dd>
                 </div>
               </dl>
             </section>
@@ -288,11 +288,11 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
             {item.trailerYoutubeId && (
               <section aria-labelledby="overview-trailer-heading">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 id="overview-trailer-heading" className="text-lg font-bold text-white">
+                  <h2 id="overview-trailer-heading" className="text-lg font-bold text-foreground">
                     Official Trailer
                   </h2>
                   <a
-                    className="text-xs font-semibold text-accent-bright hover:text-white"
+                    className="text-xs font-semibold text-accent-foreground hover:text-foreground"
                     href={`https://www.youtube.com/watch?v=${encodeURIComponent(item.trailerYoutubeId)}`}
                     target="_blank"
                     rel="noreferrer"
@@ -300,7 +300,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                     Open on YouTube ↗
                   </a>
                 </div>
-                <div className="mt-4 aspect-video overflow-hidden rounded-2xl border border-line bg-black shadow-2xl">
+                <div className="mt-4 aspect-video overflow-hidden rounded-2xl border border-border bg-black shadow-2xl">
                   <iframe
                     src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(item.trailerYoutubeId)}?rel=0`}
                     title={`${item.title} official trailer`}
@@ -318,7 +318,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
           <div className="space-y-7">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-xl font-bold text-white">Seasons</h2>
+                <h2 className="text-xl font-bold text-foreground">Seasons</h2>
                 <p className="mt-1 text-xs text-muted">
                   {item.seasons.length} {item.seasons.length === 1 ? "season" : "seasons"} · {totalEpisodes ?? "?"} episodes total
                 </p>
@@ -337,7 +337,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                   return (
                     <article
                       key={season.seasonNumber}
-                      className="group min-w-0 overflow-hidden rounded-2xl border border-line bg-white/[2%] transition hover:border-accent/35"
+                      className="group min-w-0 overflow-hidden rounded-2xl border border-border bg-muted transition hover:border-accent/35"
                     >
                       <Poster
                         title={season.name}
@@ -348,7 +348,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                         <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-cyan">
                           Season {season.seasonNumber}
                         </p>
-                        <h3 className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-soft group-hover:text-white">
+                        <h3 className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-muted-foreground group-hover:text-foreground">
                           {season.name}
                         </h3>
                         <p className="mt-2 text-[11px] leading-relaxed text-muted">
@@ -380,7 +380,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
               <>
                 {item.directors.length > 0 && (
                   <section aria-labelledby="cast-directors-heading">
-                    <h2 id="cast-directors-heading" className="text-lg font-bold text-white">
+                    <h2 id="cast-directors-heading" className="text-lg font-bold text-foreground">
                       Directors & Creators
                     </h2>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -393,7 +393,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
 
                 {item.cast.length > 0 && (
                   <section aria-labelledby="cast-actors-heading">
-                    <h2 id="cast-actors-heading" className="text-lg font-bold text-white">
+                    <h2 id="cast-actors-heading" className="text-lg font-bold text-foreground">
                       Cast
                     </h2>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -406,7 +406,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
 
                 {item.credits.length > 0 && (
                   <section aria-labelledby="cast-crew-heading">
-                    <h2 id="cast-crew-heading" className="text-lg font-bold text-white">
+                    <h2 id="cast-crew-heading" className="text-lg font-bold text-foreground">
                       Crew & Production
                     </h2>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -419,14 +419,14 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
 
                 {item.animeCharacters.length > 0 && (
                   <section aria-labelledby="cast-characters-heading">
-                    <h2 id="cast-characters-heading" className="text-lg font-bold text-white">
+                    <h2 id="cast-characters-heading" className="text-lg font-bold text-foreground">
                       Characters
                     </h2>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                       {item.animeCharacters.map((character) => (
                         <div
                           key={character.name}
-                          className="flex min-w-0 items-center gap-3 rounded-2xl border border-line/80 bg-white/[2%] p-3"
+                          className="flex min-w-0 items-center gap-3 rounded-2xl border border-border/80 bg-muted p-3"
                         >
                           {character.imageUrl ? (
                             <img
@@ -436,12 +436,12 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                               loading="lazy"
                             />
                           ) : (
-                            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white/6 text-sm font-black text-soft">
+                            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-muted text-sm font-black text-muted-foreground">
                               {character.name.slice(0, 2).toUpperCase()}
                             </span>
                           )}
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-soft">{character.name}</p>
+                            <p className="truncate text-sm font-semibold text-muted-foreground">{character.name}</p>
                             <p className="mt-1 text-[11px] leading-relaxed text-muted">
                               {character.voiceActors.length > 0
                                 ? `Voiced by ${character.voiceActors.map((actor) => actor.name).join(", ")}`
@@ -456,16 +456,16 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
 
                 {item.animeStaff.length > 0 && (
                   <section aria-labelledby="cast-staff-heading">
-                    <h2 id="cast-staff-heading" className="text-lg font-bold text-white">
+                    <h2 id="cast-staff-heading" className="text-lg font-bold text-foreground">
                       Anime Staff
                     </h2>
                     <div className="mt-4 flex flex-wrap gap-2">
                       {item.animeStaff.slice(0, 24).map((staff, index) => (
                         <span
                           key={`${staff.name}-${index}`}
-                          className="rounded-full border border-line bg-white/[3%] px-3 py-1.5 text-xs text-muted"
+                          className="rounded-full border border-border bg-muted px-3 py-1.5 text-xs text-muted"
                         >
-                          <span className="font-semibold text-soft">{staff.name}</span> · {staff.role}
+                          <span className="font-semibold text-muted-foreground">{staff.name}</span> · {staff.role}
                         </span>
                       ))}
                     </div>
@@ -484,7 +484,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
               <>
                 {item.recommendations.length > 0 && (
                   <section aria-labelledby="similar-recommendations-heading">
-                    <h2 id="similar-recommendations-heading" className="text-xl font-bold text-white">
+                    <h2 id="similar-recommendations-heading" className="text-xl font-bold text-foreground">
                       Similar & Recommended
                     </h2>
                     <p className="mt-1 text-xs text-muted">
@@ -503,7 +503,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
 
                 {item.relations.length > 0 && (
                   <section aria-labelledby="similar-relations-heading">
-                    <h2 id="similar-relations-heading" className="text-xl font-bold text-white">
+                    <h2 id="similar-relations-heading" className="text-xl font-bold text-foreground">
                       Connected Titles
                     </h2>
                     <p className="mt-1 text-xs text-muted">
@@ -514,7 +514,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                         <Link
                           key={relation.id}
                           to={`/title/${relation.id}`}
-                          className="flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-white/[2%] p-3 transition hover:border-accent/35 hover:bg-white/[4%]"
+                          className="flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-muted p-3 transition hover:border-accent/35 hover:bg-muted"
                         >
                           <Poster
                             title={relation.title}
@@ -522,7 +522,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                             className="h-20 w-14 shrink-0 rounded-xl"
                           />
                           <div className="min-w-0">
-                            <p className="line-clamp-2 text-sm font-semibold text-soft">{relation.title}</p>
+                            <p className="line-clamp-2 text-sm font-semibold text-muted-foreground">{relation.title}</p>
                             <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-cyan">
                               {relation.relationType.replaceAll("_", " ")}
                             </p>

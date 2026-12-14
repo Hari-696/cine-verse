@@ -74,7 +74,7 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
   return (
     <aside className="min-w-0 lg:w-[260px] lg:self-start lg:sticky lg:top-24">
       <div className="mx-auto w-full max-w-[260px] lg:mx-0">
-        <div className="poster-action-host relative overflow-hidden rounded-2xl bg-white/[3%] shadow-2xl shadow-black/45">
+        <div className="poster-action-host relative overflow-hidden rounded-2xl bg-muted shadow-2xl shadow-black/45">
           <Poster
             title={item.title}
             url={item.posterUrl}
@@ -108,7 +108,7 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
               href={tmdbLink}
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-[11px] font-semibold text-soft hover:text-white"
+              className="rounded-full border border-border bg-muted px-3 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
             >
               TMDB
             </a>
@@ -118,15 +118,15 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
               href={anilistLink}
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-[11px] font-semibold text-soft hover:text-white"
+              className="rounded-full border border-border bg-muted px-3 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
             >
               AL
             </a>
           )}
         </div>
 
-        <section className="mt-5 rounded-2xl border border-line/80 bg-white/[2%] p-4">
-          <h2 className="text-sm font-bold text-soft mb-4">Info</h2>
+        <section className="mt-5 rounded-2xl border border-border bg-muted p-4">
+          <h2 className="text-sm font-bold text-muted-foreground mb-4">Info</h2>
           <dl className="space-y-3">
             {watchlistItem && (
               <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-sm">
@@ -156,13 +156,13 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
               <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
                 Type
               </dt>
-              <dd className="col-span-2 font-medium text-soft">
+              <dd className="col-span-2 font-medium text-muted-foreground">
                 {mediaKindLabel(item.kind)}
               </dd>
               <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
                 {item.kind === "movie" ? "Runtime" : "Episodes"}
               </dt>
-              <dd className="col-span-2 font-medium text-soft">
+              <dd className="col-span-2 font-medium text-muted-foreground">
                 {item.kind === "movie"
                   ? runtime ?? "Not listed"
                   : totalEpisodes ?? "Not listed"}
@@ -170,13 +170,13 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
               <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
                 Status
               </dt>
-              <dd className="col-span-2 font-medium text-soft">
+              <dd className="col-span-2 font-medium text-muted-foreground">
                 {airingStatus ?? "Not listed"}
               </dd>
               <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
                 Release Date
               </dt>
-              <dd className="col-span-2 font-medium text-soft">
+              <dd className="col-span-2 font-medium text-muted-foreground">
                 {formatDate(item.releaseDate)}
               </dd>
               {watchlistItem?.startDate && (
@@ -184,7 +184,7 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
                   <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
                     Start Date
                   </dt>
-                  <dd className="col-span-2 font-medium text-soft">
+                  <dd className="col-span-2 font-medium text-muted-foreground">
                     {formatDate(watchlistItem.startDate)}
                   </dd>
                 </>
@@ -194,7 +194,7 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
                   <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
                     End Date
                   </dt>
-                  <dd className="col-span-2 font-medium text-soft">
+                  <dd className="col-span-2 font-medium text-muted-foreground">
                     {formatDate(watchlistItem.endDate)}
                   </dd>
                 </>
@@ -202,19 +202,19 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
               <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
                 Country / Language
               </dt>
-              <dd className="col-span-2 font-medium text-soft">
+              <dd className="col-span-2 font-medium text-muted-foreground">
                 {item.watchProviderCountry ?? "Not listed"}
               </dd>
               <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
                 Studios / Directors
               </dt>
-              <dd className="col-span-2 font-medium text-soft line-clamp-2">
+              <dd className="col-span-2 font-medium text-muted-foreground line-clamp-2">
                 {item.studios.join(", ") || "Not listed"}
               </dd>
               <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
                 Genres
               </dt>
-              <dd className="col-span-2 font-medium text-soft">
+              <dd className="col-span-2 font-medium text-muted-foreground">
                 {item.genres.join(", ") || "Not listed"}
               </dd>
             </div>
@@ -222,7 +222,7 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
         </section>
 
         {rankError && (
-          <p className="mt-3 text-xs leading-relaxed text-rose-300" role="alert">
+          <p className="mt-3 text-xs leading-relaxed text-destructive" role="alert">
             {rankError}
           </p>
         )}

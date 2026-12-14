@@ -75,7 +75,7 @@ export function WatchlistPosterCard({ item }: WatchlistPosterCardProps) {
 
   return (
     <article className="group min-w-0 w-full max-w-[175px]">
-      <div className="poster-action-host relative overflow-hidden rounded-lg bg-white/[3%]">
+      <div className="poster-action-host relative overflow-hidden rounded-lg bg-muted">
         <Link
           to={`/title/${item.mediaId}`}
           aria-label={`View details for ${item.media.title}`}
@@ -111,7 +111,7 @@ export function WatchlistPosterCard({ item }: WatchlistPosterCardProps) {
         <div className="absolute inset-x-0 bottom-0 flex items-center justify-end gap-1 p-1.5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
           <button
             type="button"
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-black/75 text-[10px] text-white backdrop-blur-md transition hover:border-accent/60 hover:bg-accent/80"
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-black/75 text-[10px] text-foreground backdrop-blur-md transition hover:border-accent/60 hover:bg-accent/80"
             aria-label={`Watch ${item.media.title}`}
             title="Watch Now"
             onClick={() => setWatchNowOpen(true)}
@@ -120,7 +120,7 @@ export function WatchlistPosterCard({ item }: WatchlistPosterCardProps) {
           </button>
           <button
             type="button"
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-black/75 text-[10px] text-white backdrop-blur-md transition hover:border-emerald-400/60 hover:bg-emerald-500/80"
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-black/75 text-[10px] text-foreground backdrop-blur-md transition hover:border-emerald-400/60 hover:bg-emerald-500/80"
             aria-label={item.status === "watched"
               ? `Restore ${item.media.title}`
               : `Mark ${item.media.title} as watched`}
@@ -135,7 +135,7 @@ export function WatchlistPosterCard({ item }: WatchlistPosterCardProps) {
           </button>
           <button
             type="button"
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-black/75 text-xs text-white backdrop-blur-md transition hover:border-rose-400/60 hover:bg-rose-500/80"
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-black/75 text-xs text-foreground backdrop-blur-md transition hover:border-rose-400/60 hover:bg-rose-500/80"
             aria-label={`Dismiss ${item.media.title}`}
             title="Dismiss"
             disabled={action.isPending}
@@ -154,18 +154,18 @@ export function WatchlistPosterCard({ item }: WatchlistPosterCardProps) {
           />
           <Link
             to={`/title/${item.mediaId}`}
-            className="truncate min-w-0 text-sm font-medium text-soft transition-colors hover:text-white"
+            className="truncate min-w-0 text-sm font-medium text-foreground transition-colors hover:text-primary"
             title={item.media.title}
           >
             {item.media.title}
           </Link>
         </div>
-        <p className="mt-1 truncate text-xs text-zinc-400" title={metadata}>
+        <p className="mt-1 truncate text-xs text-muted-foreground" title={metadata}>
           {metadata}
         </p>
 
         {error && (
-          <p className="mt-2 text-[11px] leading-relaxed text-rose-300" role="alert">
+          <p className="mt-2 text-[11px] leading-relaxed text-destructive" role="alert">
             {error}
           </p>
         )}

@@ -69,14 +69,14 @@ function AniListStreamingLinkTile({ link }: { link: ExternalStreamingLinkDTO }) 
 
   return (
     <a
-      className="flex items-center gap-3 rounded-xl border border-line bg-[#0d101b] p-3 transition hover:border-accent/50 hover:bg-accent/5"
+      className="flex items-center gap-3 rounded-xl border border-border bg-muted p-3 transition hover:border-accent/50 hover:bg-accent/5"
       href={link.url}
       target="_blank"
       rel="noopener noreferrer"
       onMouseDown={(event) => event.stopPropagation()}
     >
       <span
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 p-1.5"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted p-1.5"
         style={usingAniListIcon && link.color ? { backgroundColor: link.color } : undefined}
         aria-hidden="true"
       >
@@ -99,13 +99,13 @@ function AniListStreamingLinkTile({ link }: { link: ExternalStreamingLinkDTO }) 
             />
           )
           : (
-            <span className="text-xs font-bold text-soft">
+            <span className="text-xs font-bold text-muted-foreground">
               {link.site.slice(0, 2).toUpperCase()}
             </span>
           )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-soft" title={label}>
+        <span className="block truncate text-sm font-semibold text-muted-foreground" title={label}>
           {label}
         </span>
         {link.language && (
@@ -219,7 +219,7 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
                       return (
                         <a
                           key={`${provider.id}-${provider.offerType}`}
-                          className="flex items-center gap-3 rounded-xl border border-line bg-[#0d101b] p-3 transition hover:border-accent/50 hover:bg-accent/5"
+                          className="flex items-center gap-3 rounded-xl border border-border bg-muted p-3 transition hover:border-accent/50 hover:bg-accent/5"
                           href={href}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -234,11 +234,11 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
                               />
                             )
                             : (
-                              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/5 text-xs font-bold text-soft">
+                              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/5 text-xs font-bold text-muted-foreground">
                                 {provider.name.slice(0, 2).toUpperCase()}
                               </span>
                             )}
-                          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-soft">
+                          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-muted-foreground">
                             {provider.name}
                           </span>
                           <span className="text-xs text-muted">↗</span>
@@ -272,8 +272,8 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
             )}
 
             {providers.length === 0 && streamingLinks.length === 0 && (
-              <div className="rounded-xl border border-dashed border-line bg-white/[2%] p-5 text-center">
-                <p className="text-sm font-semibold text-soft">No streaming offers are listed for {selectedCountry}.</p>
+              <div className="rounded-xl border border-dashed border-border bg-white/[2%] p-5 text-center">
+                <p className="text-sm font-semibold text-muted-foreground">No streaming offers are listed for {selectedCountry}.</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted">
                   Availability changes over time. Use a catalog link below to check the latest options.
                 </p>
@@ -309,7 +309,7 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
           </div>
         )}
 
-        <p className="mt-6 border-t border-line pt-4 text-[10px] leading-relaxed text-muted">
+        <p className="mt-6 border-t border-border pt-4 text-[10px] leading-relaxed text-muted">
           Availability information is provided by JustWatch via TMDB. This product uses the TMDB API but is not
           endorsed or certified by TMDB. No video is hosted by Cine-Verse.
         </p>

@@ -29,7 +29,7 @@ function SearchResult({ item, close }: { item: MediaSummaryDTO; close: () => voi
   }
 
   return (
-    <article className="border-b border-line/70 p-3 last:border-0 hover:bg-white/[2%]">
+    <article className="border-b border-border p-3 last:border-0 hover:bg-muted">
       <div className="flex gap-3">
         <div className="poster-action-host relative shrink-0">
           <Link to={`/title/${item.id}`} onClick={close} className="block">
@@ -52,13 +52,13 @@ function SearchResult({ item, close }: { item: MediaSummaryDTO; close: () => voi
               <Link to={`/title/${item.id}`} onClick={close} className="line-clamp-2 text-sm font-bold leading-snug hover:text-accent-bright">
                 {item.title}
               </Link>
-              <p className="mt-1 text-[11px] text-muted">
+              <p className="mt-1 text-[11px] text-muted-foreground">
                 {mediaKindLabel(item.kind)}{item.year ? ` · ${item.year}` : ""} · {item.source === "tmdb" ? "TMDB" : "AniList"}
               </p>
             </div>
             <button
               type="button"
-              className="shrink-0 rounded-md px-1.5 py-1 text-xs text-muted hover:bg-white/5 hover:text-white"
+              className="shrink-0 rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
               title="Dismiss this title"
               aria-label={`Dismiss ${item.title}`}
               disabled={action.isPending}
@@ -78,7 +78,7 @@ function SearchResult({ item, close }: { item: MediaSummaryDTO; close: () => voi
                 ✓ In watchlist
               </span>
             )}
-            <span className="text-[10px] text-muted">
+            <span className="text-[10px] text-muted-foreground">
               {membership === "unknown"
                 ? "Checking watchlist status…"
                 : `Hover or focus the poster to ${added ? "edit" : "add"} its entry.`}
@@ -125,7 +125,7 @@ export function SearchPalette() {
   return (
     <div ref={container} className="relative mx-auto w-full min-w-0 max-w-2xl">
       <form onSubmit={(event) => event.preventDefault()} role="search">
-        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true">⌕</span>
+        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true">⌕</span>
         <input
           className="field h-11 rounded-xl bg-surface/90 pl-10 pr-10 text-sm"
           type="search"
@@ -149,32 +149,32 @@ export function SearchPalette() {
       </form>
 
       {open && deferredQuery.length >= 2 && (
-        <div id="media-search-results" className="panel absolute left-0 right-0 top-[calc(100%+10px)] z-50 max-h-[min(680px,75vh)] overflow-y-auto bg-[#10131f]/[98%] shadow-2xl">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <p className="truncate text-xs text-muted">Global results for <span className="font-semibold text-soft">“{deferredQuery}”</span></p>
-            <span className="ml-2 shrink-0 text-[10px] font-bold uppercase tracking-wider text-muted">TMDB + AniList</span>
+        <div id="media-search-results" className="panel absolute left-0 right-0 top-[calc(100%+10px)] z-50 max-h-[min(680px,75vh)] overflow-y-auto bg-card shadow-2xl">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <p className="truncate text-xs text-muted-foreground">Global results for <span className="font-semibold text-soft">“{deferredQuery}”</span></p>
+            <span className="ml-2 shrink-0 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">TMDB + AniList</span>
           </div>
           {search.isPending ? (
             <div className="space-y-4 p-5" role="status">
-              {[1, 2, 3].map((row) => <div key={row} className="h-[92px] animate-pulse rounded-xl bg-white/4" />)}
+              {[1, 2, 3].map((row) => <div key={row} className="h-[92px] animate-pulse rounded-xl bg-muted" />)}
             </div>
           ) : search.error ? (
             <div className="p-6 text-center">
-              <p className="text-sm text-rose-300">{errorMessage(search.error)}</p>
+              <p className="text-sm text-destructive">{errorMessage(search.error)}</p>
               <button className="button-secondary mt-4 text-xs" onClick={() => void search.refetch()}>Try again</button>
             </div>
           ) : items.length === 0 ? (
-            <p className="p-8 text-center text-sm text-muted">No titles found. Try another title or spelling.</p>
+            <p className="p-8 text-center text-sm text-muted-foreground">No titles found. Try another title or spelling.</p>
           ) : (
             <div>
               {items.map((item) => <SearchResult key={item.id} item={item} close={() => setOpen(false)} />)}
             </div>
           )}
           {search.data && (
-            <div className="border-t border-line px-4 py-3">
+            <div className="border-t border-border px-4 py-3">
               {search.data.warnings.map((warning) => <p key={warning} className="mb-2 text-[11px] text-amber-200">{warning}</p>)}
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-muted">Page {search.data.page}</span>
+                <span className="text-[11px] text-muted-foreground">Page {search.data.page}</span>
                 <div className="flex gap-2">
                   <button className="button-secondary px-2.5 py-1 text-xs" disabled={page === 1 || search.isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</button>
                   <button className="button-secondary px-2.5 py-1 text-xs" disabled={!search.data.hasMore || search.isFetching} onClick={() => setPage((value) => value + 1)}>Next</button>

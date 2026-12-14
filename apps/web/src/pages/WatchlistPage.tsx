@@ -17,22 +17,22 @@ export function WatchlistPage() {
     <div>
       <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan">Your personal orbit</p>
+          <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">Your personal orbit</p>
           <h1 className="mt-2 text-3xl font-black tracking-[-0.04em] sm:text-4xl">Watchlist</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">Rank 1 is highest. When a deadline arrives, <span className="font-semibold text-soft">priority drops</span> one level—Rank 5 stays put.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Rank 1 is highest. When a deadline arrives, <span className="font-semibold text-muted-foreground">priority drops</span> one level—Rank 5 stays put.</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <span className="text-xs text-muted">{active.length} active · {watched.length} watched</span>
-          <div className="flex rounded-lg border border-line bg-[#0d101b] p-1" role="group" aria-label="Watchlist view">
+          <span className="text-xs text-muted-foreground">{active.length} active · {watched.length} watched</span>
+          <div className="flex rounded-lg border border-border bg-card p-1" role="group" aria-label="Watchlist view">
             <button
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${view === "grid" ? "bg-accent/20 text-accent-bright" : "text-muted hover:text-white"}`}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${view === "grid" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
               aria-pressed={view === "grid"}
               onClick={() => setView("grid")}
             >
               Grid
             </button>
             <button
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${view === "kanban" ? "bg-accent/20 text-accent-bright" : "text-muted hover:text-white"}`}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${view === "kanban" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
               aria-pressed={view === "kanban"}
               onClick={() => setView("kanban")}
             >
@@ -46,21 +46,21 @@ export function WatchlistPage() {
         <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-3.5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 justify-items-center">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
             <div key={item} className="max-w-[175px]">
-              <div className="aspect-[2/3] w-full animate-pulse rounded-lg bg-white/4" />
-              <div className="mt-3 h-3 w-4/5 animate-pulse rounded bg-white/5" />
-              <div className="mt-2 h-2 w-3/5 animate-pulse rounded bg-white/4" />
+              <div className="aspect-[2/3] w-full animate-pulse rounded-lg bg-muted" />
+              <div className="mt-3 h-3 w-4/5 animate-pulse rounded bg-border" />
+              <div className="mt-2 h-2 w-3/5 animate-pulse rounded bg-muted" />
             </div>
           ))}
         </div>
       ) : watchlist.error ? (
-        <div className="panel p-8 text-center"><p className="text-sm text-rose-300">{errorMessage(watchlist.error)}</p><button className="button-primary mt-4" onClick={() => void watchlist.refetch()}>Reload watchlist</button></div>
+        <div className="panel p-8 text-center"><p className="text-sm text-destructive">{errorMessage(watchlist.error)}</p><button className="button-primary mt-4" onClick={() => void watchlist.refetch()}>Reload watchlist</button></div>
       ) : (
         <>
           {active.length === 0 && watched.length === 0 && (
             <section className="panel mb-8 flex flex-col items-center px-6 py-10 text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent/25 bg-accent/10 text-2xl text-accent-bright">✦</span>
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent bg-accent text-2xl text-accent-foreground">✦</span>
               <h2 className="mt-4 text-xl font-bold">Your next favorite is out there.</h2>
-              <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">Use the search bar above, then hover over or focus a result poster and select + to add it with its priority and watch details.</p>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">Use the search bar above, then hover over or focus a result poster and select + to add it with its priority and watch details.</p>
             </section>
           )}
 

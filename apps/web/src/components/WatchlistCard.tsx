@@ -89,7 +89,7 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
             <div className="flex items-center gap-1">
               {dragHandle}
               <button
-                className="-mr-1 -mt-1 rounded-md px-1.5 py-0.5 text-lg leading-none text-muted hover:bg-white/5 hover:text-white"
+                className="-mr-1 -mt-1 rounded-md px-1.5 py-0.5 text-lg leading-none text-muted-foreground-foreground hover:bg-muted hover:text-foreground"
                 title="Dismiss and remove from watchlist"
                 aria-label={`Dismiss ${item.media.title}`}
                 disabled={action.isPending || overlay}
@@ -105,8 +105,8 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
           >
             {item.media.title}
           </Link>
-          <p className="mt-1 text-xs text-muted">{mediaKindLabel(item.media.kind)}{item.media.year ? ` · ${item.media.year}` : ""}</p>
-          {!compact && item.media.overview && <p className="line-clamp-2 mt-2 text-xs leading-relaxed text-muted">{item.media.overview}</p>}
+          <p className="mt-1 text-xs text-muted-foreground">{mediaKindLabel(item.media.kind)}{item.media.year ? ` · ${item.media.year}` : ""}</p>
+          {!compact && item.media.overview && <p className="line-clamp-2 mt-2 text-xs leading-relaxed text-muted-foreground">{item.media.overview}</p>}
           {(item.media.kind === "tv" || item.media.kind === "anime") && !overlay && (
             <EpisodeProgressStrip
               watchedEpisodes={item.watchedEpisodes}
@@ -118,7 +118,7 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
             {item.status === "watched" ? (
               <p className="text-[11px] font-medium text-emerald-300">✓ Watched · decay paused</p>
             ) : item.rank === 5 ? (
-              <p className="text-[11px] text-muted">Backlog floor · never decays</p>
+              <p className="text-[11px] text-muted-foreground">Backlog floor · never decays</p>
             ) : (
               <p className="text-[11px] text-amber-200/90">Priority drops {formatDate(item.decayDueAt)}</p>
             )}
@@ -168,7 +168,7 @@ export function WatchlistCard({ item, compact, dragHandle, overlay = false }: Wa
           </button>
         )}
       </div>
-      {error && <p className="mt-2 text-xs text-rose-300" role="alert">{error}</p>}
+      {error && <p className="mt-2 text-xs text-destructive" role="alert">{error}</p>}
       {watchNowOpen && <WatchNowModal item={item} onClose={() => setWatchNowOpen(false)} />}
     </article>
   );

@@ -90,7 +90,7 @@ export const CossPCombobox18 = forwardRef<
     return (
       <span ref={ref} className={cn("inline-block w-full", className)}>
         {label && (
-          <span className={cn("block text-xs font-semibold text-soft mb-1.5")}>
+          <span className={cn("block text-xs font-semibold text-muted-foreground mb-1.5")}>
             {label}
           </span>
         )}
@@ -104,8 +104,7 @@ export const CossPCombobox18 = forwardRef<
           <Trigger
             disabled={disabled}
             className={cn(
-              "inline-flex w-full items-center justify-between gap-2 rounded-xl border bg-[#0d101b] px-3 py-2 text-sm leading-normal text-soft transition-colors focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent/40 disabled:opacity-60",
-              "border-[#30364c]",
+              "inline-flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-muted px-3 py-2 text-sm leading-normal text-muted-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent/40 disabled:opacity-60",
               triggerClassName,
             )}
           >
@@ -134,7 +133,7 @@ export const CossPCombobox18 = forwardRef<
               >
                 <button type="button" className="flex h-5 w-5 items-center justify-center">
                   <svg
-                    className="w-3 h-3 text-muted"
+                    className="w-3 h-3 text-muted-foreground"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -147,7 +146,7 @@ export const CossPCombobox18 = forwardRef<
             )}
             <Icon className="shrink-0">
               <svg
-                className="w-4 h-4 text-muted"
+                className="w-4 h-4 text-muted-foreground"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -161,13 +160,13 @@ export const CossPCombobox18 = forwardRef<
           <Portal>
             <Positioner className="z-[100]">
               <Popup
-              className="relative min-w-[150px] rounded-xl border border-[#30364c] bg-[#14141b] p-1 shadow-2xl shadow-black/45 outline-none"
-            >
+                className="relative min-w-[150px] rounded-xl border border-border bg-popover p-1 shadow-2xl shadow-black/45 outline-none"
+              >
               {searchable && (
                 <div className="px-2 py-1">
                   <input
                     ref={inputRef}
-                    className="w-full bg-transparent border-0 p-1.5 outline-none focus:ring-0 text-sm text-soft placeholder:text-muted/50"
+                    className="w-full bg-transparent border-0 p-1.5 outline-none focus:ring-0 text-sm text-muted-foreground placeholder:text-muted-foreground/50"
                     placeholder="Search…"
                     value={searchValue}
                     onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
@@ -183,7 +182,7 @@ export const CossPCombobox18 = forwardRef<
               <List className="max-h-60 overflow-y-auto">
                 {value === null && searchable ? (
                   <Item
-                    className="cursor-pointer select-none px-2 py-1.5 rounded-lg text-sm text-soft hover:bg-zinc-900/50"
+                    className="cursor-pointer select-none px-2 py-1.5 rounded-lg text-sm text-muted-foreground hover:bg-zinc-900/50"
                     onClick={() => {
                       handleValueChange(null);
                     }}
@@ -198,8 +197,8 @@ export const CossPCombobox18 = forwardRef<
                     className={cn(
                       "cursor-pointer select-none flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm",
                       option.value === value
-                        ? "bg-accent/10 text-accent-bright"
-                        : "text-soft hover:bg-zinc-900/50 hover:text-white",
+                        ? "bg-accent/10 text-accent-foreground"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                     onClick={() => {
                       handleValueChange(option.value);
@@ -208,7 +207,7 @@ export const CossPCombobox18 = forwardRef<
                     <span className="min-w-0 truncate">{option.label}</span>
                     {option.value === value && (
                       <svg
-                        className="w-4 h-4 shrink-0 text-accent-bright ml-auto"
+                        className="w-4 h-4 shrink-0 text-accent-foreground ml-auto"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"

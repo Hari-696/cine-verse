@@ -54,7 +54,7 @@ export function AuthPage() {
 
   return (
     <div className="app-background min-h-screen lg:grid lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative hidden overflow-hidden border-r border-line/60 lg:flex lg:flex-col lg:justify-between lg:p-14 xl:p-20">
+      <section className="relative hidden overflow-hidden border-r border-border/60 lg:flex lg:flex-col lg:justify-between lg:p-14 xl:p-20">
         <div className="absolute -left-32 top-1/3 h-96 w-96 rounded-full bg-violet-600/10 blur-3xl" />
         <div className="relative flex items-center gap-3 text-xl font-black tracking-[-0.04em]">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-accent/40 bg-accent/15 text-accent-bright">✦</span>
@@ -65,18 +65,18 @@ export function AuthPage() {
           <h1 className="text-5xl font-black leading-[1.05] tracking-[-0.055em] xl:text-6xl">
             Every story you love.<br /><span className="text-accent-bright">In perfect orbit.</span>
           </h1>
-          <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">
+          <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">
             Discover global cinema, regional dramas, series, and anime—then decide what deserves your attention now.
           </p>
           <div className="mt-9 flex flex-wrap gap-2">
             {RANK_DEFINITIONS.map((rank) => (
-              <span key={rank.rank} className="rounded-full border border-line bg-surface/70 px-3 py-1.5 text-xs text-soft">
-                <strong className="mr-1.5 text-white">R{rank.rank}</strong>{rank.label}
+              <span key={rank.rank} className="rounded-full border border-border bg-card/70 px-3 py-1.5 text-xs text-muted-foreground">
+                <strong className="mr-1.5 text-foreground">R{rank.rank}</strong>{rank.label}
               </span>
             ))}
           </div>
         </div>
-        <p className="relative text-xs text-muted">Open source · Built for the free tier · Your data stays yours</p>
+        <p className="relative text-xs text-muted-foreground">Open source · Built for the free tier · Your data stays yours</p>
       </section>
 
       <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-8">
@@ -87,16 +87,16 @@ export function AuthPage() {
           </div>
           <p className="text-sm font-semibold text-accent-bright">Welcome to your watchlist</p>
           <h2 className="mt-2 text-3xl font-black tracking-tight">{mode === "sign-in" ? "Back for another story?" : "Start your universe"}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             {mode === "sign-in" ? "Sign in to pick up where you left off." : "One account for every movie, series, and anime on your radar."}
           </p>
 
-          <div className="mt-7 grid grid-cols-2 rounded-xl border border-line bg-surface p-1">
+          <div className="mt-7 grid grid-cols-2 rounded-xl border border-border bg-card p-1">
             {(["sign-in", "sign-up"] as const).map((option) => (
               <button
                 key={option}
                 type="button"
-                className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${mode === option ? "bg-panel text-white shadow-sm" : "text-muted hover:text-white"}`}
+                className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${mode === option ? "bg-panel text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
                 onClick={() => { setMode(option); setError(null); setMessage(null); }}
               >
                 {option === "sign-in" ? "Sign in" : "Create account"}
@@ -106,16 +106,16 @@ export function AuthPage() {
 
           <form className="mt-6 space-y-4" onSubmit={(event) => void submit(event)}>
             {mode === "sign-up" && (
-              <label className="block text-sm font-medium text-soft">
-                Display name <span className="font-normal text-muted">(optional)</span>
+              <label className="block text-sm font-medium text-muted-foreground">
+                Display name <span className="font-normal text-muted-foreground">(optional)</span>
                 <input className="field mt-2" value={displayName} maxLength={80} autoComplete="nickname" placeholder="What should we call you?" onChange={(event) => setDisplayName(event.target.value)} />
               </label>
             )}
-            <label className="block text-sm font-medium text-soft">
+            <label className="block text-sm font-medium text-muted-foreground">
               Email address
               <input className="field mt-2" type="email" required value={email} autoComplete="email" placeholder="you@example.com" onChange={(event) => setEmail(event.target.value)} />
             </label>
-            <label className="block text-sm font-medium text-soft">
+            <label className="block text-sm font-medium text-muted-foreground">
               Password
               <input className="field mt-2" type="password" required minLength={8} value={password} autoComplete={mode === "sign-in" ? "current-password" : "new-password"} placeholder="At least 8 characters" onChange={(event) => setPassword(event.target.value)} />
             </label>
@@ -125,7 +125,7 @@ export function AuthPage() {
               {pending ? "One moment…" : mode === "sign-in" ? "Sign in to Cine-Verse" : "Create my account"}
             </button>
           </form>
-          <p className="mt-6 text-center text-xs leading-relaxed text-muted">By continuing, you agree to keep exploring great stories. No ads, no tracking, no paid API surprises.</p>
+          <p className="mt-6 text-center text-xs leading-relaxed text-muted-foreground">By continuing, you agree to keep exploring great stories. No ads, no tracking, no paid API surprises.</p>
         </div>
       </main>
     </div>

@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "pnpm --filter @cine-verse/contracts build && tsx --test src/lib/format.test.ts src/lib/mappers.test.ts src/lib/watchlist-entry.test.ts src/components/watchlist-entry-editor.test.tsx"
+    "test": "pnpm --filter @cine-verse/contracts build && tsx --test src/lib/format.test.ts src/lib/mappers.test.ts src/lib/watchlist-entry.test.ts src/components/watchlist-entry-editor.test.tsx src/lib/theme.test.tsx"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -21,6 +21,7 @@
     "@tanstack/react-query": "^5.90.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "lucide-react": "^1.91.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.6",

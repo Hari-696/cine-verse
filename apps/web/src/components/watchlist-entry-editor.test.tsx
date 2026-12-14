@@ -64,7 +64,7 @@ test("CossPCombobox18 renders and Status dropdown opens cleanly", async () => {
   );
 
   const triggers = Array.from(document.body.querySelectorAll("button")).filter((btn) =>
-    btn.className.includes("rounded-xl border bg-[#0d101b]"),
+    btn.className.includes("rounded-xl border border-border bg-muted"),
   );
   assert.ok(triggers.length >= 1, "Expected at least 1 combobox trigger");
   const firstTrigger = triggers[0]!;
