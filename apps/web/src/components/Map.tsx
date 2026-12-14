@@ -2,14 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useMapData } from "../hooks/useMapData";
-import { useTheme } from "../lib/theme";
 import { countryCentroid } from "../lib/country-centroids";
 import { type MapCountry } from "../lib/map";
 
-const DARK_TILE_URL = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-const LIGHT_TILE_URL = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
-const TILE_ATTRIBUTION =
-  '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © CARTO';
+const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILE_ATTRIBUTION = '© OpenStreetMap contributors';
 
 const DEFAULT_CENTER: [number, number] = [20, 0];
 const DEFAULT_ZOOM = 2;
@@ -117,7 +114,6 @@ function buildPopupContent(country: MapCountry): HTMLElement {
 
 export function Map() {
   const mapData = useMapData();
-  const { theme } = useTheme();
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
@@ -125,7 +121,6 @@ export function Map() {
   const [selectedCountry, setSelectedCountry] = useState<MapCountry | null>(null);
 
   const countries = useMemo(() => mapData.data ?? [], [mapData.data]);
-  const tileUrl = theme === "dark" ? DARK_TILE_URL : LIGHT_TILE_URL;
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return;
@@ -140,7 +135,7 @@ export function Map() {
       maxBounds: [[-85, -180], [85, 180]],
       maxBoundsViscosity: 1.0,
     });
-    const tileLayer = L.tileLayer(tileUrl, {
+    const tileLayer = L.tileLayer(TILE_URL, {
       attribution: TILE_ATTRIBUTION,
       maxZoom: 19,
       noWrap: true,
@@ -158,7 +153,7 @@ export function Map() {
       tileLayerRef.current = null;
       layerGroupRef.current = null;
     };
-  }, [tileUrl]);
+  }, []);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
