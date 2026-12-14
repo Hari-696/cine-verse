@@ -6,6 +6,7 @@ import {
   type DecayRank,
 } from "@cine-verse/contracts";
 import { RankBadge } from "./RankBadge";
+import { AppInput } from "./ui/app-input";
 
 export type RankDecayValues = Record<DecayRank, number>;
 
@@ -27,8 +28,7 @@ export function RankSettingsFields({
             <span className="text-xs font-medium text-soft">{RANK_LABELS[rank]}</span>
           </span>
           <span className="flex items-center gap-2">
-            <input
-              className="field min-w-0"
+            <AppInput
               type="number"
               min={MIN_DECAY_DAYS}
               max={MAX_DECAY_DAYS}

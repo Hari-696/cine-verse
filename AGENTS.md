@@ -66,6 +66,12 @@ R1 is highest priority and R5 is lowest. Sort highest priority first with `rank 
 - Keep upstream TMDB and AniList access behind Supabase Edge Functions and retain caching plus partial-failure handling.
 - For future push notifications (FCM), use native Deno WebCrypto for JWT signing and the HTTP v1 API instead of the Node Firebase Admin SDK.
 
+### UI & Form Consistency Rules
+
+- **All dropdowns must use `<AppCombobox>`** from `@cine-verse/web/src/components/ui/combobox.tsx`. Never use native `<select>`, `CossPCombobox18`, or any other dropdown component. `<AppCombobox>` popups must use 100% opaque theme-aware classes (`bg-white text-zinc-950 border border-zinc-200 shadow-xl dark:bg-zinc-950 dark:text-zinc-50 dark:border-zinc-800`) with `z-50` on the positioner, no native side scrollbar (`[&::-webkit-scrollbar]:hidden [scrollbar-width:none]`), no clear (`×`) button, and `inputValue` reset to `""` on open.
+- **All form controls must use the shared `<AppInput>` / `<AppTextarea>`** from `@cine-verse/web/src/components/ui/app-input.tsx`, which exports `APP_FORM_CONTROL`: `h-10 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 px-3 py-2 text-sm leading-none text-zinc-900 dark:text-zinc-100` with consistent focus ring and disabled states. Sibling inputs, dropdowns, and form controls in the same row/section must share identical height (`h-10`), label gap (`flex flex-col gap-2` with label `text-sm font-medium leading-none`), border-radius, and dark/light surface tokens.
+- **Whenever any UI convention, shared component, or feature changes, update `AGENTS.md` (and `ROADMAP.md` if applicable) in the same commit so future sessions stay in sync.**
+
 ### TMDB Local Override and Secrets
 
 - Keep optional `TMDB_API_BASE_URL` support in `supabase/functions/_shared/tmdb.ts` for local development behind ISP blocks.

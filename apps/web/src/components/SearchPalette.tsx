@@ -11,6 +11,7 @@ import { edgeGet } from "../lib/edge";
 import { errorMessage, mediaKindLabel } from "../lib/format";
 import { Poster } from "./Poster";
 import { WatchlistPosterAction } from "./WatchlistPosterAction";
+import { AppInput } from "./ui/app-input";
 
 function SearchResult({ item, close }: { item: MediaSummaryDTO; close: () => void }) {
   const [error, setError] = useState<string | null>(null);
@@ -144,8 +145,7 @@ export function SearchPalette() {
     <div ref={container} className="relative mx-auto w-full min-w-0 max-w-2xl">
       <form onSubmit={(event) => event.preventDefault()} role="search">
         <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true">⌕</span>
-        <input
-          className="field h-11 rounded-xl bg-surface/90 pl-10 pr-10 text-sm"
+        <AppInput
           type="search"
           value={input}
           placeholder="Search movies, series, anime…"
@@ -160,6 +160,7 @@ export function SearchPalette() {
             setPage(1);
             setOpen(true);
           }}
+          className="h-11 rounded-xl bg-surface/90 pl-10 pr-10"
         />
         {search.isFetching && (
           <span className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border border-muted border-t-accent" aria-label="Searching" />

@@ -33,7 +33,8 @@ import {
   type WatchlistEditorMediaInput,
 } from "../lib/watchlist-entry";
 import { Poster } from "./Poster";
-import { CossPCombobox18 } from "./ui/coss-p-combobox-18";
+import { AppCombobox } from "./ui/combobox";
+import { AppInput, AppTextarea } from "./ui/app-input";
 
 interface WatchlistEntryProviderProps {
   children: ReactNode;
@@ -430,47 +431,42 @@ export function WatchlistEntryModal({
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                   Status
-                  <CossPCombobox18
-                    value={watchStatus ?? null}
-                    onValueChange={(next) =>
-                      setWatchStatus(next as WatchStatus)
-                    }
-                    options={[
-                      { value: null, label: "Not Set" },
-                      { value: "watching", label: "Watching" },
-                      { value: "planning", label: "Planning" },
-                      { value: "completed", label: "Completed" },
-                      { value: "rewatching", label: "Re-watching" },
-                      { value: "paused", label: "Paused" },
-                      { value: "dropped", label: "Dropped" },
+                  <AppCombobox
+                    items={[
+                      { label: "Not Set", value: "" },
+                      { label: "Watching", value: "watching" },
+                      { label: "Planning", value: "planning" },
+                      { label: "Completed", value: "completed" },
+                      { label: "Re-watching", value: "rewatching" },
+                      { label: "Paused", value: "paused" },
+                      { label: "Dropped", value: "dropped" },
                     ]}
+                    value={watchStatus ?? ""}
+                    onValueChange={(next) =>
+                      setWatchStatus((next === "" ? null : next) as WatchStatus)
+                    }
                     disabled={mutation.isPending}
-                    triggerClassName="h-9"
                   />
                 </label>
 
                 <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                   Priority Rank
-                  <CossPCombobox18
-                    value={String(rank)}
-                    onValueChange={(next) =>
-                      setRank(Number(next) as Rank)
-                    }
-                    options={RANKS.map((option) => ({
-                      value: String(option),
+                  <AppCombobox
+                    items={RANKS.map((option) => ({
                       label: `R${option}`,
+                      value: String(option),
                     }))}
+                    value={String(rank)}
+                    onValueChange={(next) => setRank(Number(next) as Rank)}
                     disabled={mutation.isPending}
-                    triggerClassName="h-9"
                   />
                 </label>
 
                 {supportsEpisodeProgress && (
                   <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                     Eps Progress / Total
-                    <span className="relative mt-1.5 h-10 flex items-center gap-1 rounded-xl border border-border bg-muted px-3 focus-within:border-accent/40 focus-within:ring-1 focus-within:ring-accent/30">
-                      <input
-                        className="w-full min-w-0 bg-transparent border-0 p-0 outline-none focus:ring-0 text-sm leading-normal appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    <span className="relative mt-1.5 h-10 flex items-center gap-1 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 px-3 focus-within:border-zinc-500 dark:focus-within:border-zinc-500 focus-within:ring-1 focus-within:ring-zinc-500 dark:focus-within:ring-zinc-400">
+                      <AppInput
                         type="number"
                         inputMode="numeric"
                         min={0}
@@ -490,24 +486,23 @@ export function WatchlistEntryModal({
 
                 <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                   Score
-                  <CossPCombobox18
-                    value={userScore ?? null}
-                    onValueChange={(next) => setUserScore(next ?? "")}
-                    options={[
-                      { value: null, label: "Select" },
-                      { value: "10", label: "(10) Masterpiece" },
-                      { value: "9", label: "(9) Great" },
-                      { value: "8", label: "(8) Very Good" },
-                      { value: "7", label: "(7) Good" },
-                      { value: "6", label: "(6) Fine" },
-                      { value: "5", label: "(5) Average" },
-                      { value: "4", label: "(4) Bad" },
-                      { value: "3", label: "(3) Very Bad" },
-                      { value: "2", label: "(2) Horrible" },
-                      { value: "1", label: "(1) Appalling" },
+                  <AppCombobox
+                    items={[
+                      { label: "Select", value: "" },
+                      { label: "(10) Masterpiece", value: "10" },
+                      { label: "(9) Great", value: "9" },
+                      { label: "(8) Very Good", value: "8" },
+                      { label: "(7) Good", value: "7" },
+                      { label: "(6) Fine", value: "6" },
+                      { label: "(5) Average", value: "5" },
+                      { label: "(4) Bad", value: "4" },
+                      { label: "(3) Very Bad", value: "3" },
+                      { label: "(2) Horrible", value: "2" },
+                      { label: "(1) Appalling", value: "1" },
                     ]}
+                    value={userScore ?? ""}
+                    onValueChange={setUserScore}
                     disabled={mutation.isPending}
-                    triggerClassName="h-9"
                   />
                 </label>
               </div>
@@ -515,8 +510,7 @@ export function WatchlistEntryModal({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                   Start Date
-                  <input
-                    className="field mt-1.5 h-10 !py-0 px-3 leading-normal text-sm"
+                  <AppInput
                     type="date"
                     value={startDate}
                     disabled={mutation.isPending}
@@ -526,8 +520,7 @@ export function WatchlistEntryModal({
 
                 <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                   End Date
-                  <input
-                    className="field mt-1.5 h-10 !py-0 px-3 leading-normal text-sm"
+                  <AppInput
                     type="date"
                     min={startDate || undefined}
                     value={endDate}
@@ -538,8 +531,7 @@ export function WatchlistEntryModal({
 
                 <label className="min-w-0 text-xs font-semibold text-muted-foreground">
                   Total Rewatches
-                  <input
-                    className="field mt-1.5 h-10 !py-0 px-3 leading-normal text-sm"
+                  <AppInput
                     type="number"
                     inputMode="numeric"
                     min={0}
@@ -554,8 +546,8 @@ export function WatchlistEntryModal({
 
               <label className="block text-xs font-semibold text-muted-foreground">
                 Notes
-                <textarea
-                  className="field mt-1.5 h-[3rem] resize-y text-sm"
+                <AppTextarea
+                  className="h-[3rem] resize-y"
                   maxLength={10_000}
                   rows={2}
                   placeholder="Add private notes about this title…"

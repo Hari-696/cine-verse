@@ -6,6 +6,7 @@ import { LoadingScreen } from "../components/LoadingScreen";
 import { errorMessage } from "../lib/format";
 import { supabase } from "../lib/supabase";
 import { CineVerseLogo } from "../components/CineVerseLogo";
+import { AppInput } from "../components/ui/app-input";
 
 export function AuthPage() {
   const { session, loading } = useAuth();
@@ -108,16 +109,16 @@ export function AuthPage() {
             {mode === "sign-up" && (
               <label className="block text-sm font-medium text-muted-foreground">
                 Display name <span className="font-normal text-muted-foreground">(optional)</span>
-                <input className="field mt-2" value={displayName} maxLength={80} autoComplete="nickname" placeholder="What should we call you?" onChange={(event) => setDisplayName(event.target.value)} />
+                <AppInput value={displayName} maxLength={80} autoComplete="nickname" placeholder="What should we call you?" onChange={(event) => setDisplayName(event.target.value)} />
               </label>
             )}
             <label className="block text-sm font-medium text-muted-foreground">
               Email address
-              <input className="field mt-2" type="email" required value={email} autoComplete="email" placeholder="you@example.com" onChange={(event) => setEmail(event.target.value)} />
+              <AppInput type="email" required value={email} autoComplete="email" placeholder="you@example.com" onChange={(event) => setEmail(event.target.value)} />
             </label>
             <label className="block text-sm font-medium text-muted-foreground">
               Password
-              <input className="field mt-2" type="password" required minLength={8} value={password} autoComplete={mode === "sign-in" ? "current-password" : "new-password"} placeholder="At least 8 characters" onChange={(event) => setPassword(event.target.value)} />
+              <AppInput type="password" required minLength={8} value={password} autoComplete={mode === "sign-in" ? "current-password" : "new-password"} placeholder="At least 8 characters" onChange={(event) => setPassword(event.target.value)} />
             </label>
             {error && <p className="rounded-xl border border-rose-400/20 bg-rose-400/8 p-3 text-sm text-rose-200" role="alert">{error}</p>}
             {message && <p className="rounded-xl border border-emerald-400/20 bg-emerald-400/8 p-3 text-sm text-emerald-200" role="status">{message}</p>}
