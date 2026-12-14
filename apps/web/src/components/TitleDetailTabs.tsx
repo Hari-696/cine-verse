@@ -490,7 +490,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                     <p className="mt-1 text-xs text-muted">
                       More titles selected from the same catalog and upstream recommendations.
                     </p>
-                    <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 xl:grid-cols-4">
+                    <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-3.5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 justify-items-center">
                       {item.recommendations.map((recommendation) => (
                         <RecommendationTile
                           key={recommendation.id}

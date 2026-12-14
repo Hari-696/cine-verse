@@ -43,10 +43,10 @@ export function WatchlistPage() {
       </div>
 
       {watchlist.isLoading ? (
-        <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-3.5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 justify-items-center">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
-            <div key={item}>
-              <div className="aspect-[2/3] w-full animate-pulse rounded-2xl bg-white/4" />
+            <div key={item} className="max-w-[175px]">
+              <div className="aspect-[2/3] w-full animate-pulse rounded-lg bg-white/4" />
               <div className="mt-3 h-3 w-4/5 animate-pulse rounded bg-white/5" />
               <div className="mt-2 h-2 w-3/5 animate-pulse rounded bg-white/4" />
             </div>
