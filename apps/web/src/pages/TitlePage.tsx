@@ -1,5 +1,5 @@
 import { parseMediaDetail } from "@cine-verse/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { TitleSidebar } from "../components/TitleSidebar";
@@ -25,6 +25,7 @@ export function TitlePage() {
   const country = profile.data?.country ?? undefined;
   const watchlist = useWatchlist();
   const [watchNowOpen, setWatchNowOpen] = useState(false);
+  const queryClient = useQueryClient();
 
   const detail = useQuery({
     queryKey: ["media-detail", mediaId, country],
@@ -41,6 +42,16 @@ export function TitlePage() {
       };
     },
   });
+
+  // Cache detail under both external ID and canonical UUID keys so navigating
+  // between external ID and canonical UUID paths doesn't trigger duplicate
+  // media-detail requests.
+  if (detail.data) {
+    const canonicalId = detail.data.id;
+    if (canonicalId !== mediaId) {
+      queryClient.setQueryData(["media-detail", canonicalId, country], detail.data);
+    }
+  }
 
   if (detail.isLoading) {
     return (
