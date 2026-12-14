@@ -92,7 +92,7 @@ export function TitlePage() {
         </div>
       </section>
 
-      <div className="relative mx-auto max-w-[1480px] gap-8 px-4 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12 lg:px-8">
+      <div className="relative mx-auto grid max-w-[1480px] gap-8 px-4 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12 lg:px-8">
         <div className="-mt-20 lg:-mt-24">
           <TitleSidebar item={item} onWatchNow={() => setWatchNowOpen(true)} />
         </div>
