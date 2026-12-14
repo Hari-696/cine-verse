@@ -131,7 +131,7 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
           <dl className="space-y-3">
             {watchlistItem && (
               <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-sm">
-                <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                   Priority Rank
                 </dt>
                 <dd className="col-span-2">
@@ -152,68 +152,68 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
               </div>
             )}
             <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-sm">
-              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+              <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 Type
               </dt>
-              <dd className="col-span-2 font-medium text-muted-foreground">
+              <dd className="col-span-2 text-sm text-zinc-500 dark:text-zinc-400">
                 {mediaKindLabel(item.kind)}
               </dd>
-              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+              <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 {item.kind === "movie" ? "Runtime" : "Episodes"}
               </dt>
-              <dd className="col-span-2 font-medium text-muted-foreground">
+              <dd className="col-span-2 text-sm text-zinc-500 dark:text-zinc-400">
                 {item.kind === "movie"
                   ? runtime ?? "Not listed"
                   : totalEpisodes ?? "Not listed"}
               </dd>
-              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+              <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 Status
               </dt>
-              <dd className="col-span-2 font-medium text-muted-foreground">
+              <dd className="col-span-2 text-sm text-zinc-500 dark:text-zinc-400">
                 {airingStatus ?? "Not listed"}
               </dd>
-              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+              <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 Release Date
               </dt>
-              <dd className="col-span-2 font-medium text-muted-foreground">
+              <dd className="col-span-2 text-sm text-zinc-500 dark:text-zinc-400">
                 {formatDate(item.releaseDate)}
               </dd>
               {watchlistItem?.startDate && (
                 <>
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                  <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                     Start Date
                   </dt>
-                  <dd className="col-span-2 font-medium text-muted-foreground">
+                  <dd className="col-span-2 text-sm text-zinc-500 dark:text-zinc-400">
                     {formatDate(watchlistItem.startDate)}
                   </dd>
                 </>
               )}
               {watchlistItem?.endDate && (
                 <>
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                  <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                     End Date
                   </dt>
-                  <dd className="col-span-2 font-medium text-muted-foreground">
+                  <dd className="col-span-2 text-sm text-zinc-500 dark:text-zinc-400">
                     {formatDate(watchlistItem.endDate)}
                   </dd>
                 </>
               )}
-              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+              <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 Country / Language
               </dt>
-              <dd className="col-span-2 font-medium text-muted-foreground">
+              <dd className="col-span-2 text-sm text-zinc-500 dark:text-zinc-400">
                 {item.watchProviderCountry ?? "Not listed"}
               </dd>
-              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+              <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 Studios / Directors
               </dt>
-              <dd className="col-span-2 font-medium text-muted-foreground line-clamp-2">
+              <dd className="col-span-2 text-sm text-zinc-500 dark:text-zinc-400 line-clamp-2">
                 {item.studios.join(", ") || "Not listed"}
               </dd>
-              <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">
+              <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 Genres
               </dt>
-              <dd className="col-span-2 font-medium text-muted-foreground">
+              <dd className="col-span-2 text-sm text-zinc-500 dark:text-zinc-400">
                 {item.genres.join(", ") || "Not listed"}
               </dd>
             </div>

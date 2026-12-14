@@ -263,28 +263,28 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
               </h2>
               <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 text-sm sm:grid-cols-3">
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Release</dt>
-                  <dd className="mt-1 font-medium text-muted-foreground">{formatDate(item.releaseDate)}</dd>
+                  <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">Release</dt>
+                  <dd className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{formatDate(item.releaseDate)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Runtime</dt>
-                  <dd className="mt-1 font-medium text-muted-foreground">{runtime ?? "Not listed"}</dd>
+                  <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">Runtime</dt>
+                  <dd className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{runtime ?? "Not listed"}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Episodes</dt>
-                  <dd className="mt-1 font-medium text-muted-foreground">{totalEpisodes ?? "Not listed"}</dd>
+                  <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">Episodes</dt>
+                  <dd className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{totalEpisodes ?? "Not listed"}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Seasons</dt>
-                  <dd className="mt-1 font-medium text-muted-foreground">{item.seasonCount ?? "Not listed"}</dd>
+                  <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">Seasons</dt>
+                  <dd className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{item.seasonCount ?? "Not listed"}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Studios</dt>
-                  <dd className="mt-1 font-medium text-muted-foreground">{item.studios.join(", ") || "Not listed"}</dd>
+                  <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">Studios</dt>
+                  <dd className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{item.studios.join(", ") || "Not listed"}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Source</dt>
-                  <dd className="mt-1 font-medium text-muted-foreground">{item.source === "tmdb" ? "TMDB" : "AniList"}</dd>
+                  <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">Source</dt>
+                  <dd className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{item.source === "tmdb" ? "TMDB" : "AniList"}</dd>
                 </div>
               </dl>
             </section>
