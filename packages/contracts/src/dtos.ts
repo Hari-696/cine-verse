@@ -3,6 +3,7 @@ import type { DecayRank, Rank } from "./ranks.js";
 export type MediaKind = "movie" | "tv" | "anime";
 export type WatchlistStatus = "active" | "watched";
 export type WatchStatus =
+  | null
   | "watching"
   | "planning"
   | "completed"

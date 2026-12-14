@@ -209,7 +209,7 @@ export function WatchlistEntryModal({
   const totalEpisodes = media.totalEpisodes;
   const supportsEpisodeProgress = media.kind !== "movie";
   const [watchStatus, setWatchStatus] = useState<WatchStatus>(
-    existing?.watchStatus ?? "planning",
+    existing?.watchStatus ?? null,
   );
   const [isFavorite, setIsFavorite] = useState(existing?.isFavorite ?? false);
   const [userScore, setUserScore] = useState(
@@ -441,12 +441,20 @@ export function WatchlistEntryModal({
                   Status
                   <select
                     className="field mt-1.5 h-10 text-sm"
-                    value={watchStatus}
+                    value={watchStatus ?? ""}
                     disabled={mutation.isPending}
-                    onChange={(event) => setWatchStatus(event.target.value as WatchStatus)}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setWatchStatus(value === "" ? null : (value as WatchStatus));
+                    }}
                   >
                     {WATCH_STATUS_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
+                      <option
+                        key={String(option.value)}
+                        value={option.value ?? ""}
+                      >
+                        {option.label}
+                      </option>
                     ))}
                   </select>
                 </label>

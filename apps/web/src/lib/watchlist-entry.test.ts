@@ -110,6 +110,10 @@ test("watchlist progress treats zero as unknown and requires full progress to be
 
   const partialRewatch = resolveWatchlistProgress("rewatching", 11, 12);
   assert.equal(partialRewatch.error, undefined);
+
+  const notSet = resolveWatchlistProgress(null, 0, 12);
+  assert.equal(notSet.watchStatus, null);
+  assert.equal(notSet.error, undefined);
 });
 
 test("watchlist entry patches map to the RPC's snake_case JSON keys", () => {
@@ -135,6 +139,9 @@ test("watchlist entry patches map to the RPC's snake_case JSON keys", () => {
       season_progress: { "1": 4 },
     },
   );
+  assert.deepEqual(mapWatchlistEntryPatch({ watchStatus: null }), {
+    watch_status: null,
+  });
 });
 
 test("watchlist membership resolves canonical and upstream references", () => {

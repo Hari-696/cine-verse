@@ -42,6 +42,7 @@ before(async () => {
     "00007_streaming_provider_name_uniqueness.sql",
     "00008_episode_progress.sql",
     "00009_rich_watchlist_entries.sql",
+    "00010_watch_status_nullable.sql",
   ]) {
     try {
       await db.exec(await readFile(`${root}supabase/migrations/${name}`, "utf8"));
@@ -349,7 +350,6 @@ test("rich watchlist patches clear explicit nulls and validate lifecycle metadat
 
   const invalidPatches = [
     [{ watch_status: "invalid" }, /Watch status is invalid/],
-    [{ watch_status: null }, /Watch status must be a string/],
     [{ is_favorite: null }, /Favorite must be a boolean/],
     [{ user_score: 8.55 }, /one decimal place/],
     [{ user_score: 11 }, /between 0 and 10/],
@@ -442,7 +442,7 @@ test("legacy watchlist adds reset rich lifecycle state", async () => {
     FROM public.watchlist_items
   `);
   assert.equal(reset.rows[0].status, "active");
-  assert.equal(reset.rows[0].watch_status, "planning");
+  assert.equal(reset.rows[0].watch_status, null);
   assert.equal(reset.rows[0].watched_episodes, 0);
   assert.equal(reset.rows[0].watched_at, null);
   assert.equal(reset.rows[0].decay_days, 30);

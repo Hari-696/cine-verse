@@ -154,6 +154,7 @@ const WATCH_STATUSES: WatchStatus[] = [
 ];
 
 function parseWatchStatus(value: unknown, path: string): WatchStatus {
+  if (value === null) return null;
   const parsed = string(value, path);
   if (!WATCH_STATUSES.includes(parsed as WatchStatus)) {
     fail(path, "a supported watch status");
