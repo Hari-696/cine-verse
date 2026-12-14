@@ -1,4 +1,5 @@
 import { RANK_DEFINITIONS } from "@cine-verse/contracts";
+import { RankBadge } from "../components/RankBadge";
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
@@ -71,9 +72,7 @@ export function AuthPage() {
           </p>
           <div className="mt-9 flex flex-wrap gap-2">
             {RANK_DEFINITIONS.map((rank) => (
-              <span key={rank.rank} className="rounded-full border border-border bg-card/70 px-3 py-1.5 text-xs text-muted-foreground">
-                <strong className="mr-1.5 text-foreground">R{rank.rank}</strong>{rank.label}
-              </span>
+              <RankBadge key={rank.rank} rank={rank.rank} />
             ))}
           </div>
         </div>

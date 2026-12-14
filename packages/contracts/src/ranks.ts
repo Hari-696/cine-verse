@@ -69,3 +69,37 @@ export function defaultDecayDaysFor(rank: Rank): number | null {
 export function rankAfterPriorityDrop(rank: Rank): Rank {
   return rank === 5 ? 5 : ((rank + 1) as Rank);
 }
+
+/** Theme-adaptive rank colors for badges, dots, and accents.
+ *
+ * Light mode: deep `-700`/`-800` text on soft `-100` fill with `-300` border.
+ * Dark mode: bright `-300` text on translucent `-500/15` fill with `-500/30` border.
+ * Dot color is the solid/high-contrast accent for the rank indicator circle.
+ */
+export interface RankColorStyle {
+  badge: string;
+  dot: string;
+}
+
+export const RANK_COLORS: Readonly<Record<Rank, RankColorStyle>> = Object.freeze({
+  1: {
+    badge: "bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30",
+    dot: "bg-rose-600 dark:bg-rose-400",
+  },
+  2: {
+    badge: "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30",
+    dot: "bg-amber-600 dark:bg-amber-400",
+  },
+  3: {
+    badge: "bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30",
+    dot: "bg-indigo-600 dark:bg-indigo-400",
+  },
+  4: {
+    badge: "bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-500/15 dark:text-teal-300 dark:border-teal-500/30",
+    dot: "bg-teal-600 dark:bg-teal-400",
+  },
+  5: {
+    badge: "bg-zinc-200 text-zinc-800 border-zinc-300 dark:bg-zinc-500/20 dark:text-zinc-300 dark:border-zinc-500/30",
+    dot: "bg-zinc-600 dark:bg-zinc-400",
+  },
+});

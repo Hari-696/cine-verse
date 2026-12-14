@@ -19,11 +19,13 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   defaultDecayDaysFor,
+  RANK_COLORS,
   RANK_DEFINITIONS,
   RANKS,
   type Rank,
   type WatchlistItemDTO,
 } from "@cine-verse/contracts";
+import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
@@ -158,7 +160,14 @@ function RankColumn({
       <div className="mb-2 flex items-center justify-between gap-2 border-b border-border pb-1">
         <div className="min-w-0">
           <div className="flex items-center gap-1">
-            <span className="text-xs font-bold">{`R${rank}`}</span>
+            <span
+              className={cn(
+                "flex items-center justify-center rounded-full px-1.5 text-xs font-bold",
+                RANK_COLORS[rank].dot,
+              )}
+            >
+              R{rank}
+            </span>
             <span
               className="text-[10px] text-muted-foreground truncate"
               title={definition.label}
@@ -170,7 +179,12 @@ function RankColumn({
             {rank === 5 ? "Never decays" : `${definition.defaultDecayDays}-day default`}
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+        <span
+          className={cn(
+            "shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold",
+            RANK_COLORS[rank].badge,
+          )}
+        >
           {items.length}
         </span>
       </div>
