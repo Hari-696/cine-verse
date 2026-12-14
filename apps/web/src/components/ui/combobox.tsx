@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 const {
   Root,
   Trigger,
-  Input,
   Clear,
   Icon,
   Item,
@@ -76,29 +75,17 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
           onValueChange={handleValueChange}
           disabled={disabled}
         >
+          {/* Closed trigger mirrors the .field text input so heights align side-by-side */}
           <Trigger
             disabled={disabled}
             aria-label={ariaLabel}
             className={cn(
-              "inline-flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-muted px-3 py-2 text-sm leading-normal text-muted-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent/40 disabled:opacity-60",
+              "inline-flex w-full items-center justify-between gap-2 rounded-xl border border-input bg-input px-[0.85rem] py-[0.72rem] text-base leading-normal text-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent/40 disabled:opacity-60",
             )}
           >
-            {searchable ? (
-              <Input
-                ref={inputRef}
-                className="w-full min-w-0 bg-transparent border-0 p-0 outline-none focus:ring-0 text-sm leading-normal"
-                value={searchValue}
-                onChange={(event) =>
-                  setSearchValue(event.target.value)
-                }
-                disabled={disabled}
-                placeholder={searchPlaceholder}
-              />
-            ) : (
-              <span className="min-w-0 truncate">
-                {selectedItem ? selectedItem.label : placeholder}
-              </span>
-            )}
+            <span className="min-w-0 truncate">
+              {selectedItem ? selectedItem.label : placeholder}
+            </span>
             {searchable && value !== null && (
               <Clear onClick={(event) => {
                 event.stopPropagation();
@@ -132,15 +119,16 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
           </Trigger>
 
           <Portal>
-            <Positioner className="z-[100]">
+            <Positioner className="z-50">
               <Popup
-                className="relative min-w-[150px] rounded-xl border border-border bg-popover p-1 shadow-2xl shadow-black/45 outline-none"
+                className="min-w-[--anchor-width] w-[--anchor-width] relative rounded-xl border border-border bg-popover text-popover-foreground p-1 shadow-xl outline-none"
               >
+                {/* Search input lives only inside the open popup, not duplicated in the trigger */}
                 {searchable && (
                   <div className="px-2 py-1">
                     <input
                       ref={inputRef}
-                      className="w-full bg-transparent border-0 p-1.5 outline-none focus:ring-0 text-sm text-muted-foreground placeholder:text-muted-foreground/50"
+                      className="w-full bg-transparent border-0 p-1.5 outline-none focus:ring-0 text-sm text-popover-foreground placeholder:text-popover-foreground/50"
                       placeholder={searchPlaceholder}
                       value={searchValue}
                       onChange={(event) =>
@@ -157,7 +145,7 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
                   className="max-h-60 overflow-y-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
                 >
                   {filteredItems.length === 0 && (
-                    <Empty className="cursor-default select-none px-2 py-1.5 rounded-lg text-sm text-muted-foreground">
+                    <Empty className="cursor-default select-none px-2 py-1.5 rounded-lg text-sm text-popover-foreground">
                       No results
                     </Empty>
                   )}
@@ -169,7 +157,7 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
                         "cursor-pointer select-none flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm",
                         item.value === value
                           ? "bg-accent/10 text-accent-foreground"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                          : "text-popover-foreground hover:bg-accent/10 hover:text-accent-foreground [data-highlighted]:bg-accent [data-highlighted]:text-accent-foreground",
                       )}
                       onClick={() => {
                         handleValueChange(item.value);
