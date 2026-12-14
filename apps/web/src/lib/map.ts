@@ -47,13 +47,13 @@ export interface MapWatchlistRow {
     release_date: string | null;
     year: number | null;
     kind: string;
+    media_watch_providers: Array<{
+      country: string | null;
+      offer_type: string;
+      watch_url: string | null;
+      streaming_providers: { name: string; logo_url: string | null } | null;
+    }> | null;
   };
-  media_watch_providers: Array<{
-    country: string | null;
-    offer_type: string;
-    watch_url: string | null;
-    streaming_providers: { name: string; logo_url: string | null } | null;
-  }> | null;
 }
 
 /** CamelCase entry produced after mapping a Supabase row. */
@@ -88,16 +88,17 @@ export function mapMapWatchlistRow(row: MapWatchlistRow): MapWatchlistEntry {
       year: row.media.year,
       kind: row.media.kind,
     },
-    mediaWatchProviders: (row.media_watch_providers ?? []).map((provider) => {
-      const streaming = provider.streaming_providers;
-      return {
-        country: provider.country,
-        name: streaming?.name ?? "Unknown provider",
-        logoUrl: streaming?.logo_url ?? null,
-        offerType: provider.offer_type,
-        watchUrl: provider.watch_url,
-      };
-    }),
+    mediaWatchProviders: (row.media.media_watch_providers ?? []).map(
+      (provider) => {
+        const streaming = provider.streaming_providers;
+        return {
+          country: provider.country,
+          name: streaming?.name ?? "Unknown provider",
+          logoUrl: streaming?.logo_url ?? null,
+          offerType: provider.offer_type,
+          watchUrl: provider.watch_url,
+        };
+      }),
   };
 }
 

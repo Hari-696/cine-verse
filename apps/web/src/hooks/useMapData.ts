@@ -27,10 +27,12 @@ export function useMapData() {
       const { data, error } = await supabase.from("watchlist_items")
         .select(`
           id, rank, status, watch_status,
-          media:media_items(id, title, poster_url, release_date, year, kind),
-          media_watch_providers(
-            country, offer_type, watch_url,
-            streaming_providers(name, logo_url)
+          media:media_items(
+            id, title, poster_url, release_date, year, kind,
+            media_watch_providers(
+              country, offer_type, watch_url,
+              streaming_providers(name, logo_url)
+            )
           )
         `)
         .eq("status", "active")

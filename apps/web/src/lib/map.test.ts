@@ -20,21 +20,21 @@ function row(overrides: Partial<MapWatchlistRow> = {}): MapWatchlistRow {
       release_date: null,
       year: 2024,
       kind: "movie",
+      media_watch_providers: [
+        {
+          country: "US",
+          offer_type: "flatrate",
+          watch_url: null,
+          streaming_providers: { name: "Netflix", logo_url: null },
+        },
+        {
+          country: "GB",
+          offer_type: "rent",
+          watch_url: null,
+          streaming_providers: { name: "Apple TV+", logo_url: null },
+        },
+      ],
     },
-    media_watch_providers: [
-      {
-        country: "US",
-        offer_type: "flatrate",
-        watch_url: null,
-        streaming_providers: { name: "Netflix", logo_url: null },
-      },
-      {
-        country: "GB",
-        offer_type: "rent",
-        watch_url: null,
-        streaming_providers: { name: "Apple TV+", logo_url: null },
-      },
-    ],
     ...overrides,
   };
 }
