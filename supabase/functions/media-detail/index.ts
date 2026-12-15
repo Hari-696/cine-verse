@@ -1,7 +1,6 @@
 import { anilistDetail, type AniListDetailMedia } from "../_shared/anilist.ts";
 import {
   type CatalogMediaRow,
-  type ExternalIdentity,
   loadCatalogMedia,
   loadCatalogMediaByAniListId,
   loadCatalogMediaByExternalIdentity,
@@ -14,6 +13,7 @@ import {
   preflight,
   requireMethod,
 } from "../_shared/http.ts";
+import { type MediaRef, parseMediaRef } from "../_shared/media-ref.ts";
 import {
   type AniListRichDetail,
   normalizeAniListDetail,
@@ -47,8 +47,6 @@ import {
   serviceClient,
 } from "../_shared/auth.ts";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const UPSTREAM_REFERENCE = /^(tmdb|anilist):(movie|tv|anime):(\d+)$/;
 const OFFER_TYPES = ["flatrate", "free", "ads", "rent", "buy"] as const;
 
 function tmdbOriginCountries(
@@ -122,45 +120,8 @@ function anilistDate(media: AniListDetailMedia): string | null {
   }`;
 }
 
-type MediaReference =
-  | { type: "canonical"; id: string }
-  | { type: "external"; identity: ExternalIdentity };
-
-function parseMediaReference(value: string): MediaReference {
-  if (UUID.test(value)) return { type: "canonical", id: value };
-  const match = UPSTREAM_REFERENCE.exec(value);
-  if (!match) {
-    throw new HttpError(
-      400,
-      "INVALID_MEDIA_ID",
-      "A canonical media UUID or upstream media reference is required.",
-    );
-  }
-  const source = match[1];
-  const mediaKind = match[2];
-  const id = Number(match[3]);
-  if (source === "tmdb" && mediaKind === "anime") {
-    throw new HttpError(400, "INVALID_MEDIA_ID", "TMDB anime references are invalid.");
-  }
-  if (source === "anilist" && mediaKind !== "anime") {
-    throw new HttpError(
-      400,
-      "INVALID_MEDIA_ID",
-      "AniList references must identify an anime.",
-    );
-  }
-  return {
-    type: "external",
-    identity: {
-      source: source as "tmdb" | "anilist",
-      externalId: String(id),
-      mediaKind: mediaKind as "movie" | "tv" | "anime",
-    },
-  };
-}
-
 async function resolveCatalogMedia(
-  reference: MediaReference,
+  reference: MediaRef,
 ): Promise<CatalogMediaRow | null> {
   if (reference.type === "canonical") return loadCatalogMedia(reference.id);
 
@@ -705,7 +666,7 @@ Deno.serve(async (request) => {
     requireMethod(request, "GET");
     const auth = await requireUser(request);
     const url = new URL(request.url);
-    const reference = parseMediaReference(url.searchParams.get("id") ?? "");
+    const reference = parseMediaRef(url.searchParams.get("id") ?? "");
     const country = await resolveCountry(request, auth);
 
     const initial = await resolveCatalogMedia(reference);

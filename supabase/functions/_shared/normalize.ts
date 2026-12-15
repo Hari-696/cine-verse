@@ -4,6 +4,8 @@
  * database UUIDs without changing cluster keys or member positions.
  */
 
+import { formatMediaRef } from "./media-ref.ts";
+
 export type MediaSource = "tmdb" | "anilist";
 export type MediaKind = "movie" | "tv" | "anime";
 export type AnimeSeriesMatchMethod =
@@ -315,7 +317,14 @@ export function normalizeAniListMedia(
     ? [media.countryOfOrigin]
     : ["JP"];
   return {
-    id: `anilist:${media.id}`,
+    id: formatMediaRef({
+      type: "external",
+      identity: {
+        source: "anilist",
+        mediaKind: "anime",
+        externalId: String(media.id),
+      },
+    }),
     source: "anilist",
     kind: "anime",
     title: getAniListTitle(media),
@@ -365,7 +374,14 @@ export function normalizeTmdbSearchResult(
   const originCountries: string[] = (result.origin_country ?? [])
     .filter((code): code is string => typeof code === "string" && code.length > 0);
   return {
-    id: `tmdb:${kind}:${result.id}`,
+    id: formatMediaRef({
+      type: "external",
+      identity: {
+        source: "tmdb",
+        mediaKind: kind,
+        externalId: String(result.id),
+      },
+    }),
     source: "tmdb",
     kind,
     title: title ?? `TMDB ${result.id}`,
@@ -397,7 +413,18 @@ export function normalizeTmdbTvResult(
     { ...result, media_type: "tv" },
     matchedSeason,
   );
-  return { ...normalized, id: `tmdb:tv:${tmdbId}`, kind: "tv" };
+  return {
+    ...normalized,
+    id: formatMediaRef({
+      type: "external",
+      identity: {
+        source: "tmdb",
+        mediaKind: "tv",
+        externalId: String(tmdbId),
+      },
+    }),
+    kind: "tv",
+  };
 }
 
 /** Accent/case/punctuation-insensitive title normalization for search ranking. */

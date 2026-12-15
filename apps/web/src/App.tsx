@@ -1,3 +1,4 @@
+import { EdgeRequestError } from "./lib/edge";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
@@ -10,9 +11,22 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { TitlePage } from "./pages/TitlePage";
 import { WatchlistPage } from "./pages/WatchlistPage";
 
+/** 4xx errors (bad request, unauthorized, forbidden, not found) will never
+ * succeed on retry, so fail once instead of refetching invalid requests. */
+function shouldRetryQuery(failureCount: number, error: unknown): boolean {
+  if (
+    error instanceof EdgeRequestError &&
+    error.status >= 400 &&
+    error.status < 500
+  ) {
+    return false;
+  }
+  return failureCount < 1;
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 30_000 },
+    queries: { retry: shouldRetryQuery, refetchOnWindowFocus: false, staleTime: 30_000 },
     mutations: { retry: 0 },
   },
 });
