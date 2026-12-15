@@ -124,7 +124,7 @@ export function SearchPalette() {
   // Debounce search input to avoid firing a request on every keystroke.
   useEffect(() => {
     const trimmed = input.trim();
-    const timer = setTimeout(() => setDebouncedQuery(trimmed), 250);
+    const timer = setTimeout(() => setDebouncedQuery(trimmed), 350);
     return () => clearTimeout(timer);
   }, [input]);
 

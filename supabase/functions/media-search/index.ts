@@ -122,30 +122,15 @@ Deno.serve(async (request) => {
     ];
     const ranked = rankMediaResults(query, candidates);
 
-    // Persist TMDB and canonical series to catalog
-    const primary = ranked.filter((candidate) =>
-      candidate.origin.type !== "standalone-anime"
-    );
-    const primaryResults = await Promise.allSettled(
-      primary.map(persistCandidate),
-    );
-    const standaloneToPersist = ranked.filter((candidate) =>
-      candidate.origin.type === "standalone-anime"
-    );
-    const standaloneResults = await Promise.allSettled(
-      standaloneToPersist.map(persistCandidate),
-    );
+    // Persist to the catalog in the background; never block the search response.
+    const catalogPersistence = Promise.allSettled(ranked.map(persistCandidate));
+    void catalogPersistence.catch((error) => {
+      console.error("Search catalog persistence failed", error);
+    });
 
-    const saved = [
-      ...primaryResults.flatMap((result) =>
-        result.status === "fulfilled" ? [result.value] : []
-      ),
-      ...standaloneResults.flatMap((result) =>
-        result.status === "fulfilled" ? [result.value] : []
-      ),
-    ];
-    const items = dedupeByTitleAndYear(saved.sort(compareRankedMediaCandidates))
-      .map((candidate) => candidate.summary);
+    const items = dedupeByTitleAndYear(
+      ranked.sort(compareRankedMediaCandidates),
+    ).map((candidate) => candidate.summary);
     const hasMore =
       (tmdb.status === "fulfilled" && tmdb.value.page < tmdb.value.total_pages) ||
       (anilist.status === "fulfilled" && anilist.value.hasMore);
