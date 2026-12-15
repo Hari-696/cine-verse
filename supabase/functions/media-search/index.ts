@@ -178,27 +178,33 @@ Deno.serve(async (request) => {
 async function persistCandidate(
   candidate: RankedSearchCandidate,
 ): Promise<RankedSearchCandidate> {
-  let summary: MediaSummary;
-  switch (candidate.origin.type) {
-    case "tmdb":
-      summary = await persistMediaSummary(candidate.summary, {
-        source: "tmdb",
-        externalId: String(candidate.origin.result.id),
-        mediaKind: candidate.origin.result.media_type === "movie" ? "movie" : "tv",
-      });
-      break;
-    case "series":
-      summary = await persistAnimeSeries(candidate.origin.series);
-      break;
-    case "standalone-anime":
-      summary = await persistMediaSummary(candidate.summary, {
-        source: "anilist",
-        externalId: String(candidate.origin.entry.id),
-        mediaKind: "anime",
-      });
-      break;
+  try {
+    let summary: MediaSummary;
+    switch (candidate.origin.type) {
+      case "tmdb":
+        summary = await persistMediaSummary(candidate.summary, {
+          source: "tmdb",
+          externalId: String(candidate.origin.result.id),
+          mediaKind: candidate.origin.result.media_type === "movie" ? "movie" : "tv",
+        });
+        break;
+      case "series":
+        summary = await persistAnimeSeries(candidate.origin.series);
+        break;
+      case "standalone-anime":
+        summary = await persistMediaSummary(candidate.summary, {
+          source: "anilist",
+          externalId: String(candidate.origin.entry.id),
+          mediaKind: "anime",
+        });
+        break;
+    }
+    return { ...candidate, summary };
+  } catch (error) {
+    console.error("Search cache upsert failed", error);
+    // Never let a catalog write failure drop a search result.
+    return candidate;
   }
-  return { ...candidate, summary };
 }
 
 async function persistAnimeSeries(series: ResolvedAnimeSeries): Promise<MediaSummary> {
