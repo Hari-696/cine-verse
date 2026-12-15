@@ -377,11 +377,16 @@ async function refreshTmdb(
     year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
     origin_countries: tmdbOriginCountries(body, kind),
     original_language: kind === "tv" ? text(body.original_language) : null,
-    runtime_minutes: rich.runtimeMinutes,
+    runtime_minutes: rich.runtimeMinutes !== null && rich.runtimeMinutes > 0
+      ? rich.runtimeMinutes
+      : null,
     episode_count: kind === "tv" ? rich.episodeCount : null,
     season_count: kind === "tv" ? rich.seasonCount : null,
     status: text(body.status),
-    vote_average: rich.voteAverage,
+    vote_average:
+      rich.voteAverage !== null && rich.voteAverage >= 0 && rich.voteAverage <= 10
+        ? rich.voteAverage
+        : null,
     trailer_youtube_id: rich.trailerYoutubeId ?? row.trailer_youtube_id,
     genres: rich.genres,
   }).eq("id", row.id);
