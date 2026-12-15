@@ -412,3 +412,91 @@ Deno.test("duplicate TMDB and AniList anime movies collapse into one TMDB card",
   assertEquals(merged[0]?.id, "tmdb:movie:500");
   assertEquals(merged[0]?.source, "tmdb");
 });
+
+Deno.test("searching bleach ranks the main TV series ahead of movies, OVAs, and trailers", () => {
+  const bleachTv = {
+    id: 10,
+    format: "TV" as const,
+    title: { userPreferred: "Bleach", romaji: "Bleach", native: "BLEACH" },
+    startDate: { year: 2004, month: 10, day: 5 },
+    popularity: 850_000,
+  };
+  const bleachMovie = {
+    id: 11,
+    format: "MOVIE" as const,
+    title: {
+      userPreferred: "Bleach: Memories of Nobody",
+      romaji: "Bleach: Memories of Nobody",
+    },
+    startDate: { year: 2006 },
+    popularity: 120_000,
+  };
+  const bleachOva = {
+    id: 12,
+    format: "OVA" as const,
+    title: { userPreferred: "Bleach OVA", romaji: "Bleach OVA" },
+    startDate: { year: 2005 },
+    popularity: 60_000,
+  };
+  const bleachSpecial = {
+    id: 13,
+    format: "SPECIAL" as const,
+    title: { userPreferred: "Bleach Special", romaji: "Bleach Special" },
+    startDate: { year: 2004 },
+    popularity: 30_000,
+  };
+  const bleachTrailer = {
+    id: 14,
+    format: "MUSIC" as const,
+    title: { userPreferred: "Bleach Trailer", romaji: "Bleach Trailer" },
+    startDate: { year: 2004 },
+    popularity: 500,
+  };
+
+  const ranked = rankMediaResults("bleach", [
+    {
+      summary: normalizeStandaloneAnime(bleachTrailer),
+      anilistPopularity: bleachTrailer.popularity,
+      canonicalTmdbLinked: false,
+      format: bleachTrailer.format,
+    },
+    {
+      summary: normalizeStandaloneAnime(bleachSpecial),
+      anilistPopularity: bleachSpecial.popularity,
+      canonicalTmdbLinked: false,
+      format: bleachSpecial.format,
+    },
+    {
+      summary: normalizeStandaloneAnime(bleachOva),
+      anilistPopularity: bleachOva.popularity,
+      canonicalTmdbLinked: false,
+      format: bleachOva.format,
+    },
+    {
+      summary: normalizeStandaloneAnime(bleachMovie),
+      anilistPopularity: bleachMovie.popularity,
+      canonicalTmdbLinked: false,
+      format: bleachMovie.format,
+    },
+    {
+      summary: normalizeStandaloneAnime(bleachTv),
+      anilistPopularity: bleachTv.popularity,
+      canonicalTmdbLinked: false,
+      format: bleachTv.format,
+    },
+  ]);
+
+  const top = ranked[0];
+  assert(top !== undefined);
+  assertEquals(top.summary.id, "anilist:10");
+  assertEquals(top.summary.title, "Bleach");
+  assertEquals(top.titleTier, 3);
+
+  const indexOf = (id: number) =>
+    ranked.findIndex((candidate) => candidate.summary.id === `anilist:${id}`);
+  assert(indexOf(10) === 0, "main Bleach TV series must be first");
+  assert(indexOf(11) > indexOf(10), "TV must outrank movie");
+  assert(indexOf(12) > indexOf(11), "movie must outrank OVA");
+  assert(indexOf(13) > indexOf(12), "OVA must outrank special");
+  assert(indexOf(14) > indexOf(13), "special must outrank trailer/MUSIC");
+});

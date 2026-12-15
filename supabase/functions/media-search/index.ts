@@ -4,6 +4,7 @@ import {
   type AniListMedia,
   buildAnimeClusters,
   compareRankedMediaCandidates,
+  dedupeByTitleAndYear,
   type MediaRankCandidate,
   type MediaRankScore,
   type MediaSummary,
@@ -34,16 +35,6 @@ type SearchOrigin =
 
 type SearchCandidate = MediaRankCandidate & { origin: SearchOrigin };
 type RankedSearchCandidate = SearchCandidate & MediaRankScore;
-
-function uniqueByCanonicalId<T extends { summary: MediaSummary }>(
-  items: readonly T[],
-): T[] {
-  const unique = new Map<string, T>();
-  for (const item of items) {
-    if (!unique.has(item.summary.id)) unique.set(item.summary.id, item);
-  }
-  return [...unique.values()];
-}
 
 Deno.serve(async (request) => {
   const startTime = Date.now();
@@ -98,25 +89,34 @@ Deno.serve(async (request) => {
         tmdb: result,
         anilistPopularity: null,
         canonicalTmdbLinked: true,
+        format: result.media_type === "movie" ? "MOVIE" : "TV",
         origin: { type: "tmdb", result },
       })),
-      ...resolvedSeries.map((series): SearchCandidate => ({
-        summary: series.summary,
-        tmdb: null,
-        anilistPopularity: Math.max(
-          0,
-          ...series.members.map((member) => member.media.popularity ?? 0),
-        ),
-        canonicalTmdbLinked: false,
-        origin: { type: "series", series },
-      })),
+      ...resolvedSeries.map((series): SearchCandidate => {
+        const representative = series.members.find((member) => member.isRepresentative) ??
+          series.members[0];
+        return {
+          summary: series.summary,
+          tmdb: null,
+          anilistPopularity: Math.max(
+            0,
+            ...series.members.map((member) => member.media.popularity ?? 0),
+          ),
+          canonicalTmdbLinked: false,
+          format: representative?.media.format ?? null,
+          origin: { type: "series", series },
+        };
+      }),
       ...animeEntries
-        .filter((entry) => !SERIES_FORMATS.has(entry.format ?? ""))
+        .filter(
+          (entry) => !SERIES_FORMATS.has(entry.format ?? "") && entry.format !== "MUSIC",
+        )
         .map((entry): SearchCandidate => ({
           summary: normalizeStandaloneAnime(entry),
           tmdb: null,
           anilistPopularity: entry.popularity ?? null,
           canonicalTmdbLinked: false,
+          format: entry.format ?? null,
           origin: { type: "standalone-anime", entry },
         })),
     ];
@@ -126,7 +126,9 @@ Deno.serve(async (request) => {
     const primary = ranked.filter((candidate) =>
       candidate.origin.type !== "standalone-anime"
     );
-    await Promise.allSettled(primary.map(persistCandidate));
+    const primaryResults = await Promise.allSettled(
+      primary.map(persistCandidate),
+    );
     const standaloneToPersist = ranked.filter((candidate) =>
       candidate.origin.type === "standalone-anime"
     );
@@ -135,11 +137,14 @@ Deno.serve(async (request) => {
     );
 
     const saved = [
+      ...primaryResults.flatMap((result) =>
+        result.status === "fulfilled" ? [result.value] : []
+      ),
       ...standaloneResults.flatMap((result) =>
         result.status === "fulfilled" ? [result.value] : []
       ),
     ];
-    const items = uniqueByCanonicalId(saved.sort(compareRankedMediaCandidates))
+    const items = dedupeByTitleAndYear(saved.sort(compareRankedMediaCandidates))
       .map((candidate) => candidate.summary);
     const hasMore =
       (tmdb.status === "fulfilled" && tmdb.value.page < tmdb.value.total_pages) ||

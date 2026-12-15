@@ -438,6 +438,8 @@ export interface MediaRankCandidate {
   tmdb?: Pick<TmdbSearchResult, "popularity" | "vote_count"> | null;
   anilistPopularity?: number | null;
   canonicalTmdbLinked?: boolean;
+  /** Upstream format used to rank main formats (TV, MOVIE) ahead of secondary ones. */
+  format?: AniListMediaFormat | null;
 }
 
 export interface MediaRankScore {
@@ -461,6 +463,17 @@ function engagementScore(candidate: MediaRankCandidate): number {
   return Math.max(tmdb, anilist);
 }
 
+/** Main formats (TV, MOVIE) rank ahead of secondary formats (OVA, ONA, SPECIAL, …). */
+function formatRank(format: AniListMediaFormat | null | undefined): number {
+  switch (format?.toUpperCase()) {
+    case "TV":
+    case "MOVIE":
+      return 0;
+    default:
+      return 1;
+  }
+}
+
 /** Higher score first, then TMDB-linked, newer release, title, and stable ID. */
 export function compareRankedMediaCandidates(
   left: RankedMediaCandidate,
@@ -478,6 +491,23 @@ export function compareRankedMediaCandidates(
     left.summary.id.localeCompare(right.summary.id, "en");
 }
 
+/** Drop later candidates that clearly duplicate an earlier (richer) one by title + year. */
+export function dedupeByTitleAndYear<T extends { summary: MediaSummary }>(
+  items: readonly T[],
+): T[] {
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const item of items) {
+    const key = `${normalizeSearchTitle(item.summary.title)}|${
+      item.summary.year ?? null
+    }`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(item);
+  }
+  return result;
+}
+
 /**
  * Unified cross-source scoring. Fixed log scales keep TMDB and AniList signals
  * comparable without letting a single runaway popularity value dominate.
@@ -489,11 +519,18 @@ export function rankMediaResults<T extends MediaRankCandidate>(
   return candidates.map((candidate) => {
     const titleTier = mediaTitleMatchTier(query, candidate.summary);
     const engagement = engagementScore(candidate);
+    // Score orders by: exact title match first, then main formats (TV/MOVIE)
+    // ahead of secondary formats, then engagement/popularity descending.
+    const score = Number(
+      (titleTier * 100_000 - formatRank(candidate.format) * 1_000 +
+        engagement * 100)
+        .toFixed(6),
+    );
     return {
       ...candidate,
       titleTier,
       engagement,
-      score: Number((titleTier * 1_000 + engagement * 100).toFixed(6)),
+      score,
     };
   }).sort(compareRankedMediaCandidates);
 }

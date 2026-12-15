@@ -43,10 +43,10 @@ const RELATIONS = `
 `;
 
 const SEARCH_QUERY = `
-  query CineVerseAnimeSearch($search: String!, $page: Int!, $perPage: Int!) {
+  query CineVerseAnimeSearch($search: String!, $page: Int!, $perPage: Int!, $format: [MediaFormat]) {
     Page(page: $page, perPage: $perPage) {
       pageInfo { currentPage hasNextPage }
-      media(search: $search, type: ANIME, sort: [SEARCH_MATCH, POPULARITY_DESC]) {
+      media(search: $search, type: ANIME, sort: [SEARCH_MATCH, POPULARITY_DESC], format_not: $format) {
         ${CORE_FIELDS}
         ${RELATIONS}
       }
@@ -339,7 +339,7 @@ export async function searchAniList(
       pageInfo: { currentPage: number; hasNextPage: boolean };
       media: AniListMedia[];
     };
-  }>(SEARCH_QUERY, { search: query, page, perPage: 20 });
+  }>(SEARCH_QUERY, { search: query, page, perPage: 20, format: ["MUSIC"] });
   return {
     items: data.Page.media,
     page: data.Page.pageInfo.currentPage,
