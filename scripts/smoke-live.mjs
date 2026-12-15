@@ -80,7 +80,7 @@ async function fetchJson(env, token, functionPath, params) {
  * secrets are required when the project allows anonymous sign-ins. */
 async function signInAnonymously(env) {
   const base = String(env.VITE_SUPABASE_URL).replace(/\/$/, "");
-  const url = new URL(`${base}/auth/v1/token?grant_type=anonymous`);
+  const url = new URL(`${base}/auth/v1/signup`);
   const response = await fetch(url.toString(), {
     method: "POST",
     headers: {
@@ -109,7 +109,12 @@ const CATEGORIES = [
   { label: "Anime-Movie", query: "spirited away" },
 ];
 
-async function checkCategory(env, token, category) {
+async function checkCategory(
+  env,
+  token,
+  { parseMediaSearchResponse, parseMediaDetail },
+  category,
+) {
   const startTime = Date.now();
   try {
     const search = await fetchJson(env, token, "media-search", {
@@ -245,9 +250,14 @@ async function main() {
 
   console.log(`Functions: ${env.VITE_SUPABASE_URL}/functions/v1`);
 
+  const contracts = {
+    parseMediaSearchResponse,
+    parseMediaDetail,
+  };
+
   const results = [];
   for (const category of CATEGORIES) {
-    results.push(await checkCategory(env, token, category));
+    results.push(await checkCategory(env, token, contracts, category));
   }
 
   const failed = printSummary(results);
