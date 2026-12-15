@@ -1,6 +1,14 @@
 import { EdgeRequestError } from "./lib/edge";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { LoadingScreen } from "./components/LoadingScreen";
 import { WatchlistEntryProvider } from "./components/WatchlistEntryEditor";
@@ -11,6 +19,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { HomePage } from "./pages/HomePage";
 import { TitlePage } from "./pages/TitlePage";
 import { WatchlistPage } from "./pages/WatchlistPage";
+import { supabase } from "./lib/supabase";
 
 /** 4xx errors (bad request, unauthorized, forbidden, not found) will never
  * succeed on retry, so fail once instead of refetching invalid requests. */
@@ -40,6 +49,24 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return children;
 }
 
+/** Ensures an anonymous Supabase session exists on public discovery routes so
+ * Edge Function calls (e.g. media-globe, media-detail) succeed without
+ * redirecting the user to /auth. Sign-in happens in the background and never
+ * blocks rendering. Anonymous sign-ins are already enabled on Mumbai. */
+function EnsureAnonSession() {
+  const { session, loading } = useAuth();
+  const attempted = useRef(false);
+  useEffect(() => {
+    if (loading || session) return;
+    if (attempted.current) return;
+    attempted.current = true;
+    void supabase.auth.signInAnonymously().catch(() => {
+      // Anonymous sign-in is non-blocking; public routes degrade gracefully.
+    });
+  }, [loading, session]);
+  return <Outlet />;
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -47,15 +74,24 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/auth" element={<AuthPage />} />
-            <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
+
+            {/* Personal routes — require a signed-in session. */}
             <Route element={<RequireAuth><WatchlistEntryProvider><AppShell /></WatchlistEntryProvider></RequireAuth>}>
-              <Route path="/" element={<HomePage />} />
+              <Route path="/onboarding" element={<OnboardingPage />} />
               <Route path="/watchlist" element={<WatchlistPage />} />
-              <Route path="/media/:mediaId" element={<TitlePage />} />
-              <Route path="/title/:mediaId" element={<TitlePage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
-            <Route path="*" element={<Navigate to="/watchlist" replace />} />
+
+            {/* Public discovery routes — never redirect to /auth. An anonymous
+                 session is ensured in the background for Edge Function calls. */}
+            <Route element={<EnsureAnonSession />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/media/:mediaId" element={<TitlePage />} />
+              <Route path="/title/:mediaId" element={<TitlePage />} />
+              {/* Future discovery routes stay public: /browse, /trending, /analytics, /schedule */}
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>

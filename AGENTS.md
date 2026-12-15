@@ -91,6 +91,12 @@ R1 is highest priority and R5 is lowest. Sort highest priority first with `rank 
 - **Edge Function JWT verification** - Edge Functions that perform their own authentication (e.g. `media-search`, `media-detail`) must set `verify_jwt = false` in `supabase/config.toml`. The Edge Function code handles JWT validation via `requireUser()` rather than relying on Supabase Edge Runtime JWT verification.
 - **Edge Function error handling** - All Edge Function handlers must wrap their logic in try/catch and return errors via `errorResponse()` which includes CORS headers, ensuring CORS headers are present even on error responses.
 
+### Browser QA Gate
+
+- **Public discovery routes must never redirect to `/auth`.** `/` (Globe homepage), `/media/:mediaId`, `/title/:mediaId`, and future discovery routes (`/browse`, `/trending`, `/analytics`, `/schedule`) must stay public. Only personal routes (`/watchlist`, `/onboarding`, `/settings`) are gated behind `/auth`.
+- **If the browser lands on `/auth` when testing `/`, that is a FAIL** — do not treat `/auth` as a passing screenshot. Verify the URL stays on `/`, the WebGL `<canvas>` is rendered with visible dimensions, and `media-globe` returns HTTP 200.
+- **Anonymous sign-in on public routes:** When a Supabase session is needed for Edge Function calls on a public route, the app calls `supabase.auth.signInAnonymously()` in the background (anonymous sign-ins are enabled on Mumbai). The user is never redirected to `/auth` just to browse the globe.
+
 ## Verification and Git Workflow
 
 Run these verification commands from the repository root:

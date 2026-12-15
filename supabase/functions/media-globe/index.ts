@@ -1,4 +1,4 @@
-import { requireUser, serviceClient } from "../_shared/auth.ts";
+import { serviceClient } from "../_shared/auth.ts";
 import {
   errorResponse,
   HttpError,
@@ -224,7 +224,6 @@ Deno.serve(async (request) => {
   if (options) return options;
   try {
     requireMethod(request, "GET");
-    await requireUser(request);
 
     const url = new URL(request.url);
     const category = url.searchParams.get("category") ?? "all";
