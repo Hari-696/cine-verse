@@ -211,6 +211,11 @@ export function parseMediaSummary(value: unknown, path = "media"): MediaSummaryD
     year: nullableInteger(input.year, `${path}.year`),
     source,
     matchedSeason: nullableString(input.matchedSeason, `${path}.matchedSeason`),
+    originCountries: strings(input.originCountries, `${path}.originCountries`),
+    originalLanguage: nullableString(
+      input.originalLanguage,
+      `${path}.originalLanguage`,
+    ),
   };
 }
 

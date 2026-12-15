@@ -5,6 +5,7 @@ import {
   normalizeTmdbSeasons,
   totalSeasonEpisodes,
 } from "./media-detail.ts";
+import { isJapaneseAnimation } from "./normalize.ts";
 
 function assertEquals(actual: unknown, expected: unknown): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -12,6 +13,10 @@ function assertEquals(actual: unknown, expected: unknown): void {
       `Expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual)}`,
     );
   }
+}
+
+function assert(condition: unknown, message = "Expected condition to be true"): void {
+  if (!condition) throw new Error(message);
 }
 
 Deno.test("TMDB detail normalization extracts cast, creators, trailer, and recommendations", () => {
@@ -342,4 +347,95 @@ Deno.test("AniList detail normalization sanitizes metadata and keeps rich anime 
   assertEquals(detail.totalEpisodes, 24);
   assertEquals(detail.recommendations[0]?.id, "anilist:anime:43");
   assertEquals(detail.externalStreamingLinks[0]?.notes, "Official");
+});
+
+Deno.test("normalizeTmdbDetail hydrates full TMDB TV detail", () => {
+  const body = {
+    id: 123,
+    media_type: "tv",
+    name: "Bleach",
+    original_name: "BLEACH",
+    original_language: "ja",
+    origin_country: ["JP"],
+    status: "Ended",
+    overview: "A shonen anime.",
+    number_of_episodes: 366,
+    number_of_seasons: 16,
+    episode_run_time: [24],
+    runtime: null,
+    vote_average: 8.3,
+    genres: [{ id: 16, name: "Animation" }, { id: 10765, name: "Sci-Fi" }],
+    production_companies: [
+      { id: 10, name: "Studio Pierrot" },
+    ],
+    networks: [],
+    created_by: [],
+    seasons: [
+      {
+        season_number: 1,
+        name: "Season 1",
+        episode_count: 25,
+        air_date: "2004-10-05",
+        poster_path: "/s1.jpg",
+      },
+      {
+        season_number: 2,
+        name: "Season 2",
+        episode_count: 25,
+        air_date: "2006-01-03",
+        poster_path: "/s2.jpg",
+      },
+    ],
+    videos: { results: [] },
+    recommendations: { results: [] },
+    credits: { cast: [], crew: [] },
+  } as Record<string, unknown>;
+
+  const detail = normalizeTmdbDetail(body, "tv");
+
+  assertEquals(detail.runtimeMinutes, 24);
+  assertEquals(detail.episodeCount, 366);
+  assertEquals(detail.seasonCount, 16);
+  assertEquals(detail.totalEpisodes, 50);
+  assertEquals(detail.genres, ["Animation", "Sci-Fi"]);
+  assertEquals(detail.seasons.length, 2);
+  assertEquals(detail.seasons[0]?.seasonNumber, 1);
+  assertEquals(detail.seasons[0]?.episodeCount, 25);
+  assertEquals(detail.seasons[1]?.seasonNumber, 2);
+});
+
+Deno.test("isJapaneseAnimation classifies Japanese animated TV as Anime", () => {
+  const japaneseTv = {
+    kind: "tv" as const,
+    genres: ["Animation", "Sci-Fi"],
+    originCountries: ["JP"],
+    originalLanguage: "ja",
+  };
+  assert(
+    isJapaneseAnimation(
+      japaneseTv.kind,
+      japaneseTv.genres,
+      japaneseTv.originCountries,
+      japaneseTv.originalLanguage,
+    ),
+    "Japanese animated TV should classify as Anime",
+  );
+
+  // Not Japanese → not Anime even with Animation genre.
+  assert(
+    !isJapaneseAnimation("tv", ["Animation"], ["US"], "en"),
+    "US animated TV should not classify as Anime",
+  );
+
+  // Japanese but not Animation → not Anime.
+  assert(
+    !isJapaneseAnimation("tv", ["Drama"], ["JP"], "ja"),
+    "Japanese live-action TV should not classify as Anime",
+  );
+
+  // Already anime kind → Anime.
+  assert(
+    isJapaneseAnimation("anime", [], [], null),
+    "Anime kind should always classify as Anime",
+  );
 });

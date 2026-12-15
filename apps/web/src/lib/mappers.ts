@@ -119,6 +119,8 @@ export function mapWatchlistMediaRow(row: WatchlistMediaRow): MediaSummaryDTO {
     is_anime_movie: row.is_anime_movie ?? false,
     source: row.canonical_source as MediaSummaryDTO["source"],
     matchedSeason: null,
+    originCountries: row.origin_countries ?? [],
+    originalLanguage: null,
   };
 }
 

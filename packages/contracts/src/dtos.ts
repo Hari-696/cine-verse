@@ -30,6 +30,8 @@ export interface MediaSummaryDTO {
   source: UpstreamSource;
   matchedSeason: string | null;
   is_anime_movie: boolean;
+  originCountries: string[];
+  originalLanguage: string | null;
 }
 
 export interface PersonCreditDTO {

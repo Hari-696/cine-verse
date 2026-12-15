@@ -13,11 +13,35 @@ export function formatDate(value: string | null, includeYear = true): string {
 export function formatMediaTypeLabel(
   kind: "movie" | "tv" | "anime",
   isAnimeMovie: boolean,
+  originCountries: string[] = [],
+  originalLanguage: string | null = null,
+  genres: string[] = [],
 ): string {
   if (kind === "anime" && isAnimeMovie) return "Anime-Movie";
   if (kind === "anime") return "Anime";
+  if (
+    kind === "tv" &&
+    isJapaneseAnimation(kind, genres, originCountries, originalLanguage)
+  ) {
+    return "Anime";
+  }
   if (kind === "movie") return "Movie";
   return "Series";
+}
+
+/** Mirrors the edge-side rule: Animation genre + Japanese language/country. */
+function isJapaneseAnimation(
+  kind: "movie" | "tv" | "anime",
+  genres: string[],
+  originCountries: string[],
+  originalLanguage: string | null,
+): boolean {
+  if (kind === "anime") return true;
+  const hasAnimation = genres.some((genre) => /^animation$/i.test(genre));
+  const isJapanese =
+    originalLanguage?.toLowerCase() === "ja" ||
+    originCountries.includes("JP");
+  return hasAnimation && isJapanese;
 }
 
 export function formatRuntime(minutes: number | null): string | null {

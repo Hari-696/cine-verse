@@ -154,7 +154,13 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
                 Type
               </dt>
               <dd className="col-span-2 text-sm text-zinc-500 dark:text-zinc-400">
-                {formatMediaTypeLabel(item.kind, item.is_anime_movie)}
+                {formatMediaTypeLabel(
+                  item.kind,
+                  item.is_anime_movie,
+                  item.originCountries,
+                  item.originalLanguage,
+                  item.genres,
+                )}
               </dd>
               <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 {item.kind === "movie" ? "Runtime" : "Episodes"}
@@ -200,7 +206,14 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
                 Country / Language
               </dt>
               <dd className="col-span-2 text-sm text-zinc-500 dark:text-zinc-400">
-                {item.watchProviderCountry ?? "Not listed"}
+                {[
+                  ...item.originCountries,
+                  item.originalLanguage
+                    ? item.originalLanguage.toUpperCase()
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" / ") || "Not listed"}
               </dd>
               <dt className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 Studios / Directors

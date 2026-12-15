@@ -95,6 +95,20 @@ function positiveInteger(value: unknown): number | null {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
+/** A cached row is hydrated enough to skip an upstream detail refresh. */
+function isCatalogRowHydrated(
+  row: CatalogMediaRow,
+  kind: "movie" | "tv" | "anime",
+): boolean {
+  if (!text(row.status)) return false;
+  if (kind === "tv" || kind === "anime") {
+    if (row.episode_count === null) return false;
+    if (row.season_count === null) return false;
+    if (!row.media_studios?.length) return false;
+  }
+  return true;
+}
+
 function tmdbImage(path: unknown, width: "w185" | "w500" | "w1280"): string | null {
   const value = text(path);
   return value ? `https://image.tmdb.org/t/p/${width}${value}` : null;
@@ -316,6 +330,55 @@ async function persistTmdbProviders(
   if (error) throw error;
 }
 
+async function persistTmdbStudios(
+  mediaId: string,
+  body: Record<string, unknown>,
+): Promise<void> {
+  const candidateLists = [
+    list(body.production_companies),
+    list(body.networks),
+    list(body.created_by),
+  ];
+  const rows = deduplicateUpsertRows(
+    candidateLists.flat().flatMap((studio) => {
+      const id = numberValue(studio.id);
+      const name = text(studio.name);
+      if (id === null || name === null) return [];
+      return [{ source: "tmdb", external_id: String(id), name }];
+    }),
+    ["source", "external_id"],
+    (existing, incoming) => ({
+      ...existing,
+      name: existing.name || incoming.name,
+    }),
+  );
+  if (rows.length === 0) return;
+  const { data, error: studioError } = await serviceClient().from("studios").upsert(
+    rows,
+    { onConflict: "source,external_id" },
+  ).select("id, external_id");
+  if (studioError) throw studioError;
+  const mediaStudioRows = deduplicateUpsertRows(
+    (data ?? []).map((studio) => ({
+      media_id: mediaId,
+      studio_id: String(studio.external_id),
+      is_primary: true,
+    })),
+    ["media_id", "studio_id"],
+    (existing, incoming) => ({
+      ...existing,
+      is_primary: existing.is_primary || incoming.is_primary,
+    }),
+  );
+  if (mediaStudioRows.length > 0) {
+    const { error: linkError } = await serviceClient().from("media_studios").upsert(
+      mediaStudioRows,
+      { onConflict: "media_id,studio_id" },
+    );
+    if (linkError) throw linkError;
+  }
+}
+
 interface TmdbRefreshResult {
   warnings: string[];
   watchProviderCountry: string;
@@ -352,13 +415,19 @@ async function refreshTmdb(
     release_date: releaseDate,
     year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
     origin_countries: tmdbOriginCountries(body, kind),
+    original_language: kind === "tv" ? text(body.original_language) : null,
     runtime_minutes: rich.runtimeMinutes,
     episode_count: kind === "tv" ? rich.episodeCount : null,
+    season_count: kind === "tv" ? rich.seasonCount : null,
+    status: text(body.status),
     vote_average: rich.voteAverage,
     trailer_youtube_id: rich.trailerYoutubeId ?? row.trailer_youtube_id,
     genres: rich.genres,
   }).eq("id", row.id);
   if (error) throw error;
+
+  // Persist TMDB production studios (companies, then networks, then creators).
+  await persistTmdbStudios(row.id, body);
 
   const credits = record(body.credits);
   await persistTmdbCredits(row.id, credits);
@@ -556,15 +625,16 @@ function detailResponse(
     source: row.canonical_source,
     matchedSeason: null,
     originCountries: row.origin_countries ?? [],
+    originalLanguage: row.original_language ?? null,
     genres: animeRich?.genres ?? tmdbRich?.genres ?? row.genres,
     runtimeMinutes: row.runtime_minutes,
     episodeCount: row.episode_count,
     totalEpisodes,
-    seasonCount: seasons.length > 0 ? seasons.length : tmdbRich?.seasonCount ?? null,
+    seasonCount: tmdbRich?.seasonCount ?? (seasons.length > 0 ? seasons.length : null),
     seasons,
     voteAverage: row.vote_average === null ? null : Number(row.vote_average),
     averageScore: animeRich?.averageScore ?? null,
-    status: animeRich?.status ?? null,
+    status: row.status ?? animeRich?.status ?? null,
     nextAiringEpisode: animeRich?.nextAiringEpisode ?? null,
     trailerYoutubeId: row.trailer_youtube_id,
     studios: animeRich?.studios.length
@@ -663,15 +733,22 @@ Deno.serve(async (request) => {
     const resolvedAnilistId = positiveInteger(anilist?.external_id) ??
       positiveInteger(representative?.anilist_id);
 
+    // Only take the 24h cache fast-path when the cached row is actually
+    // hydrated (status + TV/anime episode/season/studio detail). Otherwise
+    // refresh from upstream even if the row was recently updated.
+    const isHydrated = isCatalogRowHydrated(initial, initial.kind);
+    const skipTmdb = !tmdb || (isFresh && isHydrated);
+    const skipAnime = resolvedAnilistId === null || (isFresh && isHydrated);
+
     let warnings: string[] = [];
     let watchProviderCountry = country;
     let tmdbRich: TmdbRichDetail | null = null;
     let animeRich: AniListRichDetail | null = null;
 
-    // Parallel refresh of TMDB and AniList (skip if cache is fresh)
+    // Parallel refresh of TMDB and AniList (skip if cache is fresh & hydrated)
     let tmdbDuration = 0;
     let animeDuration = 0;
-    const refreshTmdbPromise = isFresh || !tmdb
+    const refreshTmdbPromise = skipTmdb
       ? Promise.resolve({
         warnings: [] as string[],
         watchProviderCountry: country as string,
@@ -689,7 +766,7 @@ Deno.serve(async (request) => {
         tmdbDuration = Date.now() - t;
         return result;
       })();
-    const refreshAnimePromise = isFresh || resolvedAnilistId === null
+    const refreshAnimePromise = skipAnime
       ? Promise.resolve({
         warnings: [] as string[],
         rich: null as AniListRichDetail | null,

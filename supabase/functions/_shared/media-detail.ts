@@ -214,8 +214,12 @@ export function normalizeTmdbDetail(
     const person = tmdbPerson(entry, "crew");
     return person ? [person] : [];
   }).slice(0, 8);
-  const runtimes = list(body.episode_run_time);
-  const runtime = numberValue(body.runtime) ?? numberValue(runtimes[0]);
+  const rawRuntimes: unknown[] = Array.isArray(body.episode_run_time)
+    ? body.episode_run_time
+    : [];
+  const firstEpisodeRuntime = numberValue(rawRuntimes[0]);
+  const lastEpisodeRuntime = numberValue(record(body.last_episode_to_air).runtime);
+  const runtime = numberValue(body.runtime) ?? firstEpisodeRuntime ?? lastEpisodeRuntime;
   const seasons = kind === "tv" ? normalizeTmdbSeasons(body.seasons) : [];
 
   return {
@@ -228,10 +232,8 @@ export function normalizeTmdbDetail(
     totalEpisodes: kind === "tv" && seasons.length > 0
       ? totalSeasonEpisodes(seasons)
       : null,
-    seasonCount: kind === "tv" && seasons.length > 0
-      ? seasons.length
-      : kind === "tv"
-      ? nonNegativeInteger(body.number_of_seasons)
+    seasonCount: kind === "tv"
+      ? nonNegativeInteger(body.number_of_seasons) ?? seasons.length
       : null,
     seasons,
     voteAverage: numberValue(body.vote_average),

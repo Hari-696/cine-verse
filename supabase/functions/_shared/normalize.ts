@@ -650,6 +650,26 @@ export function isAnimeSeriesFormat(
     SERIES_FORMATS.has(format.toUpperCase());
 }
 
+/**
+ * Classify a title as Japanese animation when it carries the Animation genre
+ * and is Japanese by original language or origin country. Mirrors the
+ * Anime-Movie rule for Japanese animated films but applies to TV series too.
+ */
+export function isJapaneseAnimation(
+  kind: "movie" | "tv" | "anime",
+  genres: readonly string[],
+  originCountries: readonly string[],
+  originalLanguage: string | null,
+): boolean {
+  if (kind === "anime") return true;
+  const hasAnimation = genres.some(
+    (genre) => /^animation$/i.test(genre),
+  );
+  const isJapanese = originalLanguage?.toLowerCase() === "ja" ||
+    originCountries.includes("JP");
+  return hasAnimation && isJapanese;
+}
+
 interface CollectedMedia {
   media: AniListMedia;
   order: number;

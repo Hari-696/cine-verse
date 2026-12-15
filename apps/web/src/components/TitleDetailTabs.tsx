@@ -144,7 +144,13 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
       <header className="mb-6">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan">
-            {formatMediaTypeLabel(item.kind, item.is_anime_movie)}
+            {formatMediaTypeLabel(
+              item.kind,
+              item.is_anime_movie,
+              item.originCountries,
+              item.originalLanguage,
+              item.genres,
+            )}
           </span>
           {airingStatus && (
             <span className="rounded-full border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-100">

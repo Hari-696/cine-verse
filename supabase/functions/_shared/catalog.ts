@@ -171,8 +171,11 @@ export interface CatalogMediaRow {
   release_date: string | null;
   year: number | null;
   origin_countries: string[];
+  original_language: string | null;
   runtime_minutes: number | null;
   episode_count: number | null;
+  season_count: number | null;
+  status: string | null;
   vote_average: number | null;
   trailer_youtube_id: string | null;
   genres: string[];
@@ -245,7 +248,7 @@ export async function loadCatalogMedia(id: string): Promise<CatalogMediaRow | nu
     .from("media_items")
     .select(`
       id, kind, title, original_title, overview, poster_url, backdrop_url,
-      release_date, year, origin_countries, updated_at, runtime_minutes, episode_count, vote_average,
+      release_date, year, origin_countries, original_language, updated_at, runtime_minutes, episode_count, season_count, status, vote_average,
       trailer_youtube_id, genres, canonical_source,
       media_external_ids(source, external_id, media_kind),
       anime_series_members(anilist_id, is_representative),
