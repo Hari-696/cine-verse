@@ -36,6 +36,7 @@ function summaryColumns(summary: MediaSummary) {
     release_date: summary.releaseDate,
     year: summary.year,
     origin_countries: summary.originCountries,
+    original_language: summary.originalLanguage,
     canonical_source: summary.source,
   };
 }

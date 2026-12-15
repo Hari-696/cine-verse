@@ -19,6 +19,7 @@ export interface TmdbSearchResult {
   name?: string | null;
   original_title?: string | null;
   original_name?: string | null;
+  original_language?: string | null;
   overview?: string | null;
   poster_path?: string | null;
   backdrop_path?: string | null;
@@ -113,6 +114,7 @@ export interface MediaSummary {
   year: number | null;
   matchedSeason: string | null;
   originCountries: string[];
+  originalLanguage: string | null;
   is_anime_movie: boolean;
 }
 
@@ -328,6 +330,7 @@ export function normalizeAniListMedia(
       (releaseDate ? Number(releaseDate.slice(0, 4)) : null),
     matchedSeason,
     originCountries,
+    originalLanguage: "ja",
     is_anime_movie: media.format === "MOVIE",
   };
 }
@@ -374,6 +377,7 @@ export function normalizeTmdbSearchResult(
     year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
     matchedSeason,
     originCountries,
+    originalLanguage: nonEmpty(result.original_language),
     is_anime_movie: kind === "movie" && originCountries.includes("JP"),
   };
 }

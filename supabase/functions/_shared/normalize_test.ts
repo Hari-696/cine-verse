@@ -84,6 +84,7 @@ Deno.test("normalizes TMDB summaries and image sizes", () => {
     year: 2024,
     matchedSeason: null,
     originCountries: [],
+    originalLanguage: null,
     is_anime_movie: false,
   });
   assertEquals(
@@ -110,6 +111,7 @@ Deno.test("normalizes standalone anime, partial dates, and AniList HTML", () => 
   assertEquals(summary.posterUrl, "https://anilist.co/poster.jpg");
   assertEquals(summary.matchedSeason, null);
   assertEquals(summary.originCountries, ["JP"]);
+  assertEquals(summary.originalLanguage, "ja");
 });
 
 Deno.test("clusters only allowed formats over undirected PREQUEL/SEQUEL edges recursively", () => {

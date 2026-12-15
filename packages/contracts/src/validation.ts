@@ -55,6 +55,11 @@ function nullableString(value: unknown, path: string): string | null {
   return string(value, path);
 }
 
+function optionalString(value: unknown, path: string): string | null | undefined {
+  if (value === undefined) return undefined;
+  return nullableString(value, path);
+}
+
 function httpUrl(value: unknown, path: string): string {
   const result = string(value, path);
   if (!/^https?:\/\/[^\s]+$/i.test(result)) fail(path, "an HTTP(S) URL");
@@ -211,8 +216,10 @@ export function parseMediaSummary(value: unknown, path = "media"): MediaSummaryD
     year: nullableInteger(input.year, `${path}.year`),
     source,
     matchedSeason: nullableString(input.matchedSeason, `${path}.matchedSeason`),
-    originCountries: strings(input.originCountries, `${path}.originCountries`),
-    originalLanguage: nullableString(
+    originCountries: input.originCountries === undefined
+      ? []
+      : strings(input.originCountries, `${path}.originCountries`),
+    originalLanguage: optionalString(
       input.originalLanguage,
       `${path}.originalLanguage`,
     ),
