@@ -50,7 +50,13 @@ export async function tmdbFetch<T>(
     throw new HttpError(502, "TMDB_UNAVAILABLE", "TMDB is temporarily unavailable.");
   }
   if (!response.ok) {
-    console.error("TMDB upstream status", response.status);
+    let bodyText: string;
+    try {
+      bodyText = await response.text();
+    } catch {
+      bodyText = "<unreadable response body>";
+    }
+    console.error("TMDB upstream status", response.status, "body:", bodyText);
     throw new HttpError(
       response.status === 429 ? 503 : 502,
       response.status === 429 ? "TMDB_RATE_LIMITED" : "TMDB_ERROR",

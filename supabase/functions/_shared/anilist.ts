@@ -46,7 +46,7 @@ const SEARCH_QUERY = `
   query CineVerseAnimeSearch($search: String!, $page: Int!, $perPage: Int!, $format: [MediaFormat]) {
     Page(page: $page, perPage: $perPage) {
       pageInfo { currentPage hasNextPage }
-      media(search: $search, type: ANIME, sort: [SEARCH_MATCH, POPULARITY_DESC], format_not: $format) {
+      media(search: $search, type: ANIME, sort: [SEARCH_MATCH, POPULARITY_DESC], format_not_in: $format) {
         ${CORE_FIELDS}
         ${RELATIONS}
       }
@@ -308,7 +308,13 @@ async function anilistFetch<T>(
     );
   }
   if (!response.ok) {
-    console.error("AniList upstream status", response.status);
+    let bodyText: string;
+    try {
+      bodyText = await response.text();
+    } catch {
+      bodyText = "<unreadable response body>";
+    }
+    console.error("AniList upstream status", response.status, "body:", bodyText);
     throw new HttpError(
       response.status === 429 ? 503 : 502,
       response.status === 429 ? "ANILIST_RATE_LIMITED" : "ANILIST_ERROR",
@@ -319,7 +325,7 @@ async function anilistFetch<T>(
   }
   const body = await response.json() as AniListResponse<T>;
   if (!body.data || body.errors?.length) {
-    console.error("AniList GraphQL errors", body.errors);
+    console.error("AniList GraphQL errors", body.errors, "query variables:", variables);
     throw new HttpError(
       502,
       "ANILIST_GRAPHQL_ERROR",
