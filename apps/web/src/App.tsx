@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { AuthPage } from "./pages/AuthPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { HomePage } from "./pages/HomePage";
 import { TitlePage } from "./pages/TitlePage";
 import { WatchlistPage } from "./pages/WatchlistPage";
 
@@ -48,8 +49,9 @@ export default function App() {
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
             <Route element={<RequireAuth><WatchlistEntryProvider><AppShell /></WatchlistEntryProvider></RequireAuth>}>
-              <Route path="/" element={<Navigate to="/watchlist" replace />} />
+              <Route path="/" element={<HomePage />} />
               <Route path="/watchlist" element={<WatchlistPage />} />
+              <Route path="/media/:mediaId" element={<TitlePage />} />
               <Route path="/title/:mediaId" element={<TitlePage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>

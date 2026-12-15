@@ -48,6 +48,11 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/media-detail/index.ts"
 
+[functions.media-globe]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/media-globe/index.ts"
+
 [functions.fcm-dispatcher]
 enabled = true
 verify_jwt = false

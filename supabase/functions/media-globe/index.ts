@@ -1,0 +1,254 @@
+import { requireUser, serviceClient } from "../_shared/auth.ts";
+import {
+  errorResponse,
+  HttpError,
+  jsonResponse,
+  positiveInteger,
+  preflight,
+  requireMethod,
+} from "../_shared/http.ts";
+import { tmdbFetch, type TmdbPage } from "../_shared/tmdb.ts";
+
+interface GlobeDot {
+  id: string;
+  title: string;
+  category: "movie" | "tv" | "anime";
+  posterUrl: string | null;
+  countryCode: string;
+  lat: number;
+  lng: number;
+  rating: number | null;
+  year: number | null;
+}
+
+type GlobeKind = GlobeDot["category"];
+
+const GLOBE_CATEGORIES: GlobeKind[] = ["movie", "tv", "anime"];
+
+// Self-contained ISO-3166 country centers so this Edge Function never imports
+// code outside supabase/functions/. Mirrors apps/web/src/data/countryCoords.ts.
+const COUNTRY_COORDS: Record<string, { lat: number; lng: number }> = {
+  AR: { lat: -34.6, lng: -58.4 },
+  AU: { lat: -25.3, lng: 133.8 },
+  AT: { lat: 47.5, lng: 14.2 },
+  BE: { lat: 50.5, lng: 4.2 },
+  BR: { lat: -14.2, lng: -51.9 },
+  CA: { lat: 56.1, lng: -106.3 },
+  CL: { lat: -35.7, lng: -71.5 },
+  CN: { lat: 35.9, lng: 104.1 },
+  CO: { lat: 4.6, lng: -74.1 },
+  CZ: { lat: 49.7, lng: 15.5 },
+  DK: { lat: 56.2, lng: 9.5 },
+  EG: { lat: 26.1, lng: 30.1 },
+  FI: { lat: 61.9, lng: 25.7 },
+  FR: { lat: 46.2, lng: 2.2 },
+  DE: { lat: 51.1, lng: 10.4 },
+  GR: { lat: 39.1, lng: 21.8 },
+  HK: { lat: 22.3, lng: 114.2 },
+  HU: { lat: 47.1, lng: 19.5 },
+  IN: { lat: 20.6, lng: 78.9 },
+  ID: { lat: -0.8, lng: 113.9 },
+  IE: { lat: 53.1, lng: -8.2 },
+  IL: { lat: 31.0, lng: 34.8 },
+  IT: { lat: 41.9, lng: 12.5 },
+  JP: { lat: 36.2, lng: 138.3 },
+  KE: { lat: -0.9, lng: 37.9 },
+  MY: { lat: 4.2, lng: 101.9 },
+  MX: { lat: 23.6, lng: -102.5 },
+  NL: { lat: 52.1, lng: 5.3 },
+  NZ: { lat: -40.9, lng: 174.9 },
+  NG: { lat: 9.1, lng: 8.7 },
+  NO: { lat: 60.4, lng: 8.4 },
+  PH: { lat: 12.8, lng: 121.8 },
+  PL: { lat: 51.9, lng: 19.1 },
+  PT: { lat: 39.4, lng: -8.0 },
+  RO: { lat: 45.9, lng: 24.9 },
+  SA: { lat: 23.4, lng: 45.1 },
+  SG: { lat: 1.4, lng: 103.8 },
+  ZA: { lat: -30.2, lng: 22.9 },
+  KR: { lat: 35.9, lng: 127.8 },
+  ES: { lat: 40.1, lng: -3.7 },
+  SE: { lat: 60.1, lng: 18.6 },
+  CH: { lat: 46.8, lng: 8.2 },
+  TW: { lat: 23.6, lng: 121.0 },
+  TH: { lat: 15.8, lng: 100.8 },
+  TR: { lat: 38.7, lng: 35.2 },
+  AE: { lat: 23.6, lng: 53.7 },
+  GB: { lat: 54.7, lng: -3.5 },
+  US: { lat: 37.1, lng: -95.7 },
+  VN: { lat: 14.1, lng: 108.2 },
+} as const;
+
+const SUPPLEMENT_COUNTRIES: string[] = [
+  "US",
+  "GB",
+  "JP",
+  "KR",
+  "IN",
+  "FR",
+  "DE",
+  "CA",
+  "AU",
+  "BR",
+  "MX",
+  "ES",
+  "IT",
+  "CN",
+];
+
+function tmdbImage(posterPath: string | null | undefined): string | null {
+  if (!posterPath) return null;
+  return `https://image.tmdb.org/t/p/w185${posterPath}`;
+}
+
+function releaseYear(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const year = Number(value.slice(0, 4));
+  return Number.isFinite(year) ? year : null;
+}
+
+async function addTmdbDiscoverDots(
+  kind: "movie" | "tv",
+  countryCode: string,
+  category: string,
+  limit: number,
+  seen: Set<string>,
+  dots: GlobeDot[],
+): Promise<void> {
+  if (category !== "all" && category !== kind) return;
+  if (dots.length >= limit) return;
+  const coords = COUNTRY_COORDS[countryCode];
+  if (!coords) return;
+  try {
+    const page = await tmdbFetch<TmdbPage<Record<string, unknown>>>(
+      `discover/${kind}`,
+      {
+        with_origin_country: countryCode,
+        sort_by: "vote_average.desc",
+        vote_count_gte: 50,
+        page: 1,
+      },
+      21_600,
+    );
+    for (const result of page.results ?? []) {
+      if (dots.length >= limit) break;
+      const id = typeof result.id === "number" ? result.id : Number(result.id);
+      if (!Number.isFinite(id)) continue;
+      const ref = `tmdb:${kind}:${id}`;
+      if (seen.has(ref)) continue;
+      seen.add(ref);
+      dots.push({
+        id: ref,
+        title: (typeof result.title === "string" && result.title) ||
+          (typeof result.name === "string" && result.name) ||
+          "Untitled",
+        category: kind,
+        posterUrl: tmdbImage(
+          typeof result.poster_path === "string" ? result.poster_path : null,
+        ),
+        countryCode,
+        lat: coords.lat,
+        lng: coords.lng,
+        rating: typeof result.vote_average === "number" ? result.vote_average : null,
+        year: releaseYear(
+          typeof result.release_date === "string"
+            ? result.release_date
+            : typeof result.first_air_date === "string"
+            ? result.first_air_date
+            : null,
+        ),
+      });
+    }
+  } catch (error) {
+    // Upstream discovery is best-effort; one country's failure must not skip
+    // the rest of the globe.
+    console.error(`TMDB discover ${kind}/${countryCode} failed`, error);
+  }
+}
+
+Deno.serve(async (request) => {
+  const options = preflight(request);
+  if (options) return options;
+  try {
+    requireMethod(request, "GET");
+    await requireUser(request);
+
+    const url = new URL(request.url);
+    const category = url.searchParams.get("category") ?? "all";
+    const limit = positiveInteger(url.searchParams.get("limit"), 300, 800);
+    if (!GLOBE_CATEGORIES.includes(category as GlobeKind) && category !== "all") {
+      throw new HttpError(
+        400,
+        "INVALID_CATEGORY",
+        "Category must be all, movie, tv, or anime.",
+      );
+    }
+
+    const dots: GlobeDot[] = [];
+    const seen = new Set<string>();
+
+    // 1. Cached catalog rows that carry a known origin country.
+    const { data: rows, error } = await serviceClient()
+      .from("media_items")
+      .select(
+        "id, kind, title, poster_url, release_date, year, vote_average, origin_countries",
+      )
+      .order("vote_average", { ascending: false, nullsFirst: false })
+      .order("release_date", { ascending: false })
+      .limit(limit);
+    if (error) {
+      throw new HttpError(
+        500,
+        "CATALOG_READ_FAILED",
+        "Unable to read the media catalog.",
+      );
+    }
+
+    for (const row of rows ?? []) {
+      if (dots.length >= limit) break;
+      if (category !== "all" && row.kind !== category) continue;
+      const originCountries = row.origin_countries;
+      const countryCode = Array.isArray(originCountries) && originCountries.length > 0
+        ? (originCountries[0] as string)
+        : null;
+      if (!countryCode || !COUNTRY_COORDS[countryCode]) continue;
+      const id = typeof row.id === "string" ? row.id : String(row.id ?? "");
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      dots.push({
+        id,
+        title: typeof row.title === "string" ? row.title : "Untitled",
+        category: row.kind as GlobeKind,
+        posterUrl: typeof row.poster_url === "string" ? row.poster_url : null,
+        countryCode,
+        lat: COUNTRY_COORDS[countryCode].lat,
+        lng: COUNTRY_COORDS[countryCode].lng,
+        rating: typeof row.vote_average === "number" ? row.vote_average : null,
+        year: typeof row.year === "number"
+          ? row.year
+          : releaseYear(row.release_date as string | null),
+      });
+    }
+
+    // 2. Supplement from TMDB discovery by origin country so the globe is
+    //    lively even when the catalog is still empty. Each country fails
+    //    independently and never blocks the response.
+    if (dots.length < limit) {
+      await Promise.allSettled(
+        SUPPLEMENT_COUNTRIES.flatMap((countryCode) => [
+          addTmdbDiscoverDots("movie", countryCode, category, limit, seen, dots),
+          addTmdbDiscoverDots("tv", countryCode, category, limit, seen, dots),
+        ]),
+      );
+    }
+
+    return jsonResponse(
+      request,
+      { dots, count: dots.length, category },
+      200,
+      { "Cache-Control": "private, max-age=300" },
+    );
+  } catch (error) {
+    return errorResponse(request, error);
+  }
+});
