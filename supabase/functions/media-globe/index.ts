@@ -8,6 +8,7 @@ import {
   requireMethod,
 } from "../_shared/http.ts";
 import { tmdbFetch, type TmdbPage } from "../_shared/tmdb.ts";
+import { searchAniList } from "../_shared/anilist.ts";
 
 interface GlobeDot {
   id: string;
@@ -107,18 +108,26 @@ function releaseYear(value: string | null | undefined): number | null {
   return Number.isFinite(year) ? year : null;
 }
 
+/** Deterministic jitter so dots in the same country don't stack on top of each other. */
+function jitter(code: string, index: number): { lat: number; lng: number } {
+  const base = COUNTRY_COORDS[code] ?? { lat: 0, lng: 0 };
+  const offset = (index % 7) - 3; // -3..3
+  const latJitter = offset * 0.18;
+  const lngJitter = offset * 0.28;
+  return { lat: base.lat + latJitter, lng: base.lng + lngJitter };
+}
+
 async function addTmdbDiscoverDots(
   kind: "movie" | "tv",
   countryCode: string,
-  category: string,
+  category: GlobeKind | "all",
   limit: number,
   seen: Set<string>,
   dots: GlobeDot[],
 ): Promise<void> {
   if (category !== "all" && category !== kind) return;
   if (dots.length >= limit) return;
-  const coords = COUNTRY_COORDS[countryCode];
-  if (!coords) return;
+  if (!COUNTRY_COORDS[countryCode]) return;
   try {
     const page = await tmdbFetch<TmdbPage<Record<string, unknown>>>(
       `discover/${kind}`,
@@ -147,8 +156,7 @@ async function addTmdbDiscoverDots(
           typeof result.poster_path === "string" ? result.poster_path : null,
         ),
         countryCode,
-        lat: coords.lat,
-        lng: coords.lng,
+        ...jitter(countryCode, dots.length),
         rating: typeof result.vote_average === "number" ? result.vote_average : null,
         year: releaseYear(
           typeof result.release_date === "string"
@@ -160,9 +168,54 @@ async function addTmdbDiscoverDots(
       });
     }
   } catch (error) {
-    // Upstream discovery is best-effort; one country's failure must not skip
-    // the rest of the globe.
     console.error(`TMDB discover ${kind}/${countryCode} failed`, error);
+  }
+}
+
+async function addAniListDots(
+  category: GlobeKind | "all",
+  limit: number,
+  seen: Set<string>,
+  dots: GlobeDot[],
+): Promise<void> {
+  if (category !== "all" && category !== "anime") return;
+  if (dots.length >= limit) return;
+  try {
+    const page = await searchAniList("", 1);
+    for (const entry of page.items ?? []) {
+      if (dots.length >= limit) break;
+      const id = typeof entry.id === "number" ? entry.id : Number(entry.id);
+      if (!Number.isFinite(id)) continue;
+      const ref = `anilist:${id}`;
+      if (seen.has(ref)) continue;
+      seen.add(ref);
+      const countryCode =
+        typeof entry.countryOfOrigin === "string" && entry.countryOfOrigin &&
+          COUNTRY_COORDS[entry.countryOfOrigin]
+          ? entry.countryOfOrigin
+          : "JP";
+      dots.push({
+        id: ref,
+        title: (typeof entry.title?.english === "string" && entry.title.english) ||
+          (typeof entry.title?.romaji === "string" && entry.title.romaji) ||
+          (typeof entry.title?.native === "string" && entry.title.native) ||
+          "Untitled",
+        category: "anime",
+        posterUrl: typeof entry.coverImage?.extraLarge === "string"
+          ? entry.coverImage.extraLarge
+          : typeof entry.coverImage?.large === "string"
+          ? entry.coverImage.large
+          : null,
+        countryCode,
+        ...jitter(countryCode, dots.length),
+        rating: typeof entry.popularity === "number"
+          ? Math.min(10, Math.round(entry.popularity / 10))
+          : null,
+        year: typeof entry.startDate?.year === "number" ? entry.startDate.year : null,
+      });
+    }
+  } catch (error) {
+    console.error("AniList globe supplement failed", error);
   }
 }
 
@@ -183,6 +236,7 @@ Deno.serve(async (request) => {
         "Category must be all, movie, tv, or anime.",
       );
     }
+    const cat: GlobeKind | "all" = category as GlobeKind | "all";
 
     const dots: GlobeDot[] = [];
     const seen = new Set<string>();
@@ -206,7 +260,7 @@ Deno.serve(async (request) => {
 
     for (const row of rows ?? []) {
       if (dots.length >= limit) break;
-      if (category !== "all" && row.kind !== category) continue;
+      if (cat !== "all" && row.kind !== cat) continue;
       const originCountries = row.origin_countries;
       const countryCode = Array.isArray(originCountries) && originCountries.length > 0
         ? (originCountries[0] as string)
@@ -221,8 +275,7 @@ Deno.serve(async (request) => {
         category: row.kind as GlobeKind,
         posterUrl: typeof row.poster_url === "string" ? row.poster_url : null,
         countryCode,
-        lat: COUNTRY_COORDS[countryCode].lat,
-        lng: COUNTRY_COORDS[countryCode].lng,
+        ...jitter(countryCode, dots.length),
         rating: typeof row.vote_average === "number" ? row.vote_average : null,
         year: typeof row.year === "number"
           ? row.year
@@ -230,14 +283,17 @@ Deno.serve(async (request) => {
       });
     }
 
-    // 2. Supplement from TMDB discovery by origin country so the globe is
-    //    lively even when the catalog is still empty. Each country fails
+    // 2. Supplement with top AniList anime so the anime category is lively even
+    //    when the catalog is empty. Fails independently, never blocks.
+    await addAniListDots(cat, limit, seen, dots);
+
+    // 3. Supplement from TMDB discovery by origin country. Each country fails
     //    independently and never blocks the response.
     if (dots.length < limit) {
       await Promise.allSettled(
         SUPPLEMENT_COUNTRIES.flatMap((countryCode) => [
-          addTmdbDiscoverDots("movie", countryCode, category, limit, seen, dots),
-          addTmdbDiscoverDots("tv", countryCode, category, limit, seen, dots),
+          addTmdbDiscoverDots("movie", countryCode, cat, limit, seen, dots),
+          addTmdbDiscoverDots("tv", countryCode, cat, limit, seen, dots),
         ]),
       );
     }

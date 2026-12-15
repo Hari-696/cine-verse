@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Menu, Filter, Search, User } from "lucide-react";
 import { edgeGet } from "@/lib/edge";
 import { cn } from "@/lib/utils";
 import type { GlobeDot } from "@/components/globe/globeDots";
@@ -13,6 +14,18 @@ const DOCK_CATEGORIES: { label: string; value: "all" | "movie" | "tv" | "anime" 
   { label: "Series", value: "tv" },
   { label: "Anime", value: "anime" },
 ];
+
+function iconButton(children: React.ReactNode, ariaLabel: string) {
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+    >
+      {children}
+    </button>
+  );
+}
 
 export function HomePage() {
   const [activeCategory, setActiveCategory] = useState<"all" | "movie" | "tv" | "anime">(
@@ -40,30 +53,19 @@ export function HomePage() {
     <div className="fixed inset-0 z-0 bg-[var(--background)]">
       <CineGlobe dots={dots} activeCategory={activeCategory} />
 
-      {/* Top-left: Sidebar + Filter buttons slot */}
-      <div className="fixed top-6 left-6 z-50 flex flex-col gap-3">
-        <div
-          className="panel p-4 w-64"
-          aria-label="Sidebar slot"
-        >
-          <h3 className="text-sm font-semibold text-foreground">Sidebar</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Sidebar + filter buttons slot</p>
-        </div>
+      {/* Top-left: Menu + Filter corner triggers */}
+      <div className="fixed top-6 left-6 z-50 flex items-center gap-2">
+        {iconButton(<Menu className="w-5 h-5" />, "aria-label=Open menu")}
+        {iconButton(<Filter className="w-5 h-5" />, "aria-label=Filters")}
       </div>
 
-      {/* Top-right: Search + Profile buttons slot */}
-      <div className="fixed top-6 right-6 z-50 flex flex-col gap-3">
-        <div className="panel p-4 flex flex-col gap-2 w-48" aria-label="Search slot">
-          <h3 className="text-sm font-semibold text-foreground">Search</h3>
-          <p className="text-xs text-muted-foreground">Search + profile buttons slot</p>
-        </div>
-        <div className="panel p-4 flex flex-col gap-2 w-48" aria-label="Profile slot">
-          <h3 className="text-sm font-semibold text-foreground">Profile</h3>
-          <p className="text-xs text-muted-foreground">Profile buttons slot</p>
-        </div>
+      {/* Top-right: Search + Profile corner triggers */}
+      <div className="fixed top-6 right-6 z-50 flex items-center gap-2">
+        {iconButton(<Search className="w-5 h-5" />, "aria-label=Search")}
+        {iconButton(<User className="w-5 h-5" />, "aria-label=Profile")}
       </div>
 
-      {/* Bottom-center: Category Dock slot (interim chips until the 21st.dev dock lands) */}
+      {/* Bottom-center: Category Dock (interim chips until the 21st.dev dock lands) */}
       <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-3">
         <div
           className="panel px-3 py-2 flex flex-wrap items-center gap-1.5 text-xs"

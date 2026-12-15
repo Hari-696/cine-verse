@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
 import { useTheme } from "@/lib/theme";
-import { COUNTRY_CODES, countryCoordsForCode } from "@/data/countryCoords";
+import { countryCoordsForCode } from "@/data/countryCoords";
+import { COUNTRIES_110M } from "@/data/countries-110m";
 import type { GlobeDot } from "./globeDots";
 import { GLOBE_CATEGORY_COLORS } from "./globeDots";
 import { PosterPopover } from "./PosterPopover";
@@ -16,8 +17,8 @@ interface CineGlobeProps {
 }
 
 const BACKGROUND_BY_THEME: Record<"light" | "dark", string> = {
-  light: "#f8fafc",
-  dark: "#0a0a0a",
+  light: "#eef2f7",
+  dark: "#070b14",
 };
 
 const ATMOSPHERE_BY_THEME: Record<"light" | "dark", string> = {
@@ -25,9 +26,19 @@ const ATMOSPHERE_BY_THEME: Record<"light" | "dark", string> = {
   dark: "#4338ca",
 };
 
+// Deep slate-black ocean / elevated dark-slate land in dark mode;
+// clean warm-paper/sky ocean with crisp slate land fills in light mode.
 const POLYGON_CAP_BY_THEME: Record<"light" | "dark", string> = {
-  light: "#e5e7eb",
-  dark: "#1f1f23",
+  light: "#c9d6e8",
+  dark: "#151d2e",
+};
+const POLYGON_BORDER_BY_THEME: Record<"light" | "dark", string> = {
+  light: "rgba(74, 85, 104, 0.55)",
+  dark: "rgba(148, 163, 184, 0.28)",
+};
+const POLYGON_HOVER_BY_THEME: Record<"light" | "dark", string> = {
+  light: "#93c5fd",
+  dark: "#3b82f6",
 };
 
 const initialSize = (): { width: number; height: number } => {
@@ -35,12 +46,18 @@ const initialSize = (): { width: number; height: number } => {
   return { width: window.innerWidth, height: window.innerHeight };
 };
 
+/** Real Natural Earth 110m country features that carry an ISO-3166 code. */
+const COUNTRIES_WITH_CODE = COUNTRIES_110M.features.filter(
+  (feature) => feature.properties?.code,
+);
+
 export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobeProps) {
   const { theme } = useTheme();
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const [size, setSize] = useState(initialSize);
   const [selectedDot, setSelectedDot] = useState<GlobeDot | null>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
+  const [hoveredCountry, setHoveredCountry] = useState<string | null>(null);
   const ignoreNextGlobeClick = useRef(false);
   const autoRotatePaused = useRef(false);
 
@@ -102,15 +119,14 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
       ignoreNextGlobeClick.current = false;
       return;
     }
-      setSelectedDot(null);
-      const controls = globeRef.current?.controls();
-      if (controls && autoRotatePaused.current) {
-        controls.autoRotate = true;
-        autoRotatePaused.current = false;
-      }
-    },
-    [],
-  );
+    setSelectedDot(null);
+    setHoveredCountry(null);
+    const controls = globeRef.current?.controls();
+    if (controls && autoRotatePaused.current) {
+      controls.autoRotate = true;
+      autoRotatePaused.current = false;
+    }
+  }, []);
 
   const handlePolygonClick = useCallback(
     (_polygon: unknown, event: MouseEvent) => {
@@ -123,6 +139,7 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
       const countryCode = polygon.properties?.code;
       if (!countryCode) return;
       setSelectedDot(null);
+      setHoveredCountry(null);
       onCountryFocus?.(countryCode);
       const globe = globeRef.current;
       const country = countryCoordsForCode(countryCode);
@@ -130,14 +147,35 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
       const controls = globe.controls();
       controls.autoRotate = false;
       autoRotatePaused.current = true;
-      globe.pointOfView({ lat: country.lat, lng: country.lng, altitude: 230 }, 900);
+      globe.pointOfView({ lat: country.lat, lng: country.lng, altitude: 1.1 }, 900);
     },
     [onCountryFocus],
+  );
+
+  const handlePolygonHover = useCallback(
+    (polygon: unknown) => {
+      const code =
+        (polygon as { properties?: { code: string } | null })?.properties?.code ??
+        null;
+      setHoveredCountry(code);
+    },
+    [],
   );
 
   const handleClose = useCallback(() => {
     setSelectedDot(null);
   }, []);
+
+  const polygonCapColor = useCallback(
+    (_feature: unknown) => {
+      const code =
+        (_feature as { properties?: { code: string } | null })?.properties
+          ?.code ?? null;
+      if (code === hoveredCountry) return POLYGON_HOVER_BY_THEME[theme];
+      return POLYGON_CAP_BY_THEME[theme];
+    },
+    [theme, hoveredCountry],
+  );
 
   return (
     <div className="fixed inset-0 z-0 bg-[var(--background)]">
@@ -153,36 +191,30 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
         pointLat={(dot) => (dot as GlobeDot).lat}
         pointLng={(dot) => (dot as GlobeDot).lng}
         pointColor={(dot) => GLOBE_CATEGORY_COLORS[(dot as GlobeDot).category]}
-        pointRadius={1.5}
-        pointAltitude={0.05}
-        pointResolution={4}
-        pointsMerge
+        pointRadius={0.35}
+        pointAltitude={0.015}
+        pointResolution={8}
+        pointsMerge={false}
         pointsTransitionDuration={400}
         enablePointerInteraction
         showPointerCursor
         onPointClick={handlePointClick}
         onGlobeClick={handleGlobeClick}
-        polygonsData={COUNTRY_CODES.map((code) => ({
-          type: "Feature",
-          properties: { code },
-          geometry: {
-            type: "Polygon",
-            coordinates: countryRing(code),
-          },
-        }))}
+        polygonsData={COUNTRIES_WITH_CODE}
         polygonGeoJsonGeometry={(feature) =>
           (feature as { geometry: unknown }).geometry as unknown as {
             type: string;
             coordinates: number[];
           }
         }
-        polygonCapColor={POLYGON_CAP_BY_THEME[theme]}
+        polygonCapColor={polygonCapColor}
         polygonSideColor="transparent"
-        polygonStrokeColor={null}
+        polygonStrokeColor={POLYGON_BORDER_BY_THEME[theme]}
         polygonAltitude={0}
         polygonCapCurvatureResolution={2}
         polygonsTransitionDuration={400}
         onPolygonClick={handlePolygonClick}
+        onPolygonHover={handlePolygonHover}
       />
       {selectedDot && anchor && (
         <PosterPopover
@@ -194,22 +226,4 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
       )}
     </div>
   );
-}
-
-/** 8-point ring polygon around a country center, in [lng, lat] GeoJSON order. */
-function countryRing(code: string): [number, number][][] {
-  const country = countryCoordsForCode(code);
-  if (!country) return [[[0, 0]]];
-  const radiusLng = 4.5;
-  const radiusLat = 2.6;
-  const ring: [number, number][] = [];
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * Math.PI * 2;
-    ring.push([
-      country.lng + Math.cos(angle) * radiusLng,
-      country.lat + Math.sin(angle) * radiusLat,
-    ]);
-  }
-  ring.push(ring[0] as [number, number]);
-  return [ring];
 }

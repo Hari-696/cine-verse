@@ -28,9 +28,10 @@ export function AppShell() {
   return (
     <ThemeProvider>
       <div className="app-background w-full max-w-full transition-colors duration-200">
-        <header className="sticky top-0 z-40 w-full max-w-full border-b border-border bg-[var(--glass-bg)] backdrop-blur-md">
+        {location.pathname !== "/" && (
+          <header className="sticky top-0 z-40 w-full max-w-full border-b border-border bg-[var(--glass-bg)] backdrop-blur-md">
           <div className="mx-auto flex h-[72px] w-full min-w-0 max-w-[1480px] items-center gap-3 px-4 sm:gap-6 sm:px-6 lg:px-8">
-            <NavLink to="/watchlist" className="flex shrink-0 items-center gap-2" aria-label="Cine-Verse home">
+            <NavLink to="/" className="flex shrink-0 items-center gap-2" aria-label="Cine-Verse home">
               <CineVerseLogo className="h-8 w-8" />
               <span className="hidden text-lg font-black tracking-[-0.04em] min-[420px]:inline">Cine<span className="text-accent-bright">·Verse</span></span>
             </NavLink>
@@ -93,6 +94,7 @@ export function AppShell() {
             </nav>
           )}
         </header>
+        )}
 
         {profile.error ? (
           <main className="mx-auto max-w-xl px-4 py-20">
