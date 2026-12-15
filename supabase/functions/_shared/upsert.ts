@@ -70,10 +70,10 @@ export function mergeTmdbCreditRows(
   };
 }
 
-export const TMDB_PROVIDER_CONFLICT_COLUMNS = ["tmdb_provider_id"] as const;
+export const TMDB_PROVIDER_CONFLICT_COLUMNS = ["id"] as const;
 
 export interface TmdbProviderUpsertRow {
-  tmdb_provider_id: number;
+  id: number;
   name: string;
   logo_url: string | null;
   display_priority: number;
@@ -92,7 +92,7 @@ export function mergeTmdbProviderRows(
     : incoming;
   const fallback = preferred === existing ? incoming : existing;
   return {
-    tmdb_provider_id: existing.tmdb_provider_id,
+    id: existing.id,
     name: preferred.name !== "Unknown" ? preferred.name : fallback.name,
     logo_url: preferred.logo_url ?? fallback.logo_url,
     display_priority: Math.min(existing.display_priority, incoming.display_priority),

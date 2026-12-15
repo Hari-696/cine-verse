@@ -439,3 +439,181 @@ Deno.test("isJapaneseAnimation classifies Japanese animated TV as Anime", () => 
     "Anime kind should always classify as Anime",
   );
 });
+
+Deno.test("normalizeTmdbDetail hydrates full TMDB movie detail (tmdb:movie:157336)", () => {
+  const body = {
+    id: 157336,
+    media_type: "movie",
+    title: "Interstellar",
+    original_title: "Interstellar",
+    overview:
+      "A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival.",
+    release_date: "2014-11-05",
+    runtime: 169,
+    vote_average: 8.5,
+    vote_count: 10_000,
+    status: "Released",
+    origin_country: ["US", "GB"],
+    original_language: "en",
+    genres: [
+      { id: 12, name: "Adventure" },
+      { id: 878, name: "Science Fiction" },
+    ],
+    production_companies: [
+      { id: 947, name: "Legendary Pictures" },
+      { id: 479, name: "Syncopy" },
+    ],
+    credits: {
+      cast: [{
+        id: 1,
+        name: "Matthew McConaughey",
+        character: "Cooper",
+        profile_path: "/actor.jpg",
+      }],
+      crew: [{
+        id: 2,
+        name: "Christopher Nolan",
+        job: "Director",
+        profile_path: "/director.jpg",
+      }],
+    },
+    videos: {
+      results: [{
+        key: "interstellar-trailer",
+        site: "YouTube",
+        type: "Trailer",
+        official: true,
+      }],
+    },
+    recommendations: {
+      results: [{
+        id: 155,
+        media_type: "movie",
+        title: "The Dark Knight",
+        release_date: "2008-07-18",
+        poster_path: "/dark-knight.jpg",
+      }],
+    },
+    "watch/providers": {
+      results: {
+        US: {
+          flatrate: [{
+            provider_id: 8,
+            provider_name: "Netflix",
+            logo_path: "/netflix.jpg",
+          }],
+        },
+      },
+    },
+  } as Record<string, unknown>;
+
+  const detail = normalizeTmdbDetail(body, "movie");
+
+  assertEquals(detail.runtimeMinutes, 169);
+  assertEquals(detail.episodeCount, null);
+  assertEquals(detail.seasonCount, null);
+  assertEquals(detail.totalEpisodes, null);
+  assertEquals(detail.genres, ["Adventure", "Science Fiction"]);
+  assertEquals(detail.cast.length, 1);
+  assertEquals(detail.cast[0]?.name, "Matthew McConaughey");
+  assertEquals(detail.cast[0]?.characterOrJob, "Cooper");
+  assertEquals(detail.directors.length, 1);
+  assertEquals(detail.directors[0]?.name, "Christopher Nolan");
+  assertEquals(detail.trailerYoutubeId, "interstellar-trailer");
+  assertEquals(detail.recommendations.length, 1);
+  assertEquals(detail.recommendations[0]?.id, "tmdb:movie:155");
+  assertEquals(detail.recommendations[0]?.title, "The Dark Knight");
+  assertEquals(detail.recommendations[0]?.year, 2008);
+  assertEquals(detail.voteAverage, 8.5);
+});
+
+Deno.test("normalizeTmdbDetail hydrates full TMDB TV detail (tmdb:tv:1396)", () => {
+  const body = {
+    id: 1396,
+    media_type: "tv",
+    name: "Breaking Bad",
+    original_name: "Breaking Bad",
+    overview:
+      "A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student.",
+    first_air_date: "2008-01-20",
+    last_air_date: "2013-09-29",
+    number_of_episodes: 62,
+    number_of_seasons: 5,
+    episode_run_time: [45, 47],
+    runtime: null,
+    vote_average: 8.7,
+    vote_count: 5_000,
+    status: "Ended",
+    origin_country: ["US"],
+    original_language: "en",
+    genres: [
+      { id: 18, name: "Drama" },
+      { id: 80, name: "Crime" },
+      { id: 9648, name: "Mystery" },
+    ],
+    production_companies: [
+      { id: 2739, name: "High Bridge Productions" },
+      { id: 293, name: "Sony Pictures Television" },
+    ],
+    networks: [{ id: 213, name: "AMC" }],
+    created_by: [{ id: 1, name: "Vince Gilligan" }],
+    seasons: [
+      {
+        season_number: 1,
+        name: "Season 1",
+        episode_count: 7,
+        air_date: "2008-01-20",
+        poster_path: "/s1.jpg",
+      },
+      {
+        season_number: 2,
+        name: "Season 2",
+        episode_count: 13,
+        air_date: "2009-03-08",
+        poster_path: "/s2.jpg",
+      },
+      {
+        season_number: 3,
+        name: "Season 3",
+        episode_count: 13,
+        air_date: "2010-03-21",
+        poster_path: "/s3.jpg",
+      },
+      {
+        season_number: 4,
+        name: "Season 4",
+        episode_count: 13,
+        air_date: "2011-07-17",
+        poster_path: "/s4.jpg",
+      },
+      {
+        season_number: 5,
+        name: "Season 5",
+        episode_count: 16,
+        air_date: "2012-07-15",
+        poster_path: "/s5.jpg",
+      },
+    ],
+    videos: { results: [] },
+    recommendations: { results: [] },
+    credits: { cast: [], crew: [] },
+  } as Record<string, unknown>;
+
+  const detail = normalizeTmdbDetail(body, "tv");
+
+  assertEquals(detail.runtimeMinutes, 45);
+  assertEquals(detail.episodeCount, 62);
+  assertEquals(detail.seasonCount, 5);
+  assertEquals(detail.totalEpisodes, 62);
+  assertEquals(detail.genres, ["Drama", "Crime", "Mystery"]);
+  assertEquals(detail.voteAverage, 8.7);
+  assertEquals(detail.seasons.length, 5);
+  assertEquals(detail.seasons.map((season) => season.seasonNumber), [1, 2, 3, 4, 5]);
+  assertEquals(detail.seasons.map((season) => season.episodeCount), [7, 13, 13, 13, 16]);
+  assertEquals(detail.seasons[0]?.seasonNumber, 1);
+  assertEquals(detail.seasons[0]?.episodeCount, 7);
+  assertEquals(detail.seasons[4]?.seasonNumber, 5);
+  assertEquals(detail.seasons[4]?.episodeCount, 16);
+  assertEquals(detail.seasons[0]?.airYear, 2008);
+  assertEquals(detail.seasons[4]?.airYear, 2012);
+});

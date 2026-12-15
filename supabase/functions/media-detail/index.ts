@@ -237,7 +237,7 @@ async function persistTmdbProviders(
       if (id === null || !Number.isInteger(id) || id <= 0) return [];
       const displayPriority = numberValue(provider.display_priority);
       return [{
-        tmdb_provider_id: id,
+        id,
         name: text(provider.provider_name) ?? "Unknown provider",
         logo_url: tmdbImage(provider.logo_path, "w500"),
         display_priority: displayPriority !== null && Number.isInteger(displayPriority)
@@ -255,7 +255,7 @@ async function persistTmdbProviders(
     .upsert(providerRows, { onConflict: TMDB_PROVIDER_CONFLICT_COLUMNS.join(",") });
   if (providerError) throw providerError;
   const coverageRows = deduplicateUpsertRows(
-    providerRows.map((provider) => ({ provider_id: provider.tmdb_provider_id, country })),
+    providerRows.map((provider) => ({ provider_id: provider.id, country })),
     ["provider_id", "country"],
   );
   const { error: coverageError } = await serviceClient().from("watch_provider_coverage")
@@ -322,7 +322,7 @@ async function persistTmdbStudios(
   const mediaStudioRows = deduplicateUpsertRows(
     (data ?? []).map((studio) => ({
       media_id: mediaId,
-      studio_id: String(studio.external_id),
+      studio_id: String(studio.id),
       is_primary: true,
     })),
     ["media_id", "studio_id"],
@@ -662,11 +662,12 @@ Deno.serve(async (request) => {
   const startTime = Date.now();
   const options = preflight(request);
   if (options) return options;
+  const url = new URL(request.url);
+  const mediaRef = url.searchParams.get("id") ?? "";
   try {
     requireMethod(request, "GET");
     const auth = await requireUser(request);
-    const url = new URL(request.url);
-    const reference = parseMediaRef(url.searchParams.get("id") ?? "");
+    const reference = parseMediaRef(mediaRef);
     const country = await resolveCountry(request, auth);
 
     const initial = await resolveCatalogMedia(reference);
@@ -768,6 +769,14 @@ Deno.serve(async (request) => {
       { "Server-Timing": timing },
     );
   } catch (error) {
+    console.error(
+      "media-detail handler failed",
+      {
+        mediaRef,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      },
+    );
     return errorResponse(request, error);
   }
 });

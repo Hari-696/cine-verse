@@ -12,25 +12,25 @@ import {
 Deno.test("TMDB provider metadata deduplicates by provider id and keeps the highest priority", () => {
   const rows: TmdbProviderUpsertRow[] = [
     {
-      tmdb_provider_id: 8,
+      id: 8,
       name: "Netflix duplicate",
       logo_url: null,
       display_priority: 50,
     },
     {
-      tmdb_provider_id: 8,
+      id: 8,
       name: "Netflix",
       logo_url: "https://image.tmdb.org/t/p/w500/netflix.jpg",
       display_priority: 10,
     },
     {
-      tmdb_provider_id: 8,
+      id: 8,
       name: "Netflix",
       logo_url: null,
       display_priority: 20,
     },
     {
-      tmdb_provider_id: 3,
+      id: 3,
       name: "Apple TV",
       logo_url: null,
       display_priority: 30,
@@ -43,7 +43,7 @@ Deno.test("TMDB provider metadata deduplicates by provider id and keeps the high
     mergeTmdbProviderRows,
   );
   if (unique.length !== 2) throw new Error("Expected duplicate providers to be removed");
-  const netflix = unique.find((provider) => provider.tmdb_provider_id === 8);
+  const netflix = unique.find((provider) => provider.id === 8);
   if (netflix?.name !== "Netflix" || netflix?.display_priority !== 10) {
     throw new Error("Highest-priority provider metadata was not retained");
   }
@@ -51,7 +51,7 @@ Deno.test("TMDB provider metadata deduplicates by provider id and keeps the high
     throw new Error("Provider logo metadata was not merged");
   }
 
-  const keys = unique.map((provider) => String(provider.tmdb_provider_id));
+  const keys = unique.map((provider) => String(provider.id));
   if (new Set(keys).size !== keys.length) {
     throw new Error("Provider upsert payload contains a duplicate conflict key");
   }
@@ -60,13 +60,13 @@ Deno.test("TMDB provider metadata deduplicates by provider id and keeps the high
 Deno.test("distinct TMDB provider IDs sharing one display name remain distinct", () => {
   const rows: TmdbProviderUpsertRow[] = [
     {
-      tmdb_provider_id: 9,
+      id: 9,
       name: "Amazon Prime Video",
       logo_url: null,
       display_priority: 10,
     },
     {
-      tmdb_provider_id: 10,
+      id: 10,
       name: "Amazon Prime Video",
       logo_url: null,
       display_priority: 20,
