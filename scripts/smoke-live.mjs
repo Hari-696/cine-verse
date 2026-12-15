@@ -130,7 +130,7 @@ async function checkCategory(
     }
 
     const id = String(items[0].id);
-    const encodedId = encodeURIComponent(id);
+    const encodedId = id;
 
     const detail = await fetchJson(env, token, "media-detail", {
       id: encodedId,
