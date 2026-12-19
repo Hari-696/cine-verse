@@ -103,6 +103,7 @@ R1 is highest priority and R5 is lowest. Sort highest priority first with `rank 
   5. All 4 category dock buttons (`All`, `Movies`, `Series`, `Anime`) are visible and not clipped — each button's `getBoundingClientRect()` lies fully within the viewport.
   6. Clicking a globe dot opens the `PosterPopover`.
 - **Anonymous sign-in on public routes:** When a Supabase session is needed for Edge Function calls on a public route, the app calls `supabase.auth.signInAnonymously()` in the background (anonymous sign-ins are enabled on Mumbai). The user is never redirected to `/auth` just to browse the globe.
+- **Public discovery routes render inside `WatchlistEntryProvider`** (mounted by `EnsureAnonSession` in `App.tsx`) so `TitleSidebar` and `TitleDetailTabs`' `WatchlistPosterAction` can open the watchlist entry editor on public title pages — anonymous sessions carry a real `auth.uid()`, so caller-scoped watchlist RPCs accept them, and `+` buttons stay disabled while membership is `"unknown"`. Keep the provider on any new public route group that renders watchlist actions; personal routes keep their own provider inside `RequireAuth` and the groups are disjoint, so providers never nest.
 
 ## Verification and Git Workflow
 

@@ -52,7 +52,17 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 /** Ensures an anonymous Supabase session exists on public discovery routes so
  * Edge Function calls (e.g. media-globe, media-detail) succeed without
  * redirecting the user to /auth. Sign-in happens in the background and never
- * blocks rendering. Anonymous sign-ins are already enabled on Mumbai. */
+ * blocks rendering. Anonymous sign-ins are already enabled on Mumbai.
+ *
+ * Also mounts WatchlistEntryProvider for the whole public route group so
+ * TitleSidebar and TitleDetailTabs' WatchlistPosterAction can open the
+ * watchlist entry editor on public title pages. Anonymous sessions carry a
+ * real auth.uid(), so caller-scoped watchlist RPCs accept them; + buttons
+ * stay disabled while membership is "unknown" (query not yet succeeded), so
+ * the editor never opens in a broken state. The provider persists across
+ * public route navigations, sharing one watchlist cache; personal routes keep
+ * their own provider inside RequireAuth and the route groups are disjoint,
+ * so providers never nest. */
 function EnsureAnonSession() {
   const { session, loading } = useAuth();
   const attempted = useRef(false);
@@ -64,7 +74,11 @@ function EnsureAnonSession() {
       // Anonymous sign-in is non-blocking; public routes degrade gracefully.
     });
   }, [loading, session]);
-  return <Outlet />;
+  return (
+    <WatchlistEntryProvider>
+      <Outlet />
+    </WatchlistEntryProvider>
+  );
 }
 
 export default function App() {
@@ -83,7 +97,9 @@ export default function App() {
             </Route>
 
             {/* Public discovery routes — never redirect to /auth. An anonymous
-                 session is ensured in the background for Edge Function calls. */}
+                 session is ensured in the background for Edge Function calls,
+                 and WatchlistEntryProvider makes the watchlist editor available
+                 on public title pages. */}
             <Route element={<EnsureAnonSession />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/media/:mediaId" element={<TitlePage />} />
