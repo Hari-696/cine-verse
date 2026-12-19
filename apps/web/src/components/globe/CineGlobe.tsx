@@ -52,6 +52,61 @@ const COUNTRIES_WITH_CODE = COUNTRIES_110M.features.filter(
   (feature) => feature.properties?.code,
 );
 
+// ── Pinned country polaroids (adapted from the 21st.dev GlobePolaroids) ──────
+// Tilted polaroid poster cards pinned to the globe surface above the top
+// countries by rating. Rendered through react-globe.gl's HTML-elements layer
+// (no second canvas): globe.gl positions each element via CSS2DRenderer, which
+// overwrites the root element's transform every frame, so tilt/scale styling
+// lives on an inner card element.
+
+const POLAROID_FEATURED_COUNTRIES = [
+  "US",
+  "JP",
+  "IN",
+  "KR",
+  "GB",
+  "FR",
+] as const;
+const POLAROID_MAX_COUNT = 8;
+// Alternating tilt angles (deg), cycling per pinned card.
+const POLAROID_ROTATIONS = [-5, 4, -3, 6, -6, 3, 5, -4] as const;
+
+interface GlobePolaroid extends GlobeDot {
+  polaroidRotation: number;
+}
+
+/**
+ * Pick the highest-rated dot with a valid poster per distinct country,
+ * preferring the featured countries, capped at POLAROID_MAX_COUNT.
+ */
+function pickPolaroidDots(dots: GlobeDot[]): GlobeDot[] {
+  const bestByCountry = new Map<string, GlobeDot>();
+  for (const dot of dots) {
+    if (!dot.posterUrl) continue;
+    const code = dot.countryCode.trim().toUpperCase();
+    if (code.length !== 2) continue;
+    const current = bestByCountry.get(code);
+    if (!current || (dot.rating ?? -1) > (current.rating ?? -1)) {
+      bestByCountry.set(code, dot);
+    }
+  }
+
+  const featured = POLAROID_FEATURED_COUNTRIES.flatMap((code) => {
+    const dot = bestByCountry.get(code);
+    return dot ? [dot] : [];
+  });
+  const featuredCodes = new Set<string>(POLAROID_FEATURED_COUNTRIES);
+  const rest = [...bestByCountry.entries()]
+    .filter(([code]) => !featuredCodes.has(code))
+    .sort(
+      (a, b) =>
+        (b[1].rating ?? -1) - (a[1].rating ?? -1) || a[0].localeCompare(b[0]),
+    )
+    .map(([, dot]) => dot);
+
+  return [...featured, ...rest].slice(0, POLAROID_MAX_COUNT);
+}
+
 export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobeProps) {
   const { theme } = useTheme();
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
@@ -68,6 +123,89 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
         (dot) => activeCategory === "all" || dot.category === activeCategory,
       ),
     [dots, activeCategory],
+  );
+
+  const polaroids = useMemo<GlobePolaroid[]>(
+    () =>
+      pickPolaroidDots(filteredDots).map((dot, index) => ({
+        ...dot,
+        polaroidRotation:
+          POLAROID_ROTATIONS[index % POLAROID_ROTATIONS.length] ?? 0,
+      })),
+    [filteredDots],
+  );
+
+  // Stable ref so the imperative polaroid elements always invoke the latest
+  // selection handler without re-creating their DOM nodes.
+  const polaroidSelectRef = useRef<(dot: GlobeDot) => void>(() => {});
+
+  const handlePolaroidSelect = useCallback((dot: GlobeDot) => {
+    setSelectedDot(dot);
+    const controls = globeRef.current?.controls();
+    if (controls) {
+      controls.autoRotate = false;
+      autoRotatePaused.current = true;
+    }
+  }, []);
+
+  useEffect(() => {
+    polaroidSelectRef.current = handlePolaroidSelect;
+  }, [handlePolaroidSelect]);
+
+  // Build one polaroid card element per pinned country dot. globe.gl wraps the
+  // returned element in a CSS2DObject and rewrites its transform every frame,
+  // so all card styling (tilt, hover scale) lives on the inner card element.
+  const handleHtmlElement = useCallback((datum: object) => {
+    const dot = datum as GlobePolaroid;
+
+    const root = document.createElement("div");
+    root.className = "globe-polaroid";
+    root.style.pointerEvents = "auto";
+    // The globe container listens for pointerup in the capture phase to run
+    // raycast clicks; swallowing pointerdown here keeps polaroid clicks from
+    // being double-handled as globe clicks.
+    root.addEventListener("pointerdown", (event) => {
+      event.stopPropagation();
+    });
+
+    const card = document.createElement("div");
+    card.className = "globe-polaroid-card";
+    card.style.setProperty("--polaroid-rot", `${dot.polaroidRotation}deg`);
+    card.title = dot.title;
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "-1");
+    card.setAttribute("aria-label", `Open ${dot.title}`);
+
+    const img = document.createElement("img");
+    img.className = "globe-polaroid-img";
+    img.src = dot.posterUrl ?? "";
+    img.alt = dot.title;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.draggable = false;
+
+    const caption = document.createElement("span");
+    caption.className = "globe-polaroid-caption";
+    caption.textContent = dot.countryCode.toUpperCase();
+
+    card.append(img, caption);
+    root.appendChild(card);
+
+    card.addEventListener("click", (event) => {
+      event.stopPropagation();
+      polaroidSelectRef.current(dot);
+    });
+
+    return root;
+  }, []);
+
+  // Smooth opacity/blur fade for cards rotating to the far side of the globe
+  // instead of globe.gl's default instant display toggle.
+  const handleHtmlElementVisibility = useCallback(
+    (el: HTMLElement, isVisible: boolean) => {
+      el.dataset.hidden = isVisible ? "false" : "true";
+    },
+    [],
   );
 
   useEffect(() => {
@@ -87,6 +225,8 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
     controls.autoRotate = true;
     controls.autoRotateSpeed = 0.35;
     controls.enableDamping = true;
+    // TEMP QA instrumentation
+    (window as unknown as Record<string, unknown>).__cineGlobeControls = controls;
   }, []);
 
   // Track the selected dot's screen position so the popover can pin to it.
@@ -163,8 +303,15 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
     [],
   );
 
+  // Popover dismissal (close button, Escape, or click-outside inside
+  // MorphingPopoverContent) unmounts the popover and resumes globe rotation.
   const handleClose = useCallback(() => {
     setSelectedDot(null);
+    const controls = globeRef.current?.controls();
+    if (controls && autoRotatePaused.current) {
+      controls.autoRotate = true;
+      autoRotatePaused.current = false;
+    }
   }, []);
 
   const polygonCapColor = useCallback(
@@ -216,6 +363,10 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
         polygonsTransitionDuration={400}
         onPolygonClick={handlePolygonClick}
         onPolygonHover={handlePolygonHover}
+        htmlElementsData={polaroids}
+        htmlElement={handleHtmlElement}
+        htmlAltitude={0.04}
+        htmlElementVisibilityModifier={handleHtmlElementVisibility}
       />
       {selectedDot && anchor && (
         <PosterPopover

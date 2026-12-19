@@ -1,16 +1,20 @@
 "use client";
 
 import {
-  forwardRef,
-  type MouseEvent as ReactMouseEvent,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
+  type Ref,
 } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import {
+  MorphingPopover,
+  MorphingPopoverContent,
+  MorphingPopoverTrigger,
+} from "@/components/ui/morphing-popover";
 import type { GlobeDot } from "./globeDots";
 import { GLOBE_CATEGORY_BADGE, GLOBE_CATEGORY_LABELS } from "./globeDots";
 
@@ -20,59 +24,83 @@ interface PosterPopoverProps {
   x: number;
   y: number;
   onClose: () => void;
+  ref?: Ref<HTMLDivElement>;
 }
 
-export const PosterPopover = forwardRef<HTMLDivElement, PosterPopoverProps>(
-  function PosterPopover({ dot, x, y, onClose }, ref) {
-    const cardRef = useRef<HTMLDivElement>(null);
-    const [pos, setPos] = useState({ x, y });
-    const [measured, setMeasured] = useState(false);
+export function PosterPopover({ dot, x, y, onClose, ref }: PosterPopoverProps) {
+  const innerRef = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState({ x, y });
+  const [measured, setMeasured] = useState(false);
 
-    // Measure the card once and clamp it inside the viewport, centered
-    // horizontally above the dot's anchor point.
-    useLayoutEffect(() => {
-      const card = cardRef.current;
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      const nextX = Math.min(
-        Math.max(x - rect.width / 2, 8),
-        window.innerWidth - rect.width - 8,
-      );
-      const nextY = Math.max(y - rect.height - 14, 8);
-      setPos({ x: nextX, y: nextY });
-      setMeasured(true);
-    }, [x, y]);
+  const setRefs = useCallback(
+    (node: HTMLDivElement | null) => {
+      innerRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
 
-    useEffect(() => {
-      const handleKey = (event: KeyboardEvent) => {
-        if (event.key === "Escape") onClose();
-      };
-      document.addEventListener("keydown", handleKey);
-      return () => document.removeEventListener("keydown", handleKey);
-    }, [onClose]);
-
-    const badgeClass = GLOBE_CATEGORY_BADGE(dot.category);
-
-    const handleCardClick = useCallback(
-      (event: ReactMouseEvent<HTMLDivElement>) => {
-        event.stopPropagation();
-      },
-      [],
+  // Measure the morphed card once and clamp it inside the viewport, centered
+  // horizontally above the dot's anchor point.
+  useLayoutEffect(() => {
+    const card = innerRef.current?.querySelector<HTMLElement>(
+      '[role="dialog"]',
     );
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    const nextX = Math.min(
+      Math.max(x - rect.width / 2, 8),
+      window.innerWidth - rect.width - 8,
+    );
+    const nextY = Math.max(y - rect.height - 14, 8);
+    setPos({ x: nextX, y: nextY });
+    setMeasured(true);
+  }, [x, y]);
 
-    return (
-      <div
-        ref={ref}
-        className="fixed z-50 pointer-events-none"
-        style={{ left: pos.x, top: pos.y }}
+  // Escape and click-outside dismissal live inside MorphingPopoverContent;
+  // both funnel through here so the globe can resume rotation.
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen) onClose();
+    },
+    [onClose],
+  );
+
+  const badgeClass = GLOBE_CATEGORY_BADGE(dot.category);
+
+  const handleCardClick = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) => {
+      event.stopPropagation();
+    },
+    [],
+  );
+
+  return (
+    <div ref={setRefs} className="pointer-events-none">
+      <MorphingPopover
+        open
+        onOpenChange={handleOpenChange}
+        className="pointer-events-none"
+        style={{ position: "fixed", left: x, top: y, zIndex: 50 }}
       >
-        <div
-          ref={cardRef}
+        {/* Invisible anchor at the dot: the morph origin for the popover card. */}
+        <MorphingPopoverTrigger
+          className="pointer-events-none absolute opacity-0"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <span className="sr-only">{dot.title}</span>
+        </MorphingPopoverTrigger>
+
+        <MorphingPopoverContent
+          style={{ position: "fixed", left: pos.x, top: pos.y }}
           className={cn(
-            "pointer-events-auto panel w-[200px] border border-[var(--border)] shadow-2xl overflow-hidden outline-none",
+            "pointer-events-auto w-[210px] rounded-xl border p-0 shadow-2xl backdrop-blur-md",
+            "border-zinc-900/10 bg-[#FAF8F5]/95 text-zinc-900",
+            "dark:border-cyan-400/25 dark:bg-[#090B10]/90 dark:text-zinc-100 dark:shadow-cyan-950/40",
           )}
           onClick={handleCardClick}
-          tabIndex={-1}
         >
           <button
             type="button"
@@ -80,7 +108,7 @@ export const PosterPopover = forwardRef<HTMLDivElement, PosterPopoverProps>(
               event.stopPropagation();
               onClose();
             }}
-            className="absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+            className="absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-md border border-zinc-900/10 bg-white/80 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:border-cyan-400/20 dark:bg-zinc-900/70 dark:text-zinc-300 dark:hover:border-cyan-400/40 dark:hover:text-cyan-300"
             aria-label="Close"
           >
             <span className="[&>svg]:shrink-0">×</span>
@@ -88,7 +116,7 @@ export const PosterPopover = forwardRef<HTMLDivElement, PosterPopoverProps>(
           </button>
 
           <Link to={`/media/${dot.id}`} className="block">
-            <div className="relative aspect-[2/3] w-full bg-border overflow-hidden">
+            <div className="relative aspect-[2/3] w-full overflow-hidden bg-zinc-900/5 dark:bg-zinc-50/5">
               {dot.posterUrl ? (
                 <img
                   src={dot.posterUrl}
@@ -98,13 +126,13 @@ export const PosterPopover = forwardRef<HTMLDivElement, PosterPopoverProps>(
                   decoding="async"
                 />
               ) : (
-                <div className="h-full w-full flex items-center justify-center text-xs text-muted-foreground">
+                <div className="flex h-full w-full items-center justify-center text-xs text-zinc-500 dark:text-zinc-400">
                   No poster
                 </div>
               )}
               <span
                 className={cn(
-                  "absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border shadow-sm",
+                  "absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold shadow-sm",
                   badgeClass,
                 )}
               >
@@ -112,22 +140,20 @@ export const PosterPopover = forwardRef<HTMLDivElement, PosterPopoverProps>(
                 {GLOBE_CATEGORY_LABELS[dot.category]}
               </span>
             </div>
-            <div className="px-2 pt-2 pb-3">
-              <h3 className="font-semibold text-foreground leading-none line-clamp-2">
+            <div className="px-2.5 pt-2 pb-3">
+              <h3 className="line-clamp-2 font-semibold leading-none">
                 {dot.title}
               </h3>
-              <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+              <div className="mt-1 flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400">
                 {dot.year && <span>{dot.year}</span>}
                 {dot.year && dot.rating !== null && <span>·</span>}
                 {dot.rating !== null && <span>{dot.rating.toFixed(1)} / 10</span>}
               </div>
             </div>
           </Link>
-        </div>
-        {!measured && <span className="sr-only">Media details</span>}
-      </div>
-    );
-  },
-);
-
-PosterPopover.displayName = "PosterPopover";
+        </MorphingPopoverContent>
+      </MorphingPopover>
+      {!measured && <span className="sr-only">Media details</span>}
+    </div>
+  );
+}

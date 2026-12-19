@@ -300,6 +300,87 @@ button:focus-visible {
 .rank-stripe-5 { background: linear-gradient(90deg, #6e7891, #4b556f); }
 .dark .rank-stripe-5 { background: linear-gradient(90deg, #9ca3af, #6e7891); }
 
+/* ── Globe polaroids ─────────────────────────────────────────────────────────
+   Tilted polaroid poster cards pinned to the CineGlobe surface. globe.gl's
+   CSS2DRenderer layer positions each card's root element and overwrites its
+   transform every frame, so tilt/hover-scale styling lives on the inner card.
+   The visibility modifier toggles data-hidden for a smooth opacity/blur fade
+   when cards rotate to the far side of the globe. */
+
+.globe-polaroid {
+  pointer-events: auto;
+  opacity: 1;
+  filter: blur(0);
+  transition: opacity 0.45s ease, filter 0.45s ease;
+  animation: globe-polaroid-in 0.6s ease;
+}
+
+.globe-polaroid[data-hidden="true"] {
+  opacity: 0;
+  filter: blur(4px);
+  pointer-events: none;
+}
+
+@keyframes globe-polaroid-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+.globe-polaroid-card {
+  --polaroid-rot: 0deg;
+  position: relative;
+  display: block;
+  padding: 6px 6px 24px;
+  background: #ffffff;
+  border: 1px solid rgb(15 23 42 / 10%);
+  border-radius: 4px;
+  box-shadow: 0 12px 28px rgb(2 6 23 / 28%), 0 2px 6px rgb(2 6 23 / 18%);
+  transform: rotate(var(--polaroid-rot));
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  cursor: pointer;
+}
+
+.dark .globe-polaroid-card {
+  background: #10141d;
+  border-color: rgb(148 163 184 / 20%);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 60%), 0 0 14px rgb(34 211 238 / 10%);
+}
+
+.globe-polaroid:hover .globe-polaroid-card {
+  transform: rotate(var(--polaroid-rot)) scale(1.08);
+}
+
+.globe-polaroid-img {
+  display: block;
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 2px;
+  background: rgb(148 163 184 / 25%);
+}
+
+.globe-polaroid-caption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(15 23 42 / 70%);
+}
+
+.dark .globe-polaroid-caption {
+  color: rgb(226 232 240 / 75%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;

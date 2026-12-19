@@ -22,6 +22,7 @@ A **$0 local-first media tracker** with:
 | Phase 2B | Watchlist features: relevance/popularity search ranking, `TMDB_API_BASE_URL` override, pg_cron decay job, drag-and-drop Decay Kanban, TMDB watch providers, Deno WebCrypto FCM dispatcher | [x] | `2e678df`, `7808e1f`, `62b9950`, `3ae2026`, `ebf5130`, `05147db` |
 | MiruRo UI Overhaul | Kanban drag fixes, Watch Now deep links/icons, media-detail enrichment (cast, staff, seasons, trailers, recommendations), episode progress tracking, rich watchlist fields, hover quick-edit modal, multi-season breakdown, overflow fixes, Watchlist poster grid, Media Detail sidebar + tabbed layout | [x] | `ee6519e`, `e56a6b8`, `ba29bb6`, `91251d4`, `2d14704`, `ac2f983`, `7c169ce`, `e570efd`, `af5a06b`, `2351939`, `e2abac3`, `8cbe44d`, `5408003`, `1354598` |
 | Globe Homepage | Interactive 3D WebGL globe homepage: color-coded media dots (movie/series/anime), country click-to-zoom, poster popovers linking to /media/:id, category-mode state, HUD placeholder slots, and the media-globe Edge Function | [x] | `e9c2be5` |
+| Globe Tier 1 / Day 1 | MorphingPopover poster popovers (21st.dev, `motion`-powered, controlled open/close with Escape + click-outside dismissal) and pinned country polaroids via `react-globe.gl` html-elements layer (top-rated poster per country, tilt/hover styling, opacity/blur occlusion fades) on the CineGlobe homepage | [x] | (pending) |
 
 ---
 
