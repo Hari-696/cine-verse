@@ -18,7 +18,7 @@ interface CineGlobeProps {
 
 const BACKGROUND_BY_THEME: Record<"light" | "dark", string> = {
   light: "#eef2f7",
-  dark: "#070b14",
+  dark: "#060b16",
 };
 
 const ATMOSPHERE_BY_THEME: Record<"light" | "dark", string> = {
@@ -26,19 +26,20 @@ const ATMOSPHERE_BY_THEME: Record<"light" | "dark", string> = {
   dark: "#4338ca",
 };
 
-// Deep slate-black ocean / elevated dark-slate land in dark mode;
-// clean warm-paper/sky ocean with crisp slate land fills in light mode.
+// Deep slate-black ocean with elevated slate land in dark mode;
+// pale sky ocean with crisp mid-slate land fills in light mode. Both modes
+// keep a strong ocean-vs-landmass contrast so continents read instantly.
 const POLYGON_CAP_BY_THEME: Record<"light" | "dark", string> = {
-  light: "#c9d6e8",
-  dark: "#151d2e",
+  light: "#94a3b8",
+  dark: "#24324a",
 };
 const POLYGON_BORDER_BY_THEME: Record<"light" | "dark", string> = {
-  light: "rgba(74, 85, 104, 0.55)",
-  dark: "rgba(148, 163, 184, 0.28)",
+  light: "rgba(51, 65, 85, 0.55)",
+  dark: "rgba(148, 163, 184, 0.45)",
 };
 const POLYGON_HOVER_BY_THEME: Record<"light" | "dark", string> = {
-  light: "#93c5fd",
-  dark: "#3b82f6",
+  light: "#60a5fa",
+  dark: "#334155",
 };
 
 const initialSize = (): { width: number; height: number } => {

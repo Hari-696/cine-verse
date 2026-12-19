@@ -66,12 +66,11 @@ export function HomePage() {
       </div>
 
       {/* Bottom-center: Category Dock (interim chips until the 21st.dev dock lands) */}
-      <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-3">
+      <div className="fixed bottom-10 left-1/2 z-50 flex w-full max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col items-center gap-3">
         <div
-          className="panel px-3 py-2 flex flex-wrap items-center gap-1.5 text-xs"
+          className="panel flex max-w-full flex-wrap items-center justify-center gap-1.5 px-2.5 py-2 text-xs"
           aria-label="Category dock"
         >
-          <span className="text-muted-foreground">Category:</span>
           {DOCK_CATEGORIES.map((item) => (
             <button
               key={item.value}

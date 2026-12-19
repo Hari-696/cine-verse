@@ -94,7 +94,14 @@ R1 is highest priority and R5 is lowest. Sort highest priority first with `rank 
 ### Browser QA Gate
 
 - **Public discovery routes must never redirect to `/auth`.** `/` (Globe homepage), `/media/:mediaId`, `/title/:mediaId`, and future discovery routes (`/browse`, `/trending`, `/analytics`, `/schedule`) must stay public. Only personal routes (`/watchlist`, `/onboarding`, `/settings`) are gated behind `/auth`.
-- **If the browser lands on `/auth` when testing `/`, that is a FAIL** — do not treat `/auth` as a passing screenshot. Verify the URL stays on `/`, the WebGL `<canvas>` is rendered with visible dimensions, and `media-globe` returns HTTP 200.
+- **Browser QA is text-based, never screenshot-based.** Verify through Playwright MCP by reading DOM state, network logs, and console output — not images. **Do NOT read `.png`/`.jpg` screenshot files into context during Browser QA.**
+- **Homepage (`/`) QA checklist — every item must pass:**
+  1. The URL stays on `/` — landing on `/auth` when testing `/` is a FAIL.
+  2. Zero console errors and zero failed network requests.
+  3. The `media-globe` Edge Function request returns HTTP 200.
+  4. The WebGL `<canvas>` is rendered with visible, non-zero dimensions (`getBoundingClientRect().width > 0` and `height > 0`).
+  5. All 4 category dock buttons (`All`, `Movies`, `Series`, `Anime`) are visible and not clipped — each button's `getBoundingClientRect()` lies fully within the viewport.
+  6. Clicking a globe dot opens the `PosterPopover`.
 - **Anonymous sign-in on public routes:** When a Supabase session is needed for Edge Function calls on a public route, the app calls `supabase.auth.signInAnonymously()` in the background (anonymous sign-ins are enabled on Mumbai). The user is never redirected to `/auth` just to browse the globe.
 
 ## Verification and Git Workflow
