@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { Menu, Filter, Search, User } from "lucide-react";
 import { edgeGet } from "@/lib/edge";
 import { cn } from "@/lib/utils";
+import { CineVerseLogo } from "@/components/CineVerseLogo";
 import type { GlobeDot } from "@/components/globe/globeDots";
 import { CineGlobe } from "@/components/globe/CineGlobe";
 import { GlobeLiveBadge } from "@/components/ui/globe-live-badge";
@@ -67,10 +69,22 @@ export function HomePage() {
           flex row keeps the badge aligned with the corner buttons and
           guarantees zero overlap at narrow and desktop viewports alike. */}
       <div className="pointer-events-none fixed inset-x-0 top-6 z-50 flex items-center justify-between gap-3 px-6">
-        {/* Top-left: Menu + Filter corner triggers */}
+        {/* Top-left: Sidebar trigger + Cine·Verse brand slot linking home.
+            The wordmark text only renders from `sm` up — on narrower
+            viewports the centered LIVE badge needs the clearance, so only
+            the logo mark shows (mirrors AppShell's brand pattern). */}
         <div className="pointer-events-auto flex shrink-0 items-center gap-2">
           {iconButton(<Menu className="w-5 h-5" />, "aria-label=Open menu")}
-          {iconButton(<Filter className="w-5 h-5" />, "aria-label=Filters")}
+          <Link
+            to="/"
+            aria-label="Cine-Verse home"
+            className="flex items-center gap-2 rounded-lg transition-opacity hover:opacity-80"
+          >
+            <CineVerseLogo className="h-8 w-8" />
+            <span className="hidden text-base font-black tracking-[-0.04em] sm:inline">
+              Cine<span className="text-accent-bright">·Verse</span>
+            </span>
+          </Link>
         </div>
 
         <GlobeLiveBadge
@@ -86,12 +100,26 @@ export function HomePage() {
         </div>
       </div>
 
-      {/* Bottom-center: Category Dock (interim chips until the 21st.dev dock lands) */}
+      {/* Bottom-center: Category dock with the filter trigger at its left
+          end, separated from the category chips by a hairline divider. All
+          five items stay on one row (no clipping) from 375px up. */}
       <div className="fixed bottom-10 left-1/2 z-50 flex w-full max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col items-center gap-3">
         <div
           className="panel flex max-w-full flex-wrap items-center justify-center gap-1.5 px-2.5 py-2 text-xs"
           aria-label="Category dock"
         >
+          <button
+            type="button"
+            aria-label="Filters"
+            title="Filters"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          >
+            <Filter className="h-4 w-4" />
+          </button>
+          {/* Hairline divider: bg-[var(--border)] rather than bg-border —
+              bare @theme tokens generate no Tailwind v4 color utilities in
+              this app (same var() pattern AppShell uses for --glass-bg). */}
+          <span aria-hidden="true" className="h-5 w-px shrink-0 bg-[var(--border)]" />
           {DOCK_CATEGORIES.map((item) => (
             <button
               key={item.value}
