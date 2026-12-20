@@ -17,10 +17,10 @@ export function EpisodeProgressStrip({
   if (compact) {
     return (
       <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-line/80 bg-black/15 px-2.5 py-1.5">
-        <span className="truncate text-[11px] font-semibold text-muted">
+        <span className="truncate text-[11px] font-semibold text-muted-foreground">
           Ep {watchedEpisodes} / {totalEpisodes ?? "?"}
         </span>
-        <span className="text-[10px] font-medium text-muted">Read only</span>
+        <span className="text-[10px] font-medium text-muted-foreground">Read only</span>
       </div>
     );
   }
@@ -30,7 +30,7 @@ export function EpisodeProgressStrip({
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="font-bold">Episode progress</h3>
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-1 text-xs text-muted-foreground">
             {watchedEpisodes} of {totalEpisodes ?? "an unknown number of"} episodes watched
           </p>
         </div>
@@ -56,7 +56,7 @@ export function EpisodeProgressStrip({
           style={{ width: `${percentage}%` }}
         />
       </div>
-      <p className="mt-3 text-[11px] text-muted">
+      <p className="mt-3 text-[11px] text-muted-foreground">
         Open the watchlist entry editor to update progress.
       </p>
     </div>

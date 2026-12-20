@@ -38,7 +38,7 @@ export function RankSettingsFields({
               onChange={(event) => onChange(rank, event.target.valueAsNumber)}
               aria-label={`${RANK_LABELS[rank]} decay days`}
             />
-            <span className="shrink-0 text-sm text-muted">days</span>
+            <span className="shrink-0 text-sm text-muted-foreground">days</span>
           </span>
         </label>
       ))}
@@ -47,7 +47,7 @@ export function RankSettingsFields({
           <RankBadge rank={5} compact />
           <div>
             <p className="text-sm font-semibold text-soft">Backlog / Maybe</p>
-            <p className="mt-0.5 text-xs text-muted">The floor. Items here never decay.</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">The floor. Items here never decay.</p>
           </div>
         </div>
       </div>

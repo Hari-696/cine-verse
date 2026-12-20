@@ -48,7 +48,7 @@ function PersonTile({ person }: { person: PersonCreditDTO }) {
         <p className="truncate text-sm font-semibold text-muted-foreground" title={person.name}>
           {person.name}
         </p>
-        <p className="mt-0.5 truncate text-xs text-muted">
+        <p className="mt-0.5 truncate text-xs text-muted-foreground">
           {person.characterOrJob ?? (person.role === "cast" ? "Cast" : "Crew")}
         </p>
       </div>
@@ -90,7 +90,7 @@ function RecommendationTile({ recommendation }: { recommendation: MediaRecommend
         <p className="line-clamp-2 text-xs font-semibold leading-snug text-muted-foreground group-hover:text-accent-foreground">
           {recommendation.title}
         </p>
-        <p className="mt-1 text-[10px] uppercase tracking-[0.08em] text-muted">
+        <p className="mt-1 text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
           {formatMediaTypeLabel(recommendation.mediaType, recommendation.is_anime_movie)}
           {recommendation.year ? ` · ${recommendation.year}` : ""}
         </p>
@@ -102,7 +102,7 @@ function RecommendationTile({ recommendation }: { recommendation: MediaRecommend
 function EmptyTabState({ children }: { children: React.ReactNode }) {
   return (
     <div className="rounded-2xl border border-dashed border-border bg-muted px-6 py-12 text-center">
-      <p className="text-sm text-muted">{children}</p>
+      <p className="text-sm text-muted-foreground">{children}</p>
     </div>
   );
 }
@@ -235,7 +235,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
               className={`relative shrink-0 border-b-2 px-0.5 pb-3 text-sm font-semibold transition ${
                 activeTab === tab.id
                   ? "border-accent text-foreground"
-                  : "border-transparent text-muted hover:text-muted-foreground"
+                  : "border-transparent text-muted-foreground hover:text-muted-foreground"
               }`}
               onClick={() => setActiveTab(tab.id)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
@@ -256,7 +256,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
         {activeTab === "overview" && (
           <div className="space-y-9">
             <section aria-labelledby="overview-story-heading">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                 Storyline
               </p>
               <h2 id="overview-story-heading" className="mt-2 text-xl font-bold text-foreground">
@@ -333,7 +333,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 className="text-xl font-bold text-foreground">Seasons</h2>
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {item.seasons.length} {item.seasons.length === 1 ? "season" : "seasons"} · {totalEpisodes ?? "?"} episodes total
                 </p>
               </div>
@@ -365,7 +365,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                         <h3 className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-muted-foreground group-hover:text-foreground">
                           {season.name}
                         </h3>
-                        <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
                           {season.airYear ?? "Year not listed"} · {season.episodeCount} {season.episodeCount === 1 ? "episode" : "episodes"}
                         </p>
                         {watched !== undefined && (
@@ -456,7 +456,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                           )}
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-muted-foreground">{character.name}</p>
-                            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
                               {character.voiceActors.length > 0
                                 ? `Voiced by ${character.voiceActors.map((actor) => actor.name).join(", ")}`
                                 : "Voice cast not listed"}
@@ -477,7 +477,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                       {item.animeStaff.slice(0, 24).map((staff, index) => (
                         <span
                           key={`${staff.name}-${index}`}
-                          className="rounded-full border border-border bg-muted px-3 py-1.5 text-xs text-muted"
+                          className="rounded-full border border-border bg-muted px-3 py-1.5 text-xs text-muted-foreground"
                         >
                           <span className="font-semibold text-muted-foreground">{staff.name}</span> · {staff.role}
                         </span>
@@ -501,7 +501,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                     <h2 id="similar-recommendations-heading" className="text-xl font-bold text-foreground">
                       Similar & Recommended
                     </h2>
-                    <p className="mt-1 text-xs text-muted">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       More titles selected from the same catalog and upstream recommendations.
                     </p>
                     <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-3.5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 justify-items-center">
@@ -520,7 +520,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                     <h2 id="similar-relations-heading" className="text-xl font-bold text-foreground">
                       Connected Titles
                     </h2>
-                    <p className="mt-1 text-xs text-muted">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       Prequels, sequels, and related anime.
                     </p>
                     <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -541,7 +541,7 @@ export function TitleDetailTabs({ item, watchlistItem }: TitleDetailTabsProps) {
                               {relation.relationType.replaceAll("_", " ")}
                             </p>
                             {relation.year && (
-                              <p className="mt-1 text-[11px] text-muted">{relation.year}</p>
+                              <p className="mt-1 text-[11px] text-muted-foreground">{relation.year}</p>
                             )}
                           </div>
                         </Link>

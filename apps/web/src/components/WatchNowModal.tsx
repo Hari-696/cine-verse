@@ -109,10 +109,10 @@ function AniListStreamingLinkTile({ link }: { link: ExternalStreamingLinkDTO }) 
           {label}
         </span>
         {link.language && (
-          <span className="block text-[11px] text-muted">{link.language}</span>
+          <span className="block text-[11px] text-muted-foreground">{link.language}</span>
         )}
       </span>
-      <span className="text-xs text-muted">↗</span>
+      <span className="text-xs text-muted-foreground">↗</span>
     </a>
   );
 }
@@ -174,7 +174,7 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
             <h2 id="watch-now-title" className="mt-2 text-2xl font-black tracking-[-0.03em]">
               {item.media.title}
             </h2>
-            <p className="mt-1 text-xs text-muted">Availability for {selectedCountry}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Availability for {selectedCountry}</p>
           </div>
           <button
             type="button"
@@ -211,7 +211,7 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
                     <h3 id={`watch-${group.offerType}-heading`} className="font-bold">
                       {group.label}
                     </h3>
-                    <p className="text-[11px] text-muted">{group.description}</p>
+                    <p className="text-[11px] text-muted-foreground">{group.description}</p>
                   </div>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {offers.map((provider) => {
@@ -241,7 +241,7 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
                           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-muted-foreground">
                             {provider.name}
                           </span>
-                          <span className="text-xs text-muted">↗</span>
+                          <span className="text-xs text-muted-foreground">↗</span>
                         </a>
                       );
                     })}
@@ -256,7 +256,7 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
                   <h3 id="watch-anilist-streaming-heading" className="font-bold">
                     Streaming Platforms (AniList)
                   </h3>
-                  <p className="text-[11px] text-muted">
+                  <p className="text-[11px] text-muted-foreground">
                     Global AniList listings · availability varies by region
                   </p>
                 </div>
@@ -274,7 +274,7 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
             {providers.length === 0 && streamingLinks.length === 0 && (
               <div className="rounded-xl border border-dashed border-border bg-white/[2%] p-5 text-center">
                 <p className="text-sm font-semibold text-muted-foreground">No streaming offers are listed for {selectedCountry}.</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted">
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                   Availability changes over time. Use a catalog link below to check the latest options.
                 </p>
               </div>
@@ -309,7 +309,7 @@ export function WatchNowModal({ item, onClose }: WatchNowModalProps) {
           </div>
         )}
 
-        <p className="mt-6 border-t border-border pt-4 text-[10px] leading-relaxed text-muted">
+        <p className="mt-6 border-t border-border pt-4 text-[10px] leading-relaxed text-muted-foreground">
           Availability information is provided by JustWatch via TMDB. This product uses the TMDB API but is not
           endorsed or certified by TMDB. No video is hosted by Cine-Verse.
         </p>
