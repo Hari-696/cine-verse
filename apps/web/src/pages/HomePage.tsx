@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Menu, Filter, Search, User } from "lucide-react";
 import { edgeGet } from "@/lib/edge";
 import { cn } from "@/lib/utils";
 import type { GlobeDot } from "@/components/globe/globeDots";
 import { CineGlobe } from "@/components/globe/CineGlobe";
+import { GlobeLiveBadge } from "@/components/ui/globe-live-badge";
 
 const DOCK_CATEGORIES: { label: string; value: "all" | "movie" | "tv" | "anime" }[] = [
   { label: "All", value: "all" },
@@ -31,7 +32,12 @@ export function HomePage() {
   const [activeCategory, setActiveCategory] = useState<"all" | "movie" | "tv" | "anime">(
     "all",
   );
-  const { data: dots = [], isLoading, error } = useQuery<GlobeDot[]>({
+  const {
+    data: dots = [],
+    isLoading,
+    isFetching,
+    error,
+  } = useQuery<GlobeDot[]>({
     queryKey: ["media-globe", activeCategory],
     queryFn: ({ signal }) =>
       edgeGet<{ dots: GlobeDot[] }>(
@@ -39,6 +45,10 @@ export function HomePage() {
         { category: activeCategory, limit: 300 },
         signal,
       ).then((body) => body.dots ?? []),
+    // Keep the previous category's dots on screen while a new category
+    // fetches, so the globe and the LIVE badge's loading state stay visible
+    // instead of flashing the full-screen loader on every category switch.
+    placeholderData: keepPreviousData,
   });
 
   if (isLoading) {
@@ -53,16 +63,27 @@ export function HomePage() {
     <div className="fixed inset-0 z-0 bg-[var(--background)]">
       <CineGlobe dots={dots} activeCategory={activeCategory} />
 
-      {/* Top-left: Menu + Filter corner triggers */}
-      <div className="fixed top-6 left-6 z-50 flex items-center gap-2">
-        {iconButton(<Menu className="w-5 h-5" />, "aria-label=Open menu")}
-        {iconButton(<Filter className="w-5 h-5" />, "aria-label=Filters")}
-      </div>
+      {/* Top HUD row: corner triggers flank the top-center LIVE badge. One
+          flex row keeps the badge aligned with the corner buttons and
+          guarantees zero overlap at narrow and desktop viewports alike. */}
+      <div className="pointer-events-none fixed inset-x-0 top-6 z-50 flex items-center justify-between gap-3 px-6">
+        {/* Top-left: Menu + Filter corner triggers */}
+        <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+          {iconButton(<Menu className="w-5 h-5" />, "aria-label=Open menu")}
+          {iconButton(<Filter className="w-5 h-5" />, "aria-label=Filters")}
+        </div>
 
-      {/* Top-right: Search + Profile corner triggers */}
-      <div className="fixed top-6 right-6 z-50 flex items-center gap-2">
-        {iconButton(<Search className="w-5 h-5" />, "aria-label=Search")}
-        {iconButton(<User className="w-5 h-5" />, "aria-label=Profile")}
+        <GlobeLiveBadge
+          className="shrink-0"
+          count={dots.length}
+          loading={isFetching}
+        />
+
+        {/* Top-right: Search + Profile corner triggers */}
+        <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+          {iconButton(<Search className="w-5 h-5" />, "aria-label=Search")}
+          {iconButton(<User className="w-5 h-5" />, "aria-label=Profile")}
+        </div>
       </div>
 
       {/* Bottom-center: Category Dock (interim chips until the 21st.dev dock lands) */}

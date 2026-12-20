@@ -1,7 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
+import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { useTheme } from "@/lib/theme";
 import { countryCoordsForCode } from "@/data/countryCoords";
 import { COUNTRIES_110M } from "@/data/countries-110m";
@@ -113,9 +121,64 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
   const [size, setSize] = useState(initialSize);
   const [selectedDot, setSelectedDot] = useState<GlobeDot | null>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
-  const [hoveredCountry, setHoveredCountry] = useState<string | null>(null);
+  const [hoveredCountry, setHoveredCountry] = useState<{
+    code: string;
+    name: string;
+  } | null>(null);
   const ignoreNextGlobeClick = useRef(false);
   const autoRotatePaused = useRef(false);
+
+  // ── Country hover tooltip (AnimatedTooltip spring aesthetic) ──────────────
+  // Pointer coordinates live in motion values so cursor tracking never
+  // re-renders the globe; the tooltip position is clamped inside the
+  // viewport through transforms, and the subtle cursor-driven tilt mirrors
+  // AnimatedTooltip's spring language.
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const tiltSource = useMotionValue(0);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const [pointerInside, setPointerInside] = useState(false);
+
+  const tiltSpringConfig = { stiffness: 100, damping: 5 };
+  const tooltipX = useTransform(pointerX, (value) => {
+    const width = tooltipRef.current?.offsetWidth ?? 220;
+    return Math.min(Math.max(value + 14, 12), window.innerWidth - width - 12);
+  });
+  const tooltipY = useTransform(pointerY, (value) => {
+    const height = tooltipRef.current?.offsetHeight ?? 64;
+    return Math.min(
+      Math.max(value - height - 16, 12),
+      window.innerHeight - height - 12,
+    );
+  });
+  const tooltipRotate = useSpring(
+    useTransform(tiltSource, [-100, 100], [-8, 8]),
+    tiltSpringConfig,
+  );
+  const tooltipTranslateX = useSpring(
+    useTransform(tiltSource, [-100, 100], [-10, 10]),
+    tiltSpringConfig,
+  );
+
+  const handlePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      pointerX.set(event.clientX);
+      pointerY.set(event.clientY);
+      // Normalized cursor position (-100..100) drives the subtle tooltip tilt.
+      tiltSource.set(
+        ((event.clientX / Math.max(window.innerWidth, 1)) * 2 - 1) * 100,
+      );
+    },
+    [pointerX, pointerY, tiltSource],
+  );
+
+  const handlePointerEnter = useCallback(() => {
+    setPointerInside(true);
+  }, []);
+
+  const handlePointerLeave = useCallback(() => {
+    setPointerInside(false);
+  }, []);
 
   const filteredDots = useMemo(
     () =>
@@ -124,6 +187,15 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
       ),
     [dots, activeCategory],
   );
+
+  // Live title count for the hovered country within the active category.
+  const hoveredTitleCount = useMemo(() => {
+    if (!hoveredCountry) return 0;
+    const code = hoveredCountry.code.toUpperCase();
+    return filteredDots.filter(
+      (dot) => dot.countryCode.trim().toUpperCase() === code,
+    ).length;
+  }, [filteredDots, hoveredCountry]);
 
   const polaroids = useMemo<GlobePolaroid[]>(
     () =>
@@ -293,15 +365,17 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
     [onCountryFocus],
   );
 
-  const handlePolygonHover = useCallback(
-    (polygon: unknown) => {
-      const code =
-        (polygon as { properties?: { code: string } | null })?.properties?.code ??
-        null;
-      setHoveredCountry(code);
-    },
-    [],
-  );
+  const handlePolygonHover = useCallback((polygon: unknown) => {
+    const properties = (polygon as {
+      properties?: { code?: string | null; name?: string | null } | null;
+    })?.properties;
+    const code = properties?.code ?? null;
+    if (!code) {
+      setHoveredCountry(null);
+      return;
+    }
+    setHoveredCountry({ code, name: properties?.name ?? code });
+  }, []);
 
   // Popover dismissal (close button, Escape, or click-outside inside
   // MorphingPopoverContent) unmounts the popover and resumes globe rotation.
@@ -319,14 +393,29 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
       const code =
         (_feature as { properties?: { code: string } | null })?.properties
           ?.code ?? null;
-      if (code === hoveredCountry) return POLYGON_HOVER_BY_THEME[theme];
+      if (code === hoveredCountry?.code) return POLYGON_HOVER_BY_THEME[theme];
       return POLYGON_CAP_BY_THEME[theme];
     },
     [theme, hoveredCountry],
   );
 
+  // The tooltip hides immediately when no polygon is hovered, when the
+  // pointer leaves the globe container (e.g. over the HUD buttons), or
+  // while the PosterPopover is open.
+  const showCountryTooltip =
+    pointerInside && hoveredCountry !== null && selectedDot === null;
+  const hoveredTitleLabel =
+    hoveredTitleCount === 0
+      ? "No titles in this filter"
+      : `${hoveredTitleCount} ${hoveredTitleCount === 1 ? "title" : "titles"}`;
+
   return (
-    <div className="fixed inset-0 z-0 bg-[var(--background)]">
+    <div
+      className="fixed inset-0 z-0 bg-[var(--background)]"
+      onPointerMove={handlePointerMove}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+    >
       <Globe
         ref={globeRef}
         width={size.width}
@@ -375,6 +464,50 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
           y={anchor.y}
           onClose={handleClose}
         />
+      )}
+
+      {/* Country hover tooltip: floating, cursor-following card that reuses
+          the AnimatedTooltip spring entrance (stiffness 260 / damping 10),
+          the subtle cursor-driven tilt springs, and the dual bottom gradient
+          accent lines (emerald + sky). Deliberately rendered without
+          AnimatePresence: AnimatePresence would gate the unmount on the
+          underdamped entrance springs, and the spec requires the tooltip to
+          disappear immediately when the hover ends. */}
+      {showCountryTooltip && hoveredCountry && (
+        <motion.div
+          className="pointer-events-none fixed top-0 left-0 z-40"
+          style={{ x: tooltipX, y: tooltipY }}
+        >
+          <motion.div
+            ref={tooltipRef}
+            initial={{ opacity: 0, y: 20, scale: 0.6 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              transition: {
+                type: "spring",
+                stiffness: 260,
+                damping: 10,
+              },
+            }}
+            style={{
+              rotate: tooltipRotate,
+              translateX: tooltipTranslateX,
+              whiteSpace: "nowrap",
+            }}
+            className="relative flex flex-col items-center justify-center rounded-md bg-foreground px-4 py-2 text-xs shadow-xl"
+          >
+            <div className="absolute inset-x-10 z-30 w-[20%] -bottom-px bg-gradient-to-r from-transparent via-emerald-500 to-transparent h-px" />
+            <div className="absolute left-10 w-[40%] z-30 -bottom-px bg-gradient-to-r from-transparent via-sky-500 to-transparent h-px" />
+            <div className="font-bold text-background relative z-30 text-base">
+              {hoveredCountry.name}
+            </div>
+            <div className="text-muted-foreground text-xs">
+              {hoveredTitleLabel}
+            </div>
+          </motion.div>
+        </motion.div>
       )}
     </div>
   );
