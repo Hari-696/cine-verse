@@ -96,7 +96,7 @@ export function ProfileDropdown(): ReactElement {
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link to="/">
+            <Link to="/browse">
               <CompassIcon aria-hidden="true" className="opacity-60" size={16} />
               <span>Browse</span>
             </Link>

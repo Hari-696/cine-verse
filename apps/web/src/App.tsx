@@ -15,6 +15,7 @@ import { LoadingScreen } from "./components/LoadingScreen";
 import { WatchlistEntryProvider } from "./components/WatchlistEntryEditor";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { AuthPage } from "./pages/AuthPage";
+import { BrowsePage } from "./pages/BrowsePage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { HomePage } from "./pages/HomePage";
@@ -107,9 +108,10 @@ export default function App() {
                    on public title pages. */}
               <Route element={<EnsureAnonSession />}>
                 <Route path="/" element={<HomePage />} />
+                <Route path="/browse" element={<BrowsePage />} />
                 <Route path="/media/:mediaId" element={<TitlePage />} />
                 <Route path="/title/:mediaId" element={<TitlePage />} />
-                {/* Future discovery routes stay public: /browse, /trending, /analytics, /schedule */}
+                {/* Future discovery routes stay public: /trending, /analytics, /schedule */}
               </Route>
 
               <Route path="*" element={<Navigate to="/" replace />} />

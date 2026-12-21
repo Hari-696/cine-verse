@@ -10,6 +10,7 @@ import { SearchPalette } from "./SearchPalette";
 
 const navigation = [
   { to: "/watchlist", label: "Watchlist", icon: "▤" },
+  { to: "/browse", label: "Browse", icon: "◨" },
   { to: "/settings", label: "Settings", icon: "⚙" },
 ];
 
