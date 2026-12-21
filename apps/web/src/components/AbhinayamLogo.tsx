@@ -1,50 +1,46 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Abhinayam brand logo — bespoke emblem + hand-drawn monoline wordmark.
+ * Abhinayam brand logo — Concept 2 dual-arc horizon emblem + Comfortaa wordmark.
  *
- * The mark is an abstract almond gaze (two soft quadratic arcs meeting at
- * rounded canthi around a solid pupil): expressive gaze / storytelling /
- * cinema performance for *Abhinayam*, with none of the play-triangle,
- * film-reel, or clapperboard clichés. The wordmark is vector lettering
- * (no font dependency) in a minimalist poetic indie-cinema title-card style:
- * medium monoline stroke (9 units against a 100-unit cap height), softly
- * rounded terminals, single-story geometric "a", circular bowls, and
- * generous 14-unit tracking between glyph ink edges.
+ * The emblem is a delicate, asymmetric dual-arc horizon (a wide shallow arc
+ * under a narrower offset arc) with a single point of light — a quiet,
+ * indie-cinema mark with no eyes, reels, clapperboards, or play triangles.
+ * The wordmark sets "Abhinayam" in Comfortaa 600 (a softly rounded geometric
+ * sans with open circular bowls, closest to Telugu script geometry), loaded as
+ * a webfont in `index.html`.
  *
- * Theming: light mode renders deep charcoal-slate ink (#1A1D24) for warm
- * alabaster (#FAF8F5) surfaces; dark mode renders crisp off-white ink
- * (#F1F5F9) with a subtle electric-cyan (#22D3EE) pupil accent for dark
+ * Theming: light mode deep charcoal-slate ink (#1A1D24) for warm alabaster
+ * (#FAF8F5) surfaces; dark mode crisp off-white ink (#F1F5F9) with a subtle
+ * electric-cyan (#22D3EE) accent on the emblem's point of light for dark
  * obsidian (#090B10) surfaces. Both variants stay crisp at 16px–32px (no
- * turbulence/displacement grain anywhere).
+ * turbulence/displacement grain).
  *
- * The standalone equivalents live in `public/abhinayam-icon.svg` (favicon)
- * and `public/abhinayam-logo.svg` (brand asset) and theme themselves via
- * `prefers-color-scheme` for non-app contexts.
+ * Standalone equivalents live in `public/abhinayam-icon.svg` (favicon, emblem
+ * only) and `public/abhinayam-logo.svg` (full lockup brand asset).
  */
 
-/** Emblem in the 64-unit icon box: closed almond gaze. Stroke 6 in this
- *  box renders at exactly the wordmark's stroke-9 when the lockup scales
- *  the emblem 1.5x — one shared monoline weight across mark and lettering. */
-const EMBLEM_PATH = "M 8 32 Q 32 -10 56 32 Q 32 74 8 32 Z";
+/** Concept 2 dual-arc horizon emblem, drawn in a 64×64 box: two delicate,
+ *  asymmetric quadratic arcs (a horizon beneath a widening sky) plus a single
+ *  point of light. Stroke 2.8 with round caps; the dot carries the accent. */
+const EMBLEM_ARCS = ["M7 43 Q32 34 57 43", "M21 29 Q37 22 53 29"] as const;
+const EMBLEM_DOT = { cx: 25, cy: 20, r: 2.7 } as const;
 
 /**
- * "Abhinayam" glyph runs in wordmark-local coordinates: ink cap line y=20,
- * x-height y=48, baseline y=120, descender to y=145, stroke 9 with round
- * caps/joins. Each entry's `x` is the glyph's left ink edge; consecutive
- * glyphs sit exactly 14 units apart (verified by the path-geometry checks).
+ * Full-lockup layout (wordmark font-size 100). Comfortaa 600 metrics: cap
+ * height 78, x-height 55, descender 24; "Abhinayam" advances ≈605.5 at 0.02em
+ * tracking. The emblem is scaled 1.9× so its ink height (~51) optically matches
+ * the approved preview's emblem-to-wordmark balance, centered on the x-height
+ * band (baseline y=92 → emblem ink center ≈ y=65).
  */
-const WORDMARK_GLYPHS: { x: number; d: string }[] = [
-  { x: 0, d: "M 4.5 115.5 L 28.5 24.5 L 52.5 115.5 M 11.2 90 L 45.8 90" }, // A
-  { x: 71, d: "M 4.5 24.5 L 4.5 115.5 M 4.5 84 A 31.5 31.5 0 0 1 67.5 84 A 31.5 31.5 0 0 1 4.5 84" }, // b
-  { x: 157, d: "M 4.5 24.5 L 4.5 115.5 M 4.5 52.5 C 6 33 40.5 33 40.5 56.5 L 40.5 115.5" }, // h
-  { x: 216, d: "M 5.5 52.5 L 5.5 115.5" }, // i stem (tittle rendered separately)
-  { x: 241, d: "M 4.5 52.5 L 4.5 115.5 M 4.5 52.5 C 6 33 36 33 36 56.5 L 36 115.5" }, // n
-  { x: 295.5, d: "M 4.5 84 A 31.5 31.5 0 0 1 67.5 84 A 31.5 31.5 0 0 1 4.5 84 M 67.5 52.5 L 67.5 115.5" }, // a
-  { x: 381.5, d: "M 5.5 52.5 L 24 96.5 M 42 52.5 L 18.5 133 Q 16 140 4.5 140.5" }, // y
-  { x: 442, d: "M 4.5 84 A 31.5 31.5 0 0 1 67.5 84 A 31.5 31.5 0 0 1 4.5 84 M 67.5 52.5 L 67.5 115.5" }, // a
-  { x: 528, d: "M 4.5 52.5 L 4.5 115.5 M 4.5 52.5 C 6 33 33 33 33 56.5 L 33 115.5 M 33 52.5 C 34.5 33 61.5 33 61.5 56.5 L 61.5 115.5" }, // m
-];
+const LOCKUP = {
+  viewBox: "0 0 764 130",
+  emblemTransform: "translate(0 6.4) scale(1.9)",
+  wordmarkX: 143,
+  baselineY: 92,
+  fontSize: 100,
+  letterSpacing: 2,
+} as const;
 
 interface AbhinayamLogoProps {
   /** `"icon"` — standalone square emblem (favicon/navbar); `"full"` — emblem + wordmark lockup. */
@@ -62,58 +58,68 @@ export function AbhinayamLogo({ variant = "full", className }: AbhinayamLogoProp
         focusable="false"
         className={cn("size-8 shrink-0", className)}
       >
-        <path
-          d={EMBLEM_PATH}
-          stroke="currentColor"
-          strokeWidth="6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <g
           className="text-[#1A1D24] dark:text-[#F1F5F9]"
-        />
-        <circle cx="32" cy="32" r="6" className="fill-[#1A1D24] dark:fill-[#22D3EE]" />
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        >
+          {EMBLEM_ARCS.map((d) => (
+            <path key={d} d={d} />
+          ))}
+          <circle
+            cx={EMBLEM_DOT.cx}
+            cy={EMBLEM_DOT.cy}
+            r={EMBLEM_DOT.r}
+            stroke="none"
+            className="fill-[#1A1D24] dark:fill-[#22D3EE]"
+          />
+        </g>
       </svg>
     );
   }
 
   return (
     <svg
-      viewBox="0 0 762 165"
+      viewBox={LOCKUP.viewBox}
       fill="none"
       aria-hidden="true"
       focusable="false"
       className={cn("h-7 w-auto shrink-0", className)}
     >
-      {/* Ink group: emblem + wordmark strokes + the i tittle all share one
-          charcoal/off-white currentColor; only the pupil carries the accent. */}
       <g className="text-[#1A1D24] dark:text-[#F1F5F9]">
-        <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-          {/* Emblem at 1.5x — its stroke-6 renders at the wordmark's stroke-9. */}
-          <path transform="translate(16 36) scale(1.5)" strokeWidth="6" d={EMBLEM_PATH} />
-          {/* Wordmark */}
-          <g strokeWidth="9" transform="translate(152 0)">
-            {WORDMARK_GLYPHS.map((glyph) => (
-              <path key={glyph.x} transform={`translate(${glyph.x} 0)`} d={glyph.d} />
-            ))}
-            {/* Tittle of the i — ink, not accent. */}
-            <circle
-              transform="translate(216 0)"
-              cx="5.5"
-              cy="30"
-              r="5.5"
-              fill="currentColor"
-              stroke="none"
-            />
-          </g>
+        <g
+          transform={LOCKUP.emblemTransform}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        >
+          {EMBLEM_ARCS.map((d) => (
+            <path key={d} d={d} />
+          ))}
+          {/* Point of light — the accent (cyan in dark mode), not ink. */}
+          <circle
+            cx={EMBLEM_DOT.cx}
+            cy={EMBLEM_DOT.cy}
+            r={EMBLEM_DOT.r}
+            stroke="none"
+            className="fill-[#1A1D24] dark:fill-[#22D3EE]"
+          />
         </g>
+        <text
+          x={LOCKUP.wordmarkX}
+          y={LOCKUP.baselineY}
+          fontSize={LOCKUP.fontSize}
+          letterSpacing={LOCKUP.letterSpacing}
+          fontWeight="600"
+          fontFamily="Comfortaa, cursive"
+          fill="currentColor"
+        >
+          Abhinayam
+        </text>
       </g>
-      {/* Pupil accent: charcoal in light mode, electric cyan in dark mode. */}
-      <circle
-        transform="translate(16 36) scale(1.5)"
-        cx="32"
-        cy="32"
-        r="6"
-        className="fill-[#1A1D24] dark:fill-[#22D3EE]"
-      />
     </svg>
   );
 }
