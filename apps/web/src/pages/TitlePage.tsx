@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import { TitleSidebar } from "../components/TitleSidebar";
 import { TitleDetailTabs } from "../components/TitleDetailTabs";
 import { WatchNowModal } from "../components/WatchNowModal";
+import { TitleDetailSkeleton } from "../components/ui/media-skeletons";
 import { useProfile } from "../hooks/useProfile";
 import { useWatchlist } from "../hooks/useWatchlist";
 import { edgeGet } from "../lib/edge";
@@ -54,20 +55,7 @@ export function TitlePage() {
   }
 
   if (detail.isLoading) {
-    return (
-      <div className="pb-12" role="status">
-        <div className="h-[390px] animate-pulse bg-muted" />
-        <div className="mx-auto -mt-52 grid max-w-[1480px] gap-10 px-4 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:px-8">
-          <div className="aspect-[2/3] w-full max-w-[260px] animate-pulse rounded-2xl bg-muted" />
-          <div className="min-w-0 space-y-5 pt-10">
-            <div className="h-12 max-w-3xl animate-pulse rounded-xl bg-muted" />
-            <div className="h-4 max-w-xl animate-pulse rounded bg-border" />
-            <div className="h-12 animate-pulse rounded-xl bg-muted" />
-            <div className="h-80 animate-pulse rounded-2xl bg-muted" />
-          </div>
-        </div>
-      </div>
-    );
+    return <TitleDetailSkeleton />;
   }
 
   if (detail.error || !detail.data) {

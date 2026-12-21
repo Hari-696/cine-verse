@@ -14,6 +14,7 @@ import {
   DrawerPopup,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { CountryDrawerSkeleton } from "@/components/ui/media-skeletons";
 
 const INSPECTOR_CATEGORIES: {
   label: string;
@@ -31,6 +32,8 @@ interface CountryInspectorDrawerProps {
   countryCode: string | null;
   /** All dots loaded for the globe's active category. */
   dots: GlobeDot[];
+  /** When true, the drawer body renders a skeleton grid while titles load. */
+  loading?: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
@@ -46,6 +49,7 @@ export function CountryInspectorDrawer({
   open,
   countryCode,
   dots,
+  loading = false,
   onOpenChange,
 }: CountryInspectorDrawerProps) {
   const [category, setCategory] = useState<"all" | GlobeDot["category"]>("all");
@@ -105,7 +109,9 @@ export function CountryInspectorDrawer({
           </div>
         </DrawerHeader>
         <DrawerPanel>
-          {visibleDots.length === 0 ? (
+          {loading ? (
+            <CountryDrawerSkeleton />
+          ) : visibleDots.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">
               No titles from this country in the current filter.
             </p>

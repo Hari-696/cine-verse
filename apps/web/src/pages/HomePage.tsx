@@ -1,18 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   parseMediaGlobeResponse,
   type MediaGlobeResponseDTO,
 } from "@cine-verse/contracts";
-import { Menu, Filter, Search, User } from "lucide-react";
+import { Menu, Filter, Search } from "lucide-react";
 import { edgeGet } from "@/lib/edge";
 import { cn } from "@/lib/utils";
 import { CineVerseLogo } from "@/components/CineVerseLogo";
 import { CineGlobe } from "@/components/globe/CineGlobe";
 import { GlobeLiveBadge } from "@/components/ui/globe-live-badge";
+import { ProfileDropdown } from "@/components/hud/ProfileDropdown";
+import {
+  GlobeFilterDrawer,
+  filterDotsByGlobeFilters,
+  useGlobeFilterParams,
+} from "@/components/globe/GlobeFilterDrawer";
 
 const DOCK_CATEGORIES: { label: string; value: "all" | "movie" | "tv" | "anime" }[] = [
   { label: "All", value: "all" },
@@ -55,7 +61,17 @@ export function HomePage() {
     // instead of flashing the full-screen loader on every category switch.
     placeholderData: keepPreviousData,
   });
-  const dots = globe?.dots ?? [];
+  const dots = useMemo(() => globe?.dots ?? [], [globe]);
+
+  // URL-synced globe filters (release year / rating / country) shared with
+  // GlobeFilterDrawer through nuqs; the dock button surfaces the active count.
+  const { filters, activeFilterCount } = useGlobeFilterParams();
+  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+
+  const filteredDots = useMemo(
+    () => filterDotsByGlobeFilters(dots, filters),
+    [dots, filters],
+  );
 
   if (isLoading) {
     return (
@@ -67,7 +83,12 @@ export function HomePage() {
 
   return (
     <div className="fixed inset-0 z-0 bg-[var(--background)]">
-      <CineGlobe dots={dots} activeCategory={activeCategory} />
+      <CineGlobe
+        dots={filteredDots}
+        activeCategory={activeCategory}
+        externalOverlayOpen={filterDrawerOpen}
+        inspectorLoading={isFetching}
+      />
 
       {/* Top HUD row: corner triggers flank the top-center LIVE badge. One
           flex row keeps the badge aligned with the corner buttons and
@@ -100,7 +121,7 @@ export function HomePage() {
         {/* Top-right: Search + Profile corner triggers */}
         <div className="pointer-events-auto flex shrink-0 items-center gap-2">
           {iconButton(<Search className="w-5 h-5" />, "aria-label=Search")}
-          {iconButton(<User className="w-5 h-5" />, "aria-label=Profile")}
+          <ProfileDropdown />
         </div>
       </div>
 
@@ -114,11 +135,24 @@ export function HomePage() {
         >
           <button
             type="button"
-            aria-label="Filters"
+            aria-label={
+              activeFilterCount > 0
+                ? `Filters (${activeFilterCount} active)`
+                : "Filters"
+            }
             title="Filters"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+            onClick={() => setFilterDrawerOpen(true)}
+            className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             <Filter className="h-4 w-4" />
+            {activeFilterCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -top-1 -right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-[9px] font-bold text-primary-foreground"
+              >
+                {activeFilterCount}
+              </span>
+            )}
           </button>
           {/* Hairline divider: bg-[var(--border)] rather than bg-border —
               bare @theme tokens generate no Tailwind v4 color utilities in
@@ -142,6 +176,15 @@ export function HomePage() {
           ))}
         </div>
       </div>
+
+      {/* Globe filter drawer: year histogram + rating dual-range + country
+          facets, URL-synced via nuqs. Opening it pauses globe rotation
+          (externalOverlayOpen on CineGlobe); closing resumes it. */}
+      <GlobeFilterDrawer
+        open={filterDrawerOpen}
+        onOpenChange={setFilterDrawerOpen}
+        dots={dots}
+      />
 
       {error && (
         <div className="fixed bottom-6 left-6 z-50 panel p-4 text-sm text-destructive">

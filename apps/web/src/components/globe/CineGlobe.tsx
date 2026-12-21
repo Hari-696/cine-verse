@@ -23,6 +23,14 @@ interface CineGlobeProps {
   activeCategory: "all" | "movie" | "tv" | "anime";
   /** Fired when a country polygon is clicked, with its ISO-3166 code. */
   onCountryFocus?: (countryCode: string) => void;
+  /** An external overlay (the globe filter drawer) is open: pause the
+   * globe's auto-rotation while it stays open. On close, rotation only
+   * resumes when no other pause source (dot popover, inspector drawer)
+   * is still holding it paused. */
+  externalOverlayOpen?: boolean;
+  /** Globe data is (re)fetching while the Country Inspector Drawer is open:
+   * show the skeleton grid inside the drawer instead of stale/empty dots. */
+  inspectorLoading?: boolean;
 }
 
 const BACKGROUND_BY_THEME: Record<"light" | "dark", string> = {
@@ -116,7 +124,13 @@ function pickPolaroidDots(dots: GlobeDot[]): GlobeDot[] {
   return [...featured, ...rest].slice(0, POLAROID_MAX_COUNT);
 }
 
-export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobeProps) {
+export function CineGlobe({
+  dots,
+  activeCategory,
+  onCountryFocus,
+  externalOverlayOpen = false,
+  inspectorLoading = false,
+}: CineGlobeProps) {
   const { theme } = useTheme();
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const [size, setSize] = useState(initialSize);
@@ -308,6 +322,20 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
     // TEMP QA instrumentation
     (window as unknown as Record<string, unknown>).__cineGlobeControls = controls;
   }, []);
+
+  // External overlays (the globe filter drawer) pause auto-rotation while
+  // open. On close, rotation only resumes when no other pause source holds
+  // it — dot popovers and the inspector drawer track their own pause via the
+  // autoRotatePaused ref / inspectorOpen state.
+  useEffect(() => {
+    const controls = globeRef.current?.controls();
+    if (!controls) return;
+    if (externalOverlayOpen) {
+      controls.autoRotate = false;
+    } else if (!autoRotatePaused.current && !inspectorOpen) {
+      controls.autoRotate = true;
+    }
+  }, [externalOverlayOpen, inspectorOpen]);
 
   // Track the selected dot's screen position so the popover can pin to it.
   useEffect(() => {
@@ -528,6 +556,7 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
         open={inspectorOpen}
         countryCode={inspector?.code ?? null}
         dots={dots}
+        loading={inspectorLoading}
         onOpenChange={handleInspectorOpenChange}
       />
 
