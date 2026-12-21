@@ -3,8 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { TitleSidebar } from "../components/TitleSidebar";
-import { TitleDetailTabs } from "../components/TitleDetailTabs";
-import { WatchNowModal } from "../components/WatchNowModal";
+import { MediaActionsBar, PageScrollProgress } from "../components/media/MediaActionsBar";
+import { MediaDetailsTabs } from "../components/media/MediaDetailsTabs";
+import { CastAvatarGroup, MediaStarRating } from "../components/media/MediaEngagement";
+import { WatchNowDialog } from "../components/media/WatchNowDialog";
 import { TitleDetailSkeleton } from "../components/ui/media-skeletons";
 import { useProfile } from "../hooks/useProfile";
 import { useWatchlist } from "../hooks/useWatchlist";
@@ -72,6 +74,7 @@ export function TitlePage() {
 
   return (
     <article className="pb-14">
+      <PageScrollProgress />
       <section className="relative isolate h-56 sm:h-72 md:h-80 overflow-hidden">
         {item.backdropUrl && (
           <img
@@ -96,16 +99,35 @@ export function TitlePage() {
           <TitleSidebar item={item} onWatchNow={() => setWatchNowOpen(true)} />
         </div>
         <div className="min-w-0 pt-4 sm:pt-5">
-          <TitleDetailTabs item={item} watchlistItem={watchlistItem} />
+          <MediaDetailsTabs
+            item={item}
+            watchlistItem={watchlistItem}
+            headerSlot={
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <MediaActionsBar
+                    title={item.title}
+                    onWatchNow={() => setWatchNowOpen(true)}
+                    trailerYoutubeId={item.trailerYoutubeId}
+                  />
+                  <MediaStarRating
+                    mediaId={item.id}
+                    title={item.title}
+                    score={watchlistItem?.userScore ?? null}
+                  />
+                </div>
+                <CastAvatarGroup people={[...item.directors, ...item.cast]} />
+              </div>
+            }
+          />
         </div>
       </div>
 
-      {watchNowOpen && (
-        <WatchNowModal
-          item={{ mediaId: item.id, media: item }}
-          onClose={() => setWatchNowOpen(false)}
-        />
-      )}
+      <WatchNowDialog
+        detail={item}
+        open={watchNowOpen}
+        onOpenChange={setWatchNowOpen}
+      />
     </article>
   );
 }

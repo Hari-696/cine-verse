@@ -14,6 +14,7 @@ import {
   TrendingCarousel,
   type TrendingCarouselItem,
 } from "../components/browse/TrendingCarousel";
+import { PageScrollProgress } from "../components/media/MediaActionsBar";
 import { PosterCardSkeleton } from "../components/ui/media-skeletons";
 import { Skeleton } from "../components/ui/skeleton";
 import { edgeGet } from "../lib/edge";
@@ -110,6 +111,7 @@ export function BrowsePage() {
 
   return (
     <div className="app-background min-h-screen w-full">
+      <PageScrollProgress />
       {/* Public discovery header: brand links home, profile menu on the right.
           Mirrors the AppShell brand pattern (icon below 420px, full lockup above). */}
       <header className="sticky top-0 z-40 w-full border-b border-border bg-[var(--glass-bg)] backdrop-blur-md">
