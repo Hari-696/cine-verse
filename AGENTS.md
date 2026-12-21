@@ -138,6 +138,8 @@ R1 is highest priority and R5 is lowest. Sort highest priority first with `rank 
 - **Anonymous sign-in on public routes:** When a Supabase session is needed for Edge Function calls on a public route, the app calls `supabase.auth.signInAnonymously()` in the background (anonymous sign-ins are enabled on Mumbai). The user is never redirected to `/auth` just to browse the globe.
 - **Public discovery routes render inside `WatchlistEntryProvider`** (mounted by `EnsureAnonSession` in `App.tsx`) so `TitleSidebar` and `MediaDetailsTabs`' `WatchlistPosterAction` can open the watchlist entry editor on public title pages — anonymous sessions carry a real `auth.uid()`, so caller-scoped watchlist RPCs accept them, and `+` buttons stay disabled while membership is `"unknown"`. Keep the provider on any new public route group that renders watchlist actions; personal routes keep their own provider inside `RequireAuth` and the groups are disjoint, so providers never nest.
 
+- **For any UI/visual verification, delegate to the `visual-qa` subagent (Gemini vision) instead of calling `browser_take_screenshot` directly from the primary coding agent.**
+
 ## Verification and Git Workflow
 
 Run these verification commands from the repository root:

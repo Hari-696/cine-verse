@@ -8,6 +8,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import * as THREE from "three";
 import Globe, { type GlobeMethods } from "react-globe.gl";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { useTheme } from "@/lib/theme";
@@ -96,6 +97,17 @@ interface GlobePolaroid extends GlobeDot {
  * Pick the highest-rated dot with a valid poster per distinct country,
  * preferring the featured countries, capped at POLAROID_MAX_COUNT.
  */
+function haversineAngularSeparation(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  const c = 2 * Math.asin(Math.sqrt(a));
+  return c; // angular distance in radians
+}
+
 function pickPolaroidDots(dots: GlobeDot[]): GlobeDot[] {
   const bestByCountry = new Map<string, GlobeDot>();
   for (const dot of dots) {
@@ -105,6 +117,29 @@ function pickPolaroidDots(dots: GlobeDot[]): GlobeDot[] {
     const current = bestByCountry.get(code);
     if (!current || (dot.rating ?? -1) > (current.rating ?? -1)) {
       bestByCountry.set(code, dot);
+    }
+  }
+
+  const MIN_ANGULAR_SEP = 22 * (Math.PI / 180); // ~22° in radians
+
+  // Select best dot per country, then filter by minimum angular separation
+  const selected: GlobeDot[] = [];
+  const sortedCountries = [...bestByCountry.entries()].sort(
+    (a, b) => (b[1].rating ?? -1) - (a[1].rating ?? -1) || a[0].localeCompare(b[0]),
+  );
+
+  for (const [, dot] of sortedCountries) {
+    const tooClose = selected.some(
+      (s) =>
+        haversineAngularSeparation(
+          s.lat,
+          s.lng,
+          dot.lat,
+          dot.lng,
+        ) < MIN_ANGULAR_SEP,
+    );
+    if (!tooClose) {
+      selected.push(dot);
     }
   }
 
@@ -133,6 +168,18 @@ export function CineGlobe({
 }: CineGlobeProps) {
   const { theme } = useTheme();
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
+
+  // Three.js globe material so continents render crisply without a pitch-black sphere.
+  const globeMaterial = useMemo(() => {
+    const colorDark = "#0f172a"; // rich dark navy for dark mode
+    const colorLight = "#dbeafe"; // clean soft slate/blue for light mode
+    const color = theme === "dark" ? colorDark : colorLight;
+    return new THREE.MeshPhongMaterial({
+      color,
+      specular: 0x333333,
+      shininess: 30,
+    });
+  }, [theme]);
   const [size, setSize] = useState(initialSize);
   const [selectedDot, setSelectedDot] = useState<GlobeDot | null>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
@@ -534,6 +581,7 @@ export function CineGlobe({
         polygonsTransitionDuration={400}
         onPolygonClick={handlePolygonClick}
         onPolygonHover={handlePolygonHover}
+        globeMaterial={globeMaterial}
         htmlElementsData={polaroids}
         htmlElement={handleHtmlElement}
         htmlAltitude={0.04}
