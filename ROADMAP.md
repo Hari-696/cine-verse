@@ -58,3 +58,10 @@ npx pnpm build
 ```
 
 Keep commits small, focused, and conventional. Stage intended files explicitly and inspect `git status` before committing.
+t e s t  
+  
+ # #   P h a s e   5   ( B a t c h   1      C L I   I n s t a l l s )  
+ |   P h a s e   |   D e s c r i p t i o n   |   S t a t u s   |   C o m m i t s   |  
+ | - - - - - - - | - - - - - - - - - - - - - | - - - - - - - - | - - - - - - - - - |  
+ |   P h a s e   1   |   B u i l d   C a t a l o g D a t a T a b l e . t s x   ( # 1 9   +   # 2 0 ) ,   A u t h P r i m i t i v e s . t s x   ( # 2 1   +   b o n u s   i n p u t s   +   # 2 2   A u r o r a B a c k d r o p ) ,   a p p - e m p t y - s t a t e . t s x   ( # 2 3 ) ,   a n d   E r r o r P a g e s . t s x   ( # 2 4 ) .   W i r e   i n t o   A u t h P a g e . t s x ,   / a n a l y t i c s ,   T i t l e P a g e . t s x   ( C o p y S h a r e L i n k   a d d i t i v e l y ) ,   W a t c h l i s t P a g e . t s x   ( A p p E m p t y S t a t e ) ,   a n d   A p p . t s x   ( 4 0 4   +   E r r o r B o u n d a r y ) .   |   [ x ]   |     |  
+ 

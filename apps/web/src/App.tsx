@@ -21,6 +21,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { HomePage } from "./pages/HomePage";
 import { TitlePage } from "./pages/TitlePage";
 import { WatchlistPage } from "./pages/WatchlistPage";
+import { ErrorPages } from "./components/ErrorPages";
 import { supabase } from "./lib/supabase";
 
 /** 4xx errors (bad request, unauthorized, forbidden, not found) will never
@@ -114,7 +115,9 @@ export default function App() {
                 {/* Future discovery routes stay public: /trending, /analytics, /schedule */}
               </Route>
 
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="/analytics" element={<ErrorPages />} />
+
+              <Route path="*" element={<Navigate to="/does-not-exist-404" replace />} />
             </Routes>
           </NuqsAdapter>
         </BrowserRouter>

@@ -12,6 +12,7 @@ import { useProfile } from "../hooks/useProfile";
 import { useWatchlist } from "../hooks/useWatchlist";
 import { edgeGet } from "../lib/edge";
 import { errorMessage } from "../lib/format";
+import { copyToClipboard } from "@/lib/utils";
 
 function extractWarnings(value: unknown): string[] {
   if (typeof value !== "object" || value === null || !("warnings" in value)) {
@@ -117,6 +118,14 @@ export function TitlePage() {
                   />
                 </div>
                 <CastAvatarGroup people={[...item.directors, ...item.cast]} />
+              <div className="flex flex-col gap-2 text-xs text-muted-foreground">
+                <button
+                  onClick={() => copyToClipboard(`${item.title} (${item.year || ""})`)}
+                  className="select-none underline underline-offset-2 cursor-pointer hover:text-accent-bright"
+                >
+                  Copy share link
+                </button>
+              </div>
               </div>
             }
           />

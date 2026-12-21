@@ -1,6 +1,7 @@
 import { useWatchlist } from "../hooks/useWatchlist";
 import { WatchlistKanban } from "../components/WatchlistKanban";
 import { WatchlistPosterGrid } from "../components/WatchlistPosterGrid";
+import { AppEmptyState } from "../components/app-empty-state";
 import { useUiPreferences } from "../store/ui";
 import { errorMessage } from "../lib/format";
 
@@ -56,11 +57,11 @@ export function WatchlistPage() {
       ) : (
         <>
           {active.length === 0 && watched.length === 0 && (
-            <section className="panel mb-8 flex flex-col items-center px-6 py-10 text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent bg-accent text-2xl text-accent-foreground">✦</span>
-              <h2 className="mt-4 text-xl font-bold">Your next favorite is out there.</h2>
-              <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">Use the search bar above, then hover over or focus a result poster and select + to add it with its priority and watch details.</p>
-            </section>
+            <AppEmptyState
+              title="Your watchlist is empty"
+              description="Use the search bar above, then hover over or focus a result poster and select + to add it with its priority and watch details."
+              onRetry={() => {}}
+            />
           )}
 
           <div className="space-y-10">
