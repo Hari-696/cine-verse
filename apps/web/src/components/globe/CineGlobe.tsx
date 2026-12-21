@@ -35,12 +35,12 @@ interface CineGlobeProps {
 
 const BACKGROUND_BY_THEME: Record<"light" | "dark", string> = {
   light: "#eef2f7",
-  dark: "#060b16",
+  dark: "#111827",
 };
 
 const ATMOSPHERE_BY_THEME: Record<"light" | "dark", string> = {
-  light: "#3b82f6",
-  dark: "#4338ca",
+  light: "#22d3ee",
+  dark: "#3b82f6",
 };
 
 // Deep slate-black ocean with elevated slate land in dark mode;
