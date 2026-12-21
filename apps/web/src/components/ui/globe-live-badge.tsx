@@ -1,11 +1,16 @@
 "use client";
 
+import NumberFlow from "@number-flow/react";
 import { cn } from "@/lib/utils";
 
 interface GlobeLiveBadgeProps {
-  /** Live count of media-globe dots rendered for the active category. */
+  /**
+   * Live title count for the active category. The page passes the uncapped
+   * `media-globe` totalCount (falling back to the loaded dots length), so the
+   * rolling digits reflect the true catalog size, not the WebGL dot cap.
+   */
   count: number;
-  /** Shows a subtle placeholder metric while the globe query is fetching. */
+  /** Shows a subtle placeholder metric while the globe query has no data yet. */
   loading?: boolean;
   className?: string;
 }
@@ -15,20 +20,21 @@ interface GlobeLiveBadgeProps {
  * globe-live badge aesthetic extracted without the cobe canvas. The dot's
  * `live-pulse` keyframes and glow live in index.css; everything else is
  * theme-aware Tailwind: crisp translucent alabaster in light mode, a dark
- * glass gradient in dark mode.
+ * glass gradient in dark mode. The title count rolls between values through
+ * `NumberFlow` (tabular-nums keeps the pill width stable mid-animation).
  */
 export function GlobeLiveBadge({
   count,
   loading = false,
   className,
 }: GlobeLiveBadgeProps) {
-  const metric = loading ? "…" : `${count.toLocaleString()} titles`;
+  const showPlaceholder = loading && count === 0;
 
   return (
     <div
       role="status"
       aria-label={
-        loading
+        showPlaceholder
           ? "Loading globe titles"
           : `${count.toLocaleString()} titles live`
       }
@@ -49,7 +55,13 @@ export function GlobeLiveBadge({
         className="h-4 w-px bg-zinc-900/15 dark:bg-white/15"
       />
       <span className="text-[10px] font-medium leading-none tabular-nums text-zinc-600 dark:text-zinc-400 sm:text-[11px]">
-        {metric}
+        {showPlaceholder ? (
+          "…"
+        ) : (
+          <>
+            <NumberFlow value={count} className="tabular-nums" /> titles
+          </>
+        )}
       </span>
     </div>
   );

@@ -10,6 +10,7 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { countryCoordsForCode } from "@/data/countryCoords";
 import {
   MorphingPopover,
   MorphingPopoverContent,
@@ -24,10 +25,22 @@ interface PosterPopoverProps {
   x: number;
   y: number;
   onClose: () => void;
+  /**
+   * Opens the Country Inspector Drawer for this title's country. When
+   * omitted, the "More from {country}" action is not rendered.
+   */
+  onInspectCountry?: (countryCode: string) => void;
   ref?: Ref<HTMLDivElement>;
 }
 
-export function PosterPopover({ dot, x, y, onClose, ref }: PosterPopoverProps) {
+export function PosterPopover({
+  dot,
+  x,
+  y,
+  onClose,
+  onInspectCountry,
+  ref,
+}: PosterPopoverProps) {
   const innerRef = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState({ x, y });
   const [measured, setMeasured] = useState(false);
@@ -68,6 +81,9 @@ export function PosterPopover({ dot, x, y, onClose, ref }: PosterPopoverProps) {
   );
 
   const badgeClass = GLOBE_CATEGORY_BADGE(dot.category);
+  const countryName =
+    countryCoordsForCode(dot.countryCode)?.name ??
+    dot.countryCode.trim().toUpperCase();
 
   const handleCardClick = useCallback(
     (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -75,6 +91,11 @@ export function PosterPopover({ dot, x, y, onClose, ref }: PosterPopoverProps) {
     },
     [],
   );
+
+  const handleInspectCountry = useCallback(() => {
+    if (!onInspectCountry) return;
+    onInspectCountry(dot.countryCode.trim().toUpperCase());
+  }, [onInspectCountry, dot.countryCode]);
 
   return (
     <div ref={setRefs} className="pointer-events-none">
@@ -151,6 +172,22 @@ export function PosterPopover({ dot, x, y, onClose, ref }: PosterPopoverProps) {
               </div>
             </div>
           </Link>
+          {onInspectCountry && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                handleInspectCountry();
+              }}
+              className={cn(
+                "flex w-full items-center justify-center border-t px-2.5 py-2 text-[11px] font-medium transition-colors",
+                "border-zinc-900/10 text-zinc-600 hover:bg-zinc-900/5",
+                "dark:border-cyan-400/15 dark:text-zinc-300 dark:hover:bg-cyan-400/10",
+              )}
+            >
+              More from {countryName}
+            </button>
+          )}
         </MorphingPopoverContent>
       </MorphingPopover>
       {!measured && <span className="sr-only">Media details</span>}

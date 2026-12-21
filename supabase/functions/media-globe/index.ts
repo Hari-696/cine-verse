@@ -80,6 +80,8 @@ const COUNTRY_COORDS: Record<string, { lat: number; lng: number }> = {
   VN: { lat: 14.1, lng: 108.2 },
 } as const;
 
+const GLOBE_COUNTRY_CODES: string[] = Object.keys(COUNTRY_COORDS);
+
 const SUPPLEMENT_COUNTRIES: string[] = [
   "US",
   "GB",
@@ -257,6 +259,26 @@ Deno.serve(async (request) => {
       );
     }
 
+    // Uncapped catalog count for the requested category: every catalog title
+    // whose origin countries include a renderable globe country. The `dots`
+    // array below stays capped at `limit` for WebGL performance while
+    // `totalCount` reports the true number of matching titles.
+    let countQuery = serviceClient()
+      .from("media_items")
+      .select("id", { count: "exact", head: true })
+      .overlaps("origin_countries", GLOBE_COUNTRY_CODES);
+    if (cat !== "all") {
+      countQuery = countQuery.eq("kind", cat);
+    }
+    const { count: catalogCount, error: countError } = await countQuery;
+    if (countError) {
+      throw new HttpError(
+        500,
+        "CATALOG_COUNT_FAILED",
+        "Unable to count the media catalog.",
+      );
+    }
+
     for (const row of rows ?? []) {
       if (dots.length >= limit) break;
       if (cat !== "all" && row.kind !== cat) continue;
@@ -282,6 +304,9 @@ Deno.serve(async (request) => {
       });
     }
 
+    // Dots contributed by the catalog before any upstream supplementation.
+    const catalogDotCount = dots.length;
+
     // 2. Supplement with top AniList anime so the anime category is lively even
     //    when the catalog is empty. Fails independently, never blocks.
     await addAniListDots(cat, limit, seen, dots);
@@ -297,9 +322,14 @@ Deno.serve(async (request) => {
       );
     }
 
+    // totalCount = uncapped catalog matches for the category + the supplement
+    // dots actually added (AniList/TMDB), so it always covers the capped
+    // `dots` array while staying cheap to compute.
+    const totalCount = (catalogCount ?? 0) + (dots.length - catalogDotCount);
+
     return jsonResponse(
       request,
-      { dots, count: dots.length, category },
+      { dots, totalCount, category },
       200,
       { "Cache-Control": "private, max-age=300" },
     );

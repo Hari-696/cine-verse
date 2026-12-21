@@ -162,6 +162,31 @@ export interface MediaSearchResponseDTO {
   warnings: string[];
 }
 
+export type MediaGlobeCategory = "all" | MediaKind;
+
+export interface MediaGlobeDotDTO {
+  id: string;
+  title: string;
+  category: MediaKind;
+  posterUrl: string | null;
+  countryCode: string;
+  lat: number;
+  lng: number;
+  rating: number | null;
+  year: number | null;
+}
+
+export interface MediaGlobeResponseDTO {
+  /** Dots capped at the request `limit` for WebGL performance. */
+  dots: MediaGlobeDotDTO[];
+  /**
+   * True uncapped count of titles matching the requested category. May be
+   * greater than `dots.length` because the dots array is capped.
+   */
+  totalCount: number;
+  category: MediaGlobeCategory;
+}
+
 export interface WatchlistItemDTO {
   id: string;
   mediaId: string;

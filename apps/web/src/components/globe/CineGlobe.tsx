@@ -15,6 +15,7 @@ import { countryCoordsForCode } from "@/data/countryCoords";
 import { COUNTRIES_110M } from "@/data/countries-110m";
 import type { GlobeDot } from "./globeDots";
 import { GLOBE_CATEGORY_COLORS } from "./globeDots";
+import { CountryInspectorDrawer } from "./CountryInspectorDrawer";
 import { PosterPopover } from "./PosterPopover";
 
 interface CineGlobeProps {
@@ -125,6 +126,13 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
     code: string;
     name: string;
   } | null>(null);
+  // Country Inspector Drawer: the inspected country is kept while the drawer
+  // animates closed so its header does not blank mid-transition.
+  const [inspector, setInspector] = useState<{
+    code: string;
+    name: string;
+  } | null>(null);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const ignoreNextGlobeClick = useRef(false);
   const autoRotatePaused = useRef(false);
 
@@ -341,12 +349,57 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
     }
   }, []);
 
+  // Opens the Country Inspector Drawer for a country and pauses the globe's
+  // auto-rotation while the drawer is open (resumed on close). Prefers the
+  // curated COUNTRY_COORDS name, falling back to the polygon's Natural Earth
+  // name and finally the raw ISO code.
+  const openInspector = useCallback((code: string, name?: string | null) => {
+    const normalized = code.trim().toUpperCase();
+    setInspector({
+      code: normalized,
+      name:
+        countryCoordsForCode(normalized)?.name ||
+        name?.trim() ||
+        normalized,
+    });
+    setInspectorOpen(true);
+    const controls = globeRef.current?.controls();
+    if (controls) {
+      controls.autoRotate = false;
+      autoRotatePaused.current = true;
+    }
+  }, []);
+
+  // The drawer only fires onOpenChange for user-driven closes (Escape,
+  // close button, outside press, swipe-down), so resuming rotation there
+  // covers every dismissal path.
+  const handleInspectorOpenChange = useCallback((open: boolean) => {
+    setInspectorOpen(open);
+    if (!open) {
+      const controls = globeRef.current?.controls();
+      if (controls && autoRotatePaused.current) {
+        controls.autoRotate = true;
+        autoRotatePaused.current = false;
+      }
+    }
+  }, []);
+
+  // PosterPopover's "More from {country}" action: dismiss the popover and
+  // open the Country Inspector Drawer for that title's country.
+  const handleInspectCountry = useCallback(
+    (countryCode: string) => {
+      setSelectedDot(null);
+      openInspector(countryCode);
+    },
+    [openInspector],
+  );
+
   const handlePolygonClick = useCallback(
     (_polygon: unknown, event: MouseEvent) => {
       event.stopPropagation();
       ignoreNextGlobeClick.current = true;
       const polygon = _polygon as {
-        properties?: { code: string } | null;
+        properties?: { code?: string | null; name?: string | null } | null;
         geometry?: unknown;
       };
       const countryCode = polygon.properties?.code;
@@ -354,15 +407,15 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
       setSelectedDot(null);
       setHoveredCountry(null);
       onCountryFocus?.(countryCode);
+      // Open the Country Inspector Drawer; the globe zooms to the country
+      // behind it and rotation stays paused until the drawer closes.
+      openInspector(countryCode, polygon.properties?.name);
       const globe = globeRef.current;
       const country = countryCoordsForCode(countryCode);
       if (!globe || !country) return;
-      const controls = globe.controls();
-      controls.autoRotate = false;
-      autoRotatePaused.current = true;
       globe.pointOfView({ lat: country.lat, lng: country.lng, altitude: 1.1 }, 900);
     },
-    [onCountryFocus],
+    [onCountryFocus, openInspector],
   );
 
   const handlePolygonHover = useCallback((polygon: unknown) => {
@@ -400,10 +453,11 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
   );
 
   // The tooltip hides immediately when no polygon is hovered, when the
-  // pointer leaves the globe container (e.g. over the HUD buttons), or
-  // while the PosterPopover is open.
+  // pointer leaves the globe container (e.g. over the HUD buttons), while
+  // the PosterPopover is open, or while the Country Inspector Drawer is open.
   const showCountryTooltip =
-    pointerInside && hoveredCountry !== null && selectedDot === null;
+    pointerInside && hoveredCountry !== null && selectedDot === null &&
+    !inspectorOpen;
   const hoveredTitleLabel =
     hoveredTitleCount === 0
       ? "No titles in this filter"
@@ -463,8 +517,19 @@ export function CineGlobe({ dots, activeCategory, onCountryFocus }: CineGlobePro
           x={anchor.x}
           y={anchor.y}
           onClose={handleClose}
+          onInspectCountry={handleInspectCountry}
         />
       )}
+
+      {/* Country Inspector Drawer: keyed by country code so the category
+          filter pills reset when a different country is inspected. */}
+      <CountryInspectorDrawer
+        key={inspector?.code ?? "inspector"}
+        open={inspectorOpen}
+        countryCode={inspector?.code ?? null}
+        dots={dots}
+        onOpenChange={handleInspectorOpenChange}
+      />
 
       {/* Country hover tooltip: floating, cursor-following card that reuses
           the AnimatedTooltip spring entrance (stiffness 260 / damping 10),

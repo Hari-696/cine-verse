@@ -3,11 +3,14 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import {
+  parseMediaGlobeResponse,
+  type MediaGlobeResponseDTO,
+} from "@cine-verse/contracts";
 import { Menu, Filter, Search, User } from "lucide-react";
 import { edgeGet } from "@/lib/edge";
 import { cn } from "@/lib/utils";
 import { CineVerseLogo } from "@/components/CineVerseLogo";
-import type { GlobeDot } from "@/components/globe/globeDots";
 import { CineGlobe } from "@/components/globe/CineGlobe";
 import { GlobeLiveBadge } from "@/components/ui/globe-live-badge";
 
@@ -35,23 +38,24 @@ export function HomePage() {
     "all",
   );
   const {
-    data: dots = [],
+    data: globe,
     isLoading,
     isFetching,
     error,
-  } = useQuery<GlobeDot[]>({
+  } = useQuery<MediaGlobeResponseDTO>({
     queryKey: ["media-globe", activeCategory],
     queryFn: ({ signal }) =>
-      edgeGet<{ dots: GlobeDot[] }>(
+      edgeGet<unknown>(
         "media-globe",
         { category: activeCategory, limit: 300 },
         signal,
-      ).then((body) => body.dots ?? []),
+      ).then((body) => parseMediaGlobeResponse(body)),
     // Keep the previous category's dots on screen while a new category
-    // fetches, so the globe and the LIVE badge's loading state stay visible
+    // fetches, so the globe and the LIVE badge's rolling digits stay visible
     // instead of flashing the full-screen loader on every category switch.
     placeholderData: keepPreviousData,
   });
+  const dots = globe?.dots ?? [];
 
   if (isLoading) {
     return (
@@ -89,7 +93,7 @@ export function HomePage() {
 
         <GlobeLiveBadge
           className="shrink-0"
-          count={dots.length}
+          count={globe?.totalCount ?? dots.length}
           loading={isFetching}
         />
 

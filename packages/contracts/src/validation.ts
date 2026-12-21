@@ -3,6 +3,8 @@ import type {
   ExternalStreamingLinkDTO,
   MediaCharacterDTO,
   MediaDetailDTO,
+  MediaGlobeDotDTO,
+  MediaGlobeResponseDTO,
   MediaKind,
   MediaRecommendationDTO,
   MediaRelationDTO,
@@ -91,6 +93,12 @@ function integer(value: unknown, path: string): number {
 function nonNegativeInteger(value: unknown, path: string): number {
   const parsed = integer(value, path);
   if (parsed < 0) fail(path, "zero or greater");
+  return parsed;
+}
+
+function finiteNumber(value: unknown, path: string): number {
+  const parsed = nullableNumber(value, path);
+  if (parsed === null) fail(path, "a finite number");
   return parsed;
 }
 
@@ -499,6 +507,55 @@ export function parseMediaSearchResponse(
       anilist: boolean(sources.anilist, "response.sources.anilist"),
     },
     warnings: strings(input.warnings, "response.warnings"),
+  };
+}
+
+export function parseMediaGlobeDot(
+  value: unknown,
+  path = "mediaGlobeDot",
+): MediaGlobeDotDTO {
+  const input = record(value, path);
+  const category = string(input.category, `${path}.category`);
+  if (category !== "movie" && category !== "tv" && category !== "anime") {
+    fail(`${path}.category`, "movie, tv, or anime");
+  }
+  return {
+    id: string(input.id, `${path}.id`),
+    title: string(input.title, `${path}.title`),
+    category,
+    posterUrl: nullableString(input.posterUrl, `${path}.posterUrl`),
+    countryCode: string(input.countryCode, `${path}.countryCode`),
+    lat: finiteNumber(input.lat, `${path}.lat`),
+    lng: finiteNumber(input.lng, `${path}.lng`),
+    rating: nullableNumber(input.rating, `${path}.rating`),
+    year: nullableInteger(input.year, `${path}.year`),
+  };
+}
+
+/**
+ * Validates the `media-globe` Edge Function response: a WebGL-capped `dots`
+ * array plus the true uncapped `totalCount` of matching titles.
+ */
+export function parseMediaGlobeResponse(
+  value: unknown,
+): MediaGlobeResponseDTO {
+  const input = record(value, "mediaGlobe");
+  if (!Array.isArray(input.dots)) fail("mediaGlobe.dots", "an array");
+  const totalCount = nonNegativeInteger(input.totalCount, "mediaGlobe.totalCount");
+  const category = string(input.category, "mediaGlobe.category");
+  if (
+    category !== "all" && category !== "movie" &&
+    category !== "tv" && category !== "anime"
+  ) {
+    fail("mediaGlobe.category", "all, movie, tv, or anime");
+  }
+
+  return {
+    dots: input.dots.map((dot, index) =>
+      parseMediaGlobeDot(dot, `mediaGlobe.dots[${index}]`)
+    ),
+    totalCount,
+    category,
   };
 }
 

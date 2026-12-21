@@ -16,6 +16,7 @@ import {
   parseEpisodeProgress,
   parseExternalStreamingLinks,
   parseMediaDetail,
+  parseMediaGlobeResponse,
   parseMediaSearchResponse,
   parseProfile,
   parseRank,
@@ -99,6 +100,46 @@ test("search response runtime validation preserves canonical cards and partial s
   assert.equal(result.sources.anilist, false);
   assert.throws(() => parseMediaSearchResponse({ items: [], page: 0, hasMore: false, sources: { tmdb: true, anilist: true }, warnings: [] }));
   assert.throws(() => parseMediaSearchResponse({ items: [{ ...media, releaseDate: "01/31/2024" }], page: 1, hasMore: false, sources: { tmdb: true, anilist: true }, warnings: [] }));
+});
+
+test("globe response validation requires the uncapped totalCount beside capped dots", () => {
+  const dot = {
+    id: "tmdb:movie:42",
+    title: "Example Film",
+    category: "movie",
+    posterUrl: "https://image.tmdb.org/t/p/w185/poster.jpg",
+    countryCode: "US",
+    lat: 37.1,
+    lng: -95.7,
+    rating: 8.2,
+    year: 2010,
+  };
+  // totalCount may exceed dots.length: dots stay capped for WebGL performance
+  // while totalCount reports the true uncapped count of matching titles.
+  const result = parseMediaGlobeResponse({ dots: [dot], totalCount: 1234, category: "all" });
+  assert.equal(result.totalCount, 1234);
+  assert.equal(result.dots[0]?.countryCode, "US");
+  assert.equal(result.dots[0]?.rating, 8.2);
+  assert.equal(result.category, "all");
+
+  const anime = parseMediaGlobeResponse({ dots: [], totalCount: 0, category: "anime" });
+  assert.equal(anime.totalCount, 0);
+  assert.deepEqual(anime.dots, []);
+
+  assert.throws(() => parseMediaGlobeResponse({ dots: [], category: "all" }), /totalCount/);
+  assert.throws(() => parseMediaGlobeResponse({ dots: [], totalCount: -1, category: "all" }), /zero or greater/);
+  assert.throws(() => parseMediaGlobeResponse({ dots: [], totalCount: 1.5, category: "all" }), /an integer/);
+  assert.throws(() => parseMediaGlobeResponse({ dots: [], totalCount: "12", category: "all" }), /a finite number or null/);
+  assert.throws(() => parseMediaGlobeResponse({ dots: [], totalCount: 3, category: "books" }), /all, movie, tv, or anime/);
+  assert.throws(() => parseMediaGlobeResponse({ dots: { not: "an array" }, totalCount: 3, category: "all" }), /an array/);
+  assert.throws(
+    () => parseMediaGlobeResponse({ dots: [{ ...dot, lat: "37.1" }], totalCount: 1, category: "movie" }),
+    /a finite number/,
+  );
+  assert.throws(
+    () => parseMediaGlobeResponse({ dots: [{ ...dot, category: "film" }], totalCount: 1, category: "movie" }),
+    /movie, tv, or anime/,
+  );
 });
 
 test("Rank 5 DTOs require both decay fields to be null", () => {

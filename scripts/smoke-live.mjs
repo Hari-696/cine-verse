@@ -167,12 +167,60 @@ async function checkCategory(
   }
 }
 
+/** The media-globe endpoint must return the WebGL-capped dots array plus the
+ * true uncapped totalCount of matching titles for the requested category. */
+async function checkGlobe(env, token, { parseMediaGlobeResponse }) {
+  const startTime = Date.now();
+  try {
+    const body = await fetchJson(env, token, "media-globe", {
+      category: "all",
+      limit: 300,
+    });
+    const parsed = parseMediaGlobeResponse(body);
+    if (!Array.isArray(parsed.dots)) {
+      throw new Error("media-globe returned no dots array");
+    }
+    if (
+      typeof parsed.totalCount !== "number" ||
+      !Number.isFinite(parsed.totalCount) ||
+      parsed.totalCount < 0
+    ) {
+      throw new Error(
+        `media-globe returned an invalid totalCount: ${String(parsed.totalCount)}`,
+      );
+    }
+    if (parsed.totalCount < parsed.dots.length) {
+      throw new Error(
+        `media-globe totalCount (${parsed.totalCount}) is below dots.length (${parsed.dots.length})`,
+      );
+    }
+    return {
+      ok: true,
+      label: "Globe",
+      query: "media-globe",
+      title: `${parsed.totalCount} titles (${parsed.dots.length} dots)`,
+      id: "media-globe",
+      ms: Date.now() - startTime,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      label: "Globe",
+      query: "media-globe",
+      error: error instanceof Error ? error.message : String(error),
+      ms: Date.now() - startTime,
+    };
+  }
+}
+
 function pad(value, width) {
   return String(value).padEnd(width, " ");
 }
 
 function printSummary(results) {
-  console.log("\nCine-Verse live smoke test: media-search -> media-detail");
+  console.log(
+    "\nCine-Verse live smoke test: media-search -> media-detail -> media-globe",
+  );
   console.log("=".repeat(70));
   console.log(` ${pad("status", 7)} | ${pad("category", 10)} | ${pad("query", 16)} | result`);
   console.log(`-${"-".repeat(7)}-|-${"-".repeat(10)}-|-${"-".repeat(16)}-|`);
@@ -223,9 +271,11 @@ async function main() {
     process.exit(1);
   }
 
-  const { parseMediaSearchResponse, parseMediaDetail } = await import(
-    pathToFileURL(contractsDist).href
-  );
+  const {
+    parseMediaSearchResponse,
+    parseMediaDetail,
+    parseMediaGlobeResponse,
+  } = await import(pathToFileURL(contractsDist).href);
 
   let token;
   try {
@@ -253,12 +303,14 @@ async function main() {
   const contracts = {
     parseMediaSearchResponse,
     parseMediaDetail,
+    parseMediaGlobeResponse,
   };
 
   const results = [];
   for (const category of CATEGORIES) {
     results.push(await checkCategory(env, token, contracts, category));
   }
+  results.push(await checkGlobe(env, token, contracts));
 
   const failed = printSummary(results);
   process.exit(failed > 0 ? 1 : 0);
