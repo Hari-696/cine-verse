@@ -10,7 +10,7 @@ import {
 import { Menu, Filter, Search } from "lucide-react";
 import { edgeGet } from "@/lib/edge";
 import { cn } from "@/lib/utils";
-import { CineVerseLogo } from "@/components/CineVerseLogo";
+import { AbhinayamLogo } from "@/components/AbhinayamLogo";
 import { CineGlobe } from "@/components/globe/CineGlobe";
 import { GlobeLiveBadge } from "@/components/ui/globe-live-badge";
 import { ProfileDropdown } from "@/components/hud/ProfileDropdown";
@@ -94,21 +94,20 @@ export function HomePage() {
           flex row keeps the badge aligned with the corner buttons and
           guarantees zero overlap at narrow and desktop viewports alike. */}
       <div className="pointer-events-none fixed inset-x-0 top-6 z-50 flex items-center justify-between gap-3 px-6">
-        {/* Top-left: Sidebar trigger + Cine·Verse brand slot linking home.
-            The wordmark text only renders from `sm` up — on narrower
-            viewports the centered LIVE badge needs the clearance, so only
-            the logo mark shows (mirrors AppShell's brand pattern). */}
+        {/* Top-left: Sidebar trigger + Abhinayam brand slot linking home.
+            Only the emblem renders below `sm` — on narrower viewports the
+            centered LIVE badge needs the clearance, so the full lockup
+            (emblem + wordmark) only appears from `sm` up (mirrors AppShell's
+            brand pattern). */}
         <div className="pointer-events-auto flex shrink-0 items-center gap-2">
           {iconButton(<Menu className="w-5 h-5" />, "aria-label=Open menu")}
           <Link
             to="/"
-            aria-label="Cine-Verse home"
-            className="flex items-center gap-2 rounded-lg transition-opacity hover:opacity-80"
+            aria-label="Abhinayam home"
+            className="flex items-center rounded-lg transition-opacity hover:opacity-80"
           >
-            <CineVerseLogo className="h-8 w-8" />
-            <span className="hidden text-base font-black tracking-[-0.04em] sm:inline">
-              Cine<span className="text-accent-bright">·Verse</span>
-            </span>
+            <AbhinayamLogo variant="icon" className="h-7 w-7 sm:hidden" />
+            <AbhinayamLogo variant="full" className="hidden h-7 w-auto sm:block" />
           </Link>
         </div>
 

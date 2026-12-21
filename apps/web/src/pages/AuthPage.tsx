@@ -6,7 +6,7 @@ import { useAuth } from "../hooks/useAuth";
 import { LoadingScreen } from "../components/LoadingScreen";
 import { errorMessage } from "../lib/format";
 import { supabase } from "../lib/supabase";
-import { CineVerseLogo } from "../components/CineVerseLogo";
+import { AbhinayamLogo } from "../components/AbhinayamLogo";
 import { AppInput } from "../components/ui/app-input";
 
 export function AuthPage() {
@@ -59,8 +59,8 @@ export function AuthPage() {
     <div className="app-background min-h-screen lg:grid lg:grid-cols-[1.05fr_0.95fr]">
       <section className="relative hidden overflow-hidden border-r border-border/60 lg:flex lg:flex-col lg:justify-between lg:p-14 xl:p-20">
         <div className="absolute -left-32 top-1/3 h-96 w-96 rounded-full bg-violet-600/10 blur-3xl" />
-        <div className="relative flex items-center gap-3 text-xl font-black tracking-[-0.04em]">
-          <CineVerseLogo className="h-10 w-10" />Cine<span className="-ml-3 text-accent-bright">·Verse</span>
+        <div className="relative flex items-center">
+          <AbhinayamLogo variant="full" className="h-8 w-auto" />
         </div>
         <div className="relative max-w-xl">
           <p className="mb-5 text-xs font-bold uppercase tracking-[0.3em] text-cyan">One universe. Your priorities.</p>
@@ -81,9 +81,8 @@ export function AuthPage() {
 
       <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-md">
-          <div className="mb-10 flex items-center gap-3 text-xl font-black tracking-[-0.04em] lg:hidden">
-            <CineVerseLogo className="h-10 w-10" />
-            Cine<span className="-ml-3 text-accent-bright">·Verse</span>
+          <div className="mb-10 flex items-center lg:hidden">
+            <AbhinayamLogo variant="full" className="h-8 w-auto" />
           </div>
           <p className="text-sm font-semibold text-accent-bright">Welcome to your watchlist</p>
           <h2 className="mt-2 text-3xl font-black tracking-tight">{mode === "sign-in" ? "Back for another story?" : "Start your universe"}</h2>

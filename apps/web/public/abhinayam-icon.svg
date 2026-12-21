@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Abhinayam">
+  <!--
+    Abhinayam emblem — abstract gaze mark.
+    A soft almond/vesica (two quadratic arcs meeting at rounded canthi) with a
+    solid pupil: expressive gaze / storytelling / cinema performance, with no
+    film-strip, clapperboard, or play-triangle clichés.
+    Light mode: deep charcoal-slate ink (#1A1D24) on warm alabaster surfaces.
+    Dark mode (OS-level, for favicon use): off-white ink (#F1F5F9) with an
+    electric-cyan (#22D3EE) pupil accent on obsidian surfaces.
+    Ink bounds: x 5–59, y 8–56 — crisp and legible down to 16px.
+  -->
+  <style>
+    .abn-ink { stroke: #1a1d24; }
+    .abn-accent { fill: #1a1d24; }
+    @media (prefers-color-scheme: dark) {
+      .abn-ink { stroke: #f1f5f9; }
+      .abn-accent { fill: #22d3ee; }
+    }
+  </style>
+  <path
+    class="abn-ink"
+    d="M 8 32 Q 32 -10 56 32 Q 32 74 8 32 Z"
+    stroke-width="6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle class="abn-accent" cx="32" cy="32" r="6" />
+</svg>

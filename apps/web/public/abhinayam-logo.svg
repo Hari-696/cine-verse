@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 762 165" fill="none" role="img" aria-label="Abhinayam">
+  <!--
+    Abhinayam full lockup — abstract gaze emblem (left) + hand-drawn
+    "Abhinayam" monoline wordmark (right).
+
+    Lettering: minimalist poetic indie-cinema title-card style — medium
+    monoline stroke (9 units against a 100-unit cap height), softly rounded
+    terminals (round caps/joins), single-story geometric "a", circular bowls,
+    generous 14-unit tracking between glyph ink edges, matte charcoal ink.
+
+    The emblem is the 64-unit icon mark scaled 1.5x (translate(16 36)
+    scale(1.5)), so its stroke-6 renders at exactly the wordmark's stroke-9 —
+    one shared monoline weight across mark and lettering.
+
+    Light mode: deep charcoal-slate ink (#1A1D24).
+    Dark mode (OS-level, for asset use): off-white ink (#F1F5F9) with an
+    electric-cyan (#22D3EE) pupil accent.
+  -->
+  <style>
+    .abn-ink { stroke: #1a1d24; }
+    .abn-fill { fill: #1a1d24; }
+    .abn-accent { fill: #1a1d24; }
+    @media (prefers-color-scheme: dark) {
+      .abn-ink { stroke: #f1f5f9; }
+      .abn-fill { fill: #f1f5f9; }
+      .abn-accent { fill: #22d3ee; }
+    }
+  </style>
+
+  <!-- Emblem: almond gaze + pupil, scaled to the wordmark's monoline weight -->
+  <g transform="translate(16 36) scale(1.5)">
+    <path
+      class="abn-ink"
+      d="M 8 32 Q 32 -10 56 32 Q 32 74 8 32 Z"
+      stroke-width="6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <circle class="abn-accent" cx="32" cy="32" r="6" />
+  </g>
+
+  <!-- Wordmark: "Abhinayam" — ink spans x 152–746, cap line y=20,
+       baseline y=120, x-height y=48, descender to y=145 -->
+  <g class="abn-ink" transform="translate(152 0)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- A -->
+    <g transform="translate(0 0)">
+      <path d="M 4.5 115.5 L 28.5 24.5 L 52.5 115.5 M 11.2 90 L 45.8 90" />
+    </g>
+    <!-- b -->
+    <g transform="translate(71 0)">
+      <path d="M 4.5 24.5 L 4.5 115.5 M 4.5 84 A 31.5 31.5 0 0 1 67.5 84 A 31.5 31.5 0 0 1 4.5 84" />
+    </g>
+    <!-- h -->
+    <g transform="translate(157 0)">
+      <path d="M 4.5 24.5 L 4.5 115.5 M 4.5 52.5 C 6 33 40.5 33 40.5 56.5 L 40.5 115.5" />
+    </g>
+    <!-- i (stem; tittle dot below) -->
+    <g transform="translate(216 0)">
+      <path d="M 5.5 52.5 L 5.5 115.5" />
+      <circle class="abn-fill" cx="5.5" cy="30" r="5.5" stroke="none" />
+    </g>
+    <!-- n -->
+    <g transform="translate(241 0)">
+      <path d="M 4.5 52.5 L 4.5 115.5 M 4.5 52.5 C 6 33 36 33 36 56.5 L 36 115.5" />
+    </g>
+    <!-- a -->
+    <g transform="translate(295.5 0)">
+      <path d="M 4.5 84 A 31.5 31.5 0 0 1 67.5 84 A 31.5 31.5 0 0 1 4.5 84 M 67.5 52.5 L 67.5 115.5" />
+    </g>
+    <!-- y -->
+    <g transform="translate(381.5 0)">
+      <path d="M 5.5 52.5 L 24 96.5 M 42 52.5 L 18.5 133 Q 16 140 4.5 140.5" />
+    </g>
+    <!-- a -->
+    <g transform="translate(442 0)">
+      <path d="M 4.5 84 A 31.5 31.5 0 0 1 67.5 84 A 31.5 31.5 0 0 1 4.5 84 M 67.5 52.5 L 67.5 115.5" />
+    </g>
+    <!-- m -->
+    <g transform="translate(528 0)">
+      <path d="M 4.5 52.5 L 4.5 115.5 M 4.5 52.5 C 6 33 33 33 33 56.5 L 33 115.5 M 33 52.5 C 34.5 33 61.5 33 61.5 56.5 L 61.5 115.5" />
+    </g>
+  </g>
+</svg>
