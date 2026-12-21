@@ -79,6 +79,7 @@ export function AuthPrimitives({ onSignIn, onSignUp, onSignOut }: AuthPrimitives
             <p className="relative text-xs text-muted-foreground">
               Open source · Built for the free tier · Your data stays yours
             </p>
+          </div>
           </section>
 
           <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-8">

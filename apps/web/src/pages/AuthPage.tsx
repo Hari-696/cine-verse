@@ -1,13 +1,6 @@
-import { RANK_DEFINITIONS } from "@cine-verse/contracts";
-import { RankBadge } from "../components/RankBadge";
-import { useState, type FormEvent } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { LoadingScreen } from "../components/LoadingScreen";
-import { errorMessage } from "../lib/format";
 import { supabase } from "../lib/supabase";
-import { AbhinayamLogo } from "../components/AbhinayamLogo";
-import { AppInput } from "../components/ui/app-input";
 import { AuthPrimitives } from "../components/AuthPrimitives";
 
 export function AuthPage() {
