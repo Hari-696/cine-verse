@@ -57,3 +57,8 @@ entrypoint = "./functions/media-globe/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/fcm-dispatcher/index.ts"
+
+[functions.browse-feed]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/browse-feed/index.ts"
