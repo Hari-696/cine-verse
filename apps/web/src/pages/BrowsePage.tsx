@@ -9,13 +9,11 @@ import {
 } from "@cine-verse/contracts";
 import { AbhinayamLogo } from "../components/AbhinayamLogo";
 import { ProfileDropdown } from "../components/hud/ProfileDropdown";
-import { SpotlightHero, type SpotlightHeroItem } from "../components/browse/SpotlightHero";
 import { PlatformMarquee } from "../components/browse/PlatformMarquee";
 import {
   TrendingCarousel,
   type TrendingCarouselItem,
 } from "../components/browse/TrendingCarousel";
-import { PosterCardSkeleton } from "../components/ui/media-skeletons";
 import { Skeleton } from "../components/ui/skeleton";
 import { edgeGet } from "../lib/edge";
 import { errorMessage } from "../lib/format";
@@ -54,22 +52,6 @@ function toTrendingItem(dot: MediaGlobeDotDTO): TrendingCarouselItem {
     posterUrl: dot.posterUrl,
     year: dot.year,
     rating: dot.rating,
-    kind: dot.category,
-    country: dot.countryCode,
-  };
-}
-
-function toSpotlightItem(dot: MediaGlobeDotDTO): SpotlightHeroItem {
-  return {
-    id: dot.id,
-    title: dot.title,
-    posterUrl: dot.posterUrl,
-    // Globe dots carry no backdrop/synopsis; SpotlightHero degrades to a
-    // blurred ambient poster layer until a backdrop-aware endpoint lands.
-    backdropUrl: null,
-    synopsis: null,
-    rating: dot.rating,
-    year: dot.year,
     kind: dot.category,
     country: dot.countryCode,
   };
@@ -123,13 +105,6 @@ export function BrowsePage() {
   );
   const grouped = useMemo(() => groupByKind(railItems), [railItems]);
 
-  // Filter rail items by selected provider (placeholder: show all when no provider selected)
-  const filteredRailItems = useMemo(() => {
-    if (!activeProvider) return railItems;
-    // TODO: filter by provider when provider data is available
-    return railItems;
-  }, [railItems, activeProvider]);
-
   return (
     <div className="app-background min-h-screen w-full">
       {/* Public discovery header: brand links home, profile menu on the right. */}
@@ -173,82 +148,80 @@ export function BrowsePage() {
       ) : (
         <main className="mx-auto w-full max-w-[1480px] px-4 pb-20 sm:px-6 lg:px-8">
           {/* --- Full-bleed cinematic hero banner --- */}
-          {featured && (
-            <section className="relative mb-8 rounded-2xl overflow-hidden md:rounded-none md:mx-0 md:w-full md:h-[420px] lg:h-[520px]">
-              {/* Background backlot backdrop (use poster since globe dots have no backdropUrl) */}
-              {featured.posterUrl ? (
-                <img
-                  src={featured.posterUrl}
-                  alt=""
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
-                  onError={() => {}}
-                />
-              ) : (
-                <div
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-secondary/60 via-background to-background dark:from-secondary/40"
-                />
-              )}
+          <section className="relative mb-8 rounded-2xl overflow-hidden md:rounded-none md:mx-0 md:w-full md:h-[420px] lg:h-[520px]">
+            {/* Background backlot backdrop (use poster since globe dots have no backdropUrl) */}
+            {featured.posterUrl ? (
+              <img
+                src={featured.posterUrl}
+                alt=""
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+                onError={() => {}}
+              />
+            ) : (
+              <div
+                className="pointer-events-none absolute inset-0 bg-gradient-to-br from-secondary/60 via-background to-background dark:from-secondary/40"
+              />
+            )}
 
-              {/* Dark gradient scrims for text readability */}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/40 via-transparent to-transparent" />
+            {/* Dark gradient scrims for text readability */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/40 via-transparent to-transparent" />
 
-              {/* Hero content overlay */}
-              <div className="relative z-10 inset-0 flex flex-col md:flex-row md:items-center md:gap-10 md:p-10 lg:gap-14 lg:p-12">
-                <div className="flex-1">
-                  <h2 className="mt-4 text-3xl font-bold tracking-tight text-foreground md:text-5xl lg:text-6xl">
-                    {featured.title}
-                  </h2>
+            {/* Hero content */}
+            <div className="relative z-10 inset-0 flex flex-col md:flex-row md:items-center md:gap-10 md:p-10 lg:gap-14 lg:p-12">
+              <div className="flex-1">
+                <h2 className="mt-4 text-3xl font-bold tracking-tight text-foreground md:text-5xl lg:text-6xl">
+                  {featured.title}
+                </h2>
 
-                  {/* Meta pills: rating, year, kind, country */}
-                  <div className="mt-4 flex flex-wrap items-center gap-2">
-                    {featured.rating != null && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs font-medium">
-                        <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />{featured.rating.toFixed(1)}
-                      </span>
-                    )}
-                    {featured.year != null && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs font-medium">
-                        {featured.year}
-                      </span>
-                    )}
-                    {featured.category && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        {featured.category}
-                      </span>
-                    )}
-                    {featured.countryCode ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        {featured.countryCode.toUpperCase()}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  {featured.posterUrl && (
-                    <p className="mt-4 line-clamp-3 max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base">
-                      {featured.title}
-                    </p>
+                {/* Meta pills: rating, year, kind, country */}
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  {featured.rating != null && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs font-medium">
+                      <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />{featured.rating.toFixed(1)}
+                    </span>
                   )}
-
-                  <div className="mt-6 flex flex-wrap gap-2">
-                    <Link
-                      to={`/media/${featured.id}`}
-                      className="group inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                    >
-                      View details
-                      <ArrowRight className="size-4 transition-transform motion-safe:group-hover/cta:translate-x-0.5" aria-hidden="true" />
-                    </Link>
-                    <button
-                      onClick={() => {}}
-                      className="group inline-flex items-center gap-2 rounded-lg border border-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                      aria-label="Add to watchlist">
-                      <Plus className="size-4 transition-transform motion-safe:group-hover/cta:translate-x-0.5" aria-hidden="true" /> Watchlist
-                    </button>
-                  </div>
+                  {featured.year != null && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs font-medium">
+                      {featured.year}
+                    </span>
+                  )}
+                  {featured.category && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      {featured.category}
+                    </span>
+                  )}
+                  {featured.countryCode ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      {featured.countryCode.toUpperCase()}
+                    </span>
+                  ) : null}
                 </div>
-              )}
-            </section>
-          )}
+
+                {featured.posterUrl && (
+                  <p className="mt-4 line-clamp-3 max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base">
+                    {featured.title}
+                  </p>
+                )}
+
+                <div className="mt-6 flex flex-wrap gap-2">
+                  <Link
+                    to={`/media/${featured.id}`}
+                    className="group inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  >
+                    View details
+                    <ArrowRight className="size-4 transition-transform motion-safe:group-hover/cta:translate-x-0.5" aria-hidden="true" />
+                  </Link>
+                  <button
+                    onClick={() => {}}
+                    className="group inline-flex items-center gap-2 rounded-lg border border-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    aria-label="Add to watchlist">
+                    <Plus className="size-4 transition-transform motion-safe:group-hover/cta:translate-x-0.5" aria-hidden="true" /> Watchlist
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
 
           {/* Streaming platform pills */}
           <section aria-label="Streaming platforms" className="mt-8">

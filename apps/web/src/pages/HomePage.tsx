@@ -96,13 +96,14 @@ export function HomePage() {
       });
     }
 
+    const ctx2d = ctx!; // guaranteed non-null by the check above
     function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+      ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+      ctx2d.fillStyle = "rgba(255, 255, 255, 0.8)";
       stars.forEach((s) => {
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
-        ctx.fill();
+        ctx2d.beginPath();
+        ctx2d.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+        ctx2d.fill();
         s.y -= s.speed;
         if (s.y < 0) {
           s.y = canvas.height + s.radius;
