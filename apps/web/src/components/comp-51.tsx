@@ -106,7 +106,7 @@ export default function Component() {
 
       {/* Password requirements list */}
       <ul aria-label="Password requirements" className="space-y-1.5">
-        {strength.map((req, _index) => (
+        {strength.map((req) => (
           <li className="flex items-center gap-2" key={req.text}>
             {req.met ? (
               <CheckIcon

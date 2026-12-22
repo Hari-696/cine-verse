@@ -1,7 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from "@/components/ui/empty";
+import { Empty, EmptyContent, EmptyHeader, EmptyDescription, EmptyMedia } from "@/components/ui/empty";
 
 interface AppEmptyStateProps {
   title: string;
