@@ -1,6 +1,4 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
-import React from "react";
 import { AbhinayamLogo } from "../components/AbhinayamLogo";
 import { ProfileDropdown } from "../components/hud/ProfileDropdown";
 import { edgeGet } from "../lib/edge";
@@ -55,10 +53,8 @@ export function BrowsePage() {
   }
 
   useEffect(() => {
-    // Set platform state from URL
-    if (urlPlatform !== null) {
-      setPlatform(urlPlatform); // eslint-disable-line react-hooks/exhaustive-deps
-    }
+    // Set platform state from URL using callback form
+    setPlatform(urlPlatform !== null ? urlPlatform : undefined);
     // Fetch browse feed
     fetchBrowseFeed();
   }, [urlPlatform, fetchBrowseFeed]);
@@ -104,17 +100,14 @@ export function BrowsePage() {
       <main className="mx-auto w-full max-w-[1480px] px-4 pb-20 sm:px-6 lg:px-8">
         {/* Trending Now section */}
         <section>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="mb-0 text-sm font-medium text-muted-foreground uppercase tracking-wider">
-              Trending Now
-            </h2>
-            <div className="h-px bg-gradient-to-br from-gray-600/30 to-gray-400/30 scrim"></div>
-          </div>
+          <h2 className="mb-3 text-sm font-medium text-muted-foreground uppercase tracking-wider">
+            Trending Now
+          </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {otherItems.slice(0, 12).map((item) => (
               <div
                 key={item.id}
-                className="border rounded-lg overflow-hidden group hover:shadow-lg transition-shadow poster-card"
+                className="border rounded-lg overflow-hidden group hover:shadow-lg transition-shadow"
               >
                 <img
                   src={item.posterUrl || "/placeholder.jpg"}
@@ -139,7 +132,7 @@ export function BrowsePage() {
             {animeItems.slice(0, 20).map((item) => (
               <div
                 key={item.id}
-                className="border rounded-lg overflow-hidden group hover:shadow-lg transition-shadow anime-card"
+                className="border rounded-lg overflow-hidden group hover:shadow-lg transition-shadow"
               >
                 <img
                   src={item.posterUrl || "/placeholder.jpg"}
@@ -173,7 +166,7 @@ export function BrowsePage() {
             >
               {p.name}
             </button>
-          ))}
+          ))
         </div>
       </section>
     </div>
