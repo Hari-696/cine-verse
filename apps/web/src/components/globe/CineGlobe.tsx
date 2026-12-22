@@ -85,7 +85,7 @@ const POLAROID_FEATURED_COUNTRIES = [
   "GB",
   "FR",
 ] as const;
-const POLAROID_MAX_COUNT = 8;
+const POLAROID_MAX_COUNT = 5;
 // Alternating tilt angles (deg), cycling per pinned card.
 const POLAROID_ROTATIONS = [-5, 4, -3, 6, -6, 3, 5, -4] as const;
 
@@ -122,41 +122,44 @@ function pickPolaroidDots(dots: GlobeDot[]): GlobeDot[] {
 
   const MIN_ANGULAR_SEP = 35 * (Math.PI / 180); // ~35° in radians
 
-  // Select best dot per country, then filter by minimum angular separation
+  // Select featured countries first, then fill remaining slots with rest,
+  // all while enforcing minimum angular separation of 35° between any two.
   const selected: GlobeDot[] = [];
-  const sortedCountries = [...bestByCountry.entries()].sort(
-    (a, b) => (b[1].rating ?? -1) - (a[1].rating ?? -1) || a[0].localeCompare(b[0]),
-  );
 
-  for (const [, dot] of sortedCountries) {
+  // 1. Add featured countries (US, JP, IN, KR, GB, FR), filtering by angular separation
+  for (const code of POLAROID_FEATURED_COUNTRIES) {
+    const dot = bestByCountry.get(code);
+    if (!dot) continue;
     const tooClose = selected.some(
-      (s) =>
-        haversineAngularSeparation(
-          s.lat,
-          s.lng,
-          dot.lat,
-          dot.lng,
-        ) < MIN_ANGULAR_SEP,
+      (s) => haversineAngularSeparation(s.lat, s.lng, dot.lat, dot.lng) < MIN_ANGULAR_SEP,
     );
     if (!tooClose) {
       selected.push(dot);
     }
+    if (selected.length >= POLAROID_MAX_COUNT) break;
   }
 
-  const featured = POLAROID_FEATURED_COUNTRIES.flatMap((code) => {
-    const dot = bestByCountry.get(code);
-    return dot ? [dot] : [];
-  });
-  const featuredCodes = new Set<string>(POLAROID_FEATURED_COUNTRIES);
-  const rest = [...bestByCountry.entries()]
-    .filter(([code]) => !featuredCodes.has(code))
-    .sort(
-      (a, b) =>
-        (b[1].rating ?? -1) - (a[1].rating ?? -1) || a[0].localeCompare(b[0]),
-    )
-    .map(([, dot]) => dot);
+  // 2. Add remaining countries (non-featured), sorted by rating desc, filtering by angular separation
+  if (selected.length < POLAROID_MAX_COUNT) {
+    const rest = [...bestByCountry.entries()]
+      .filter(
+        ([code]) =>
+          code !== "US" && code !== "JP" && code !== "IN" && code !== "KR" && code !== "GB" && code !== "FR",
+      )
+      .sort((a, b) => (b[1].rating ?? -1) - (a[1].rating ?? -1) || a[0].localeCompare(b[0]));
 
-  return [...featured, ...rest].slice(0, POLAROID_MAX_COUNT);
+    for (const [, dot] of rest) {
+      if (selected.length >= POLAROID_MAX_COUNT) break;
+      const tooClose = selected.some(
+        (s) => haversineAngularSeparation(s.lat, s.lng, dot.lat, dot.lng) < MIN_ANGULAR_SEP,
+      );
+      if (!tooClose) {
+        selected.push(dot);
+      }
+    }
+  }
+
+  return selected;
 }
 
 export function CineGlobe({

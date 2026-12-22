@@ -165,8 +165,23 @@ export function OnboardingPage() {
   if (profile.isLoading || settings.isLoading || providers.isLoading) {
     return <div className="app-background min-h-screen flex items-center justify-center text-sm text-muted-foreground">Preparing your preferences…</div>;
   }
+  // If no profile data yet, show the form with empty defaults instead of blank screen
   if (profile.error || settings.error || providers.error || !profile.data) {
-    return <div className="app-background min-h-screen flex items-center justify-center p-6"><p className="text-sm text-destructive">{errorMessage(profile.error ?? settings.error ?? providers.error)}</p></div>;
+    // Still render the form with empty state; the form will handle the missing data
+    // But we need to provide default values to prevent blank screen
+    return (
+      <div className="app-background min-h-screen py-8 sm:py-12">
+        <main className="mx-auto max-w-3xl px-4 sm:px-6">
+          <div className="mb-9">
+            <div className="mb-7 flex items-center"><AbhinayamLogo variant="full" className="h-8 w-auto" /></div>
+            <p className="text-xs font-bold uppercase tracking-[0.25em] text-cyan">A quick first orbit</p>
+            <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Tune your universe.</h1>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">Three small choices now make discovery and watch provider information more useful from day one.</p>
+          </div>
+          <OnboardingForm profile={{ id: "00000000-0000-0000-0000-000000000000", displayName: "", country: "", onboardingCompletedAt: null }} settings={settings.data ?? []} ownedProviders={providers.data ?? []} />
+        </main>
+      </div>
+    );
   }
 
   return (

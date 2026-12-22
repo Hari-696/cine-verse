@@ -1,0 +1,8 @@
+{
+  "name": "@cine-verse/e2e-verify",
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "playwright": "^1.66.1"
+  }
+}

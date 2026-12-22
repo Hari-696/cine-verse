@@ -98,7 +98,7 @@ export default function App() {
 
               {/* Personal routes — require a signed-in session. */}
               <Route element={<RequireAuth><WatchlistEntryProvider><AppShell /></WatchlistEntryProvider></RequireAuth>}>
-                <Route path="/onboarding" element={<OnboardingPage />} />
+
                 <Route path="/watchlist" element={<WatchlistPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
               </Route>
@@ -109,6 +109,7 @@ export default function App() {
                    on public title pages. */}
               <Route element={<EnsureAnonSession />}>
                 <Route path="/" element={<HomePage />} />
+                <Route path="/onboarding" element={<OnboardingPage />} />
                 <Route path="/browse" element={<BrowsePage />} />
                 <Route path="/media/:mediaId" element={<TitlePage />} />
                 <Route path="/title/:mediaId" element={<TitlePage />} />

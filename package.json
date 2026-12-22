@@ -14,6 +14,7 @@
     "lint": "pnpm -r --if-present lint && deno lint --config supabase/functions/deno.json supabase/functions && deno fmt --check supabase/functions",
     "test": "pnpm -r --if-present test && pnpm test:edge && pnpm test:db",
     "test:smoke": "node scripts/smoke-live.mjs",
+    "test:e2e": "node apps/web/scripts/e2e-verify.mjs",
     "test:edge": "deno test --allow-env --config supabase/functions/deno.json supabase/functions/_shared/media-ref_test.ts supabase/functions/_shared/normalize_test.ts supabase/functions/_shared/media-detail_test.ts supabase/functions/_shared/tmdb_test.ts supabase/functions/_shared/anilist_test.ts supabase/functions/_shared/watch-providers_test.ts supabase/functions/_shared/upsert_test.ts supabase/functions/_shared/fcm_test.ts",
     "test:db": "node --test supabase/tests/rls.test.mjs",
     "typecheck": "pnpm --filter @cine-verse/contracts build && pnpm -r --if-present typecheck && pnpm check:edge"

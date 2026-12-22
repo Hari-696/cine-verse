@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { AbhinayamLogo } from "@/components/AbhinayamLogo";
 import { CineGlobe } from "@/components/globe/CineGlobe";
 import { AuroraBackdrop } from "@/components/AuthPrimitives";
-import { GlobeLiveBadge } from "@/components/ui/globe-live-badge";
 import { ProfileDropdown } from "@/components/hud/ProfileDropdown";
 import {
   GlobeFilterDrawer,
@@ -150,9 +149,8 @@ export function HomePage() {
         inspectorLoading={isFetching}
       />
 
-      {/* Top HUD row: corner triggers flank the top-center LIVE badge. One
-          flex row keeps the badge aligned with the corner buttons and
-          guarantees zero overlap at narrow and desktop viewports alike. */}
+      {/* Top HUD row: corner triggers flank the center, guaranteeing zero
+          overlap at narrow and desktop viewports alike. */}
       <div className="pointer-events-none fixed inset-x-0 top-6 z-50 flex items-center justify-between gap-3 px-6">
         {/* Top-left: Sidebar trigger + Abhinayam brand slot linking home.
             Only the emblem renders below `sm` — on narrower viewports the
@@ -170,12 +168,6 @@ export function HomePage() {
             <AbhinayamLogo variant="full" className="hidden h-7 w-auto sm:block" />
           </Link>
         </div>
-
-        <GlobeLiveBadge
-          className="shrink-0"
-          count={globe?.totalCount ?? dots.length}
-          loading={isFetching}
-        />
 
         {/* Top-right: Search + Profile corner triggers */}
         <div className="pointer-events-auto flex shrink-0 items-center gap-2">

@@ -1,7 +1,7 @@
 import { preflight } from "../_shared/http.ts";
 import { cacheKey, readCache, writeCache } from "../_shared/cache.ts";
 import { edgeEnv } from "../_shared/env.ts";
-import { tmdbFetch, tmdbApiBaseUrl } from "../_shared/tmdb.ts";
+import { tmdbApiBaseUrl } from "../_shared/tmdb.ts";
 
 const CACHE_TTL = 60_000; // 1 minute cache for trending data
 
@@ -11,7 +11,18 @@ async function fetchTmdbTrending(
   endpoint: "movie" | "tv",
   page = 1,
 ): Promise<{
-  results: Array<{ id: number; title: string | null; poster_path: string | null; overview: string | null; release_date: string | null; popularity: number | null; vote_average: number | null; vote_count: number | null }>;
+  results: Array<
+    {
+      id: number;
+      title: string | null;
+      poster_path: string | null;
+      overview: string | null;
+      release_date: string | null;
+      popularity: number | null;
+      vote_average: number | null;
+      vote_count: number | null;
+    }
+  >;
   total_pages: number;
 }> {
   const url = new URL(`${tmdbApiBaseUrl()}/trending/${endpoint}/week`);
@@ -143,12 +154,15 @@ Deno.serve(async (request) => {
     });
   } catch (error) {
     console.error("browse-feed error", error);
-    return new Response(JSON.stringify({ movies: [], series: [], anime: [], platform: null }), {
-      status: 500,
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store",
+    return new Response(
+      JSON.stringify({ movies: [], series: [], anime: [], platform: null }),
+      {
+        status: 500,
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+        },
       },
-    });
+    );
   }
 });
