@@ -39,13 +39,14 @@ export function BrowsePage() {
     let active = true;
     (async () => {
       try {
+        const params: Record<string, string | number | undefined> = {};
+        // Only send platform when it's a real value — never ?platform=null.
+        if (urlPlatform) params.platform = urlPlatform;
         const response = await edgeGet<{
           movies: TrendingItem[];
           series: TrendingItem[];
           anime: TrendingItem[];
-        }>("browse-feed", {
-          platform: urlPlatform,
-        } as Record<string, string | number | undefined>);
+        }>("browse-feed", params);
         if (active) {
           setItems([...response.movies, ...response.series, ...response.anime]);
         }

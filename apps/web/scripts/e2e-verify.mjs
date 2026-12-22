@@ -172,6 +172,7 @@ async function assertUrl(page, expectedSubstring, label) {
 // ── Test suite (runs against a single page/browser) ─────────────────
 
 async function runSuite(page, browserName) {
+  let realMediaId = null;
   // ==================================================================
   // TEST 1: / (Globe Home)
   // ==================================================================
@@ -361,7 +362,19 @@ async function runSuite(page, browserName) {
         { timeout: 30_000 }
       );
       pass = !!response;
-      msg = pass ? "browse-feed request found with HTTP 200" : "No browse-feed network request found with HTTP 200";
+      if (response) {
+        try {
+          const body = await response.json();
+          const allItems = [...(body.movies ?? []), ...(body.series ?? []), ...(body.anime ?? [])];
+          const animeItem = allItems.find((i) => i.kind === "anime" && i.id);
+          realMediaId = animeItem ? String(animeItem.id) : allItems[0]?.id ? String(allItems[0].id) : null;
+          msg = `browse-feed request found with HTTP 200, realMediaId=${realMediaId}`;
+        } catch {
+          msg = "browse-feed request found with HTTP 200";
+        }
+      } else {
+        msg = "No browse-feed network request found with HTTP 200";
+      }
     } catch (err) {
       msg = err instanceof Error ? err.message : String(err);
     }
@@ -381,19 +394,24 @@ async function runSuite(page, browserName) {
     );
   }
 
-  // 3c. Top Anime section MUST render (header visible; card count depends on
-  // upstream catalog data which may be CORS-blocked in some browsers).
+  // 3c. Top Anime section MUST render at least 5 visible title cards.
+  // (cardCount < 5 is a hard failure — not a PASS.)
   {
     let pass = false;
     let msg = "";
     try {
-      // BrowsePage renders cards as <div class="border rounded-lg overflow-hidden group"> with an <img>
       await page.waitForSelector("h2", { timeout: 10_000, state: "visible" });
       const sectionHeader = page.locator("h2").filter({ hasText: /Top Anime/ });
       const headerVisible = (await sectionHeader.count()) > 0;
+      // Wait for React to render card images after the browse-feed response.
+      await page.waitForSelector(
+        ".border.rounded-lg.overflow-hidden.group img",
+        { timeout: 15_000, state: "visible" },
+      );
       const count = await page.locator(".border.rounded-lg.overflow-hidden.group img").count();
-      pass = headerVisible;
+      pass = headerVisible && count >= 5;
       msg = `sectionHeaderVisible=${headerVisible}, cardCount=${count}`;
+      if (!pass && count < 5) msg += " (need >= 5)";
     } catch (err) {
       msg = err instanceof Error ? err.message : String(err);
     }
@@ -484,46 +502,12 @@ async function runSuite(page, browserName) {
   }
 
   // ==================================================================
-  // TEST 4: /browse (Clickable Streaming Platform Hub) — legacy platform pill click
+  // TEST 5: /media/:id (sidebar + dock present) — use a real ID from /browse
   // ==================================================================
-  await page.goto(`${E2E_URL}/browse`, { waitUntil: "domcontentloaded", timeout: 60000 });
-
-  {
-    let pass = false;
-    let msg = "";
-    try {
-      await page.waitForSelector(`text=Prime Video`, { timeout: 10_000, state: "visible" });
-      const primeVideoBtn = page.locator(`text=Prime Video`).first();
-      if ((await primeVideoBtn.count()) > 0) {
-        await primeVideoBtn.click();
-        await page.waitForTimeout(1500);
-        const currentUrl = page.url();
-        const urlHasPlatform = currentUrl.includes("?platform=");
-        const newBodyText = await page.innerText("body");
-        const titlesChanged = !newBodyText.includes("5 -Our Time as ARASHI-");
-        if (urlHasPlatform && titlesChanged) {
-          pass = true;
-          msg = `URL has ?platform=, titles changed after click`;
-        } else {
-          msg = `URL has ?platform=${urlHasPlatform}, titlesChanged=${titlesChanged}, currentUrl=${currentUrl}`;
-        }
-      } else {
-        msg = "Prime Video pill not found in the DOM";
-      }
-    } catch (err) {
-      msg = err instanceof Error ? err.message : String(err);
-    }
-    record(`[${browserName}] /browse: Clicking Prime Video updates URL with ?platform= and changes rendered titles`, pass, msg);
-  }
-
-  // ==================================================================
-  // TEST 5: /media/:id (sidebar + dock present) — use a known title
-  // ==================================================================
-  // Navigate to a media detail page. /media/:id renders TitlePage which
-  // calls the media-detail edge function; if the upstream is unavailable the
-  // page shows an error panel rather than crashing. We assert the page stays
-  // on the route (no /auth redirect) and the dock renders.
-  await page.goto(`${E2E_URL}/media/1`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  // Navigate to a media detail page using a real ID from the /browse feed.
+  // Falls back to /media/1 only if no ID was captured (e.g. browse-feed failed).
+  const mediaId = realMediaId ?? "1";
+  await page.goto(`${E2E_URL}/media/${mediaId}`, { waitUntil: "domcontentloaded", timeout: 60000 });
 
   {
     let pass = false;

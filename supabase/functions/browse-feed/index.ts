@@ -1,4 +1,4 @@
-import { preflight } from "../_shared/http.ts";
+import { corsHeaders, jsonResponse, preflight } from "../_shared/http.ts";
 import { cacheKey, readCache, writeCache } from "../_shared/cache.ts";
 import { edgeEnv } from "../_shared/env.ts";
 import { tmdbApiBaseUrl } from "../_shared/tmdb.ts";
@@ -146,22 +146,17 @@ Deno.serve(async (request) => {
       platform,
     };
 
-    return new Response(JSON.stringify(response), {
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "s-maxage=60, stale-while-revalidate",
-      },
+    return jsonResponse(request, response, 200, {
+      "Cache-Control": "s-maxage=60, stale-while-revalidate",
     });
   } catch (error) {
     console.error("browse-feed error", error);
-    return new Response(
-      JSON.stringify({ movies: [], series: [], anime: [], platform: null }),
+    return jsonResponse(
+      request,
+      { movies: [], series: [], anime: [], platform: null },
+      500,
       {
-        status: 500,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "no-store",
-        },
+        "Cache-Control": "no-store",
       },
     );
   }
