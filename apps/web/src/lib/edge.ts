@@ -1,5 +1,7 @@
 import { supabase } from "./supabase";
 
+let attempted = false;
+
 const env = import.meta.env ?? {};
 const functionsUrl = `${env.VITE_SUPABASE_URL ?? "http://localhost"}/functions/v1`;
 
@@ -27,7 +29,8 @@ export async function edgeGet<T>(
   // redirecting the user to /auth. If anonymous sign-in is unavailable
   // (e.g. not enabled on the project), proceed without a token—public
   // Edge Functions that don't require auth will still respond.
-  if (!accessToken) {
+  if (!accessToken && !attempted) {
+    attempted = true;
     const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
     if (!anonError && anonData.session) {
       accessToken = anonData.session.access_token;

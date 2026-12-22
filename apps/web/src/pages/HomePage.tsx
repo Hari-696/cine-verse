@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
@@ -12,6 +12,7 @@ import { edgeGet } from "@/lib/edge";
 import { cn } from "@/lib/utils";
 import { AbhinayamLogo } from "@/components/AbhinayamLogo";
 import { CineGlobe } from "@/components/globe/CineGlobe";
+import { AuroraBackdrop } from "@/components/AuthPrimitives";
 import { GlobeLiveBadge } from "@/components/ui/globe-live-badge";
 import { ProfileDropdown } from "@/components/hud/ProfileDropdown";
 import {
@@ -68,6 +69,56 @@ export function HomePage() {
   const { filters, activeFilterCount } = useGlobeFilterParams();
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
+  // Render a subtle starfield canvas behind the globe
+  useEffect(() => {
+    const canvasEl = document.getElementById("starfield");
+    if (!canvasEl) return;
+    const canvas = canvasEl as HTMLCanvasElement;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const stars: { x: number; y: number; radius: number; brightness: number; speed: number }[] = [];
+    const starCount = 120;
+    for (let i = 0; i < starCount; i++) {
+      stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        radius: Math.random() * 1.5 + 0.5,
+        brightness: Math.random() * 0.5 + 0.5,
+        speed: Math.random() * 0.02 + 0.005,
+      });
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+      stars.forEach((s) => {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+        ctx.fill();
+        s.y -= s.speed;
+        if (s.y < 0) {
+          s.y = canvas.height + s.radius;
+          s.x = Math.random() * canvas.width;
+        }
+      });
+      requestAnimationFrame(draw);
+    }
+
+    draw();
+
+    return () => {
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+
   const filteredDots = useMemo(
     () => filterDotsByGlobeFilters(dots, filters),
     [dots, filters],
@@ -83,6 +134,14 @@ export function HomePage() {
 
   return (
     <div className="fixed inset-0 z-0 bg-[var(--background)]">
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <canvas
+          className="absolute inset-0"
+          id="starfield"
+          aria-hidden="true"
+        />
+      </div>
+      <AuroraBackdrop />
       <CineGlobe
         dots={filteredDots}
         activeCategory={activeCategory}

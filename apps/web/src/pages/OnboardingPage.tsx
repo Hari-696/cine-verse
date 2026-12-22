@@ -163,10 +163,10 @@ export function OnboardingPage() {
   const settings = useRankSettings();
   const providers = useUserProviders();
   if (profile.isLoading || settings.isLoading || providers.isLoading) {
-    return <div className="app-background flex min-h-screen items-center justify-center text-sm text-muted-foreground">Preparing your preferences…</div>;
+    return <div className="app-background min-h-screen flex items-center justify-center text-sm text-muted-foreground">Preparing your preferences…</div>;
   }
   if (profile.error || settings.error || providers.error || !profile.data) {
-    return <div className="app-background flex min-h-screen items-center justify-center p-6"><p className="text-sm text-destructive">{errorMessage(profile.error ?? settings.error ?? providers.error)}</p></div>;
+    return <div className="app-background min-h-screen flex items-center justify-center p-6"><p className="text-sm text-destructive">{errorMessage(profile.error ?? settings.error ?? providers.error)}</p></div>;
   }
 
   return (

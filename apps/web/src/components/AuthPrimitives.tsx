@@ -13,7 +13,7 @@ interface AuthPrimitivesProps {
   onSignOut: () => Promise<void>;
 }
 
-function AuroraBackdrop() {
+export function AuroraBackdrop() {
   return (
     <div
       className={cn(

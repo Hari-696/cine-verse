@@ -120,7 +120,7 @@ function pickPolaroidDots(dots: GlobeDot[]): GlobeDot[] {
     }
   }
 
-  const MIN_ANGULAR_SEP = 22 * (Math.PI / 180); // ~22° in radians
+  const MIN_ANGULAR_SEP = 35 * (Math.PI / 180); // ~35° in radians
 
   // Select best dot per country, then filter by minimum angular separation
   const selected: GlobeDot[] = [];
@@ -178,6 +178,7 @@ export function CineGlobe({
       color,
       specular: 0x333333,
       shininess: 30,
+      side: THREE.DoubleSide,
     });
   }, [theme]);
   const [size, setSize] = useState(initialSize);
@@ -370,17 +371,19 @@ export function CineGlobe({
     (window as unknown as Record<string, unknown>).__cineGlobeControls = controls;
   }, []);
 
-  // External overlays (the globe filter drawer) pause auto-rotation while
-  // open. On close, rotation only resumes when no other pause source holds
-  // it — dot popovers and the inspector drawer track their own pause via the
-  // autoRotatePaused ref / inspectorOpen state.
+  // External overlays (the globe filter drawer, poster popover) pause
+  // auto-rotation while open. On close, rotation resumes regardless of
+  // autoRotatePaused.current, which tracks explicit user pauses (polaroid/dot
+  // clicks). The inspector drawer has its own close handler that resets
+  // autoRotatePaused.current.
   useEffect(() => {
     const controls = globeRef.current?.controls();
     if (!controls) return;
     if (externalOverlayOpen) {
       controls.autoRotate = false;
-    } else if (!autoRotatePaused.current && !inspectorOpen) {
+    } else if (!inspectorOpen) {
       controls.autoRotate = true;
+      autoRotatePaused.current = false;
     }
   }, [externalOverlayOpen, inspectorOpen]);
 
@@ -552,6 +555,7 @@ export function CineGlobe({
         backgroundColor={BACKGROUND_BY_THEME[theme]}
         showAtmosphere
         atmosphereColor={ATMOSPHERE_BY_THEME[theme]}
+        rendererConfig={{ antialias: true, alpha: true }}
         globeCurvatureResolution={2}
         pointsData={filteredDots}
         pointLat={(dot) => (dot as GlobeDot).lat}
@@ -576,7 +580,7 @@ export function CineGlobe({
         polygonCapColor={polygonCapColor}
         polygonSideColor="transparent"
         polygonStrokeColor={POLYGON_BORDER_BY_THEME[theme]}
-        polygonAltitude={0}
+        polygonAltitude={0.012}
         polygonCapCurvatureResolution={2}
         polygonsTransitionDuration={400}
         onPolygonClick={handlePolygonClick}
