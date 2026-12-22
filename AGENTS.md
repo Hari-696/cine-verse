@@ -163,3 +163,33 @@ npx pnpm test
 ## Roadmap Tracking
 
 - After every completed milestone, update `ROADMAP.md` checkboxes (`[x]` / `[ ]`) and commit hashes to reflect the latest `git log` state, then commit `ROADMAP.md` together with the milestone changes.
+
+
+## Navigation Components (Batch 5)
+
+### `LiquidGlassExpandableSidebar` (`apps/web/src/components/ui/liquid-glass-expandable-sidebar.tsx`)
+- 21st.dev `LiquidGlassExpandableSidebar` ported into `apps/web/src/components/ui/`.
+- Desktop left-rail navigation mounted in `AppShell` (`hidden md:block`, fixed left, `z-30` below modals), `defaultExpanded={false}` (68px icon rail) so it never crowds the 3D Globe.
+- `onNavigate` wired to React Router `navigate(item.href)` with `event.preventDefault()`; `activeId` bound to `useLocation().pathname`.
+- Groups: Discover (Globe `/`, Browse `/browse` with Movies/Series/Anime children) and Library (Watchlist `/watchlist`, Analytics `/analytics`).
+- Account footer shows current Supabase user's initials/name, or "Sign In → `/auth`" when anonymous/logged out.
+- Hidden on `/auth` and `/onboarding`.
+- Semantic colors inherit from Abhinayam's Dark/Light tokens (`html.dark` / `html.light`) via CSS variables (`--gn-card`, `--gn-ink`, etc.).
+- Removed unused `notchedPath`/`notchDepth` refraction helpers so `typecheck` and `lint` have 0 errors.
+- Exports `LiquidGlassExpandableSidebar` (default) plus `ExpandableGlassSidebarProps`, `GlassNavItem`, `NavigationGlassProps`, `GlassSettings`, `GlassNavGroup`, `GlassSidebarItem`.
+
+### `MacFloatingDock` (`apps/web/src/components/ui/mac-style-floating-dock.tsx`)
+- 21st.dev `MacFloatingDock` ported into `apps/web/src/components/ui/` with an optional `activeId?: string` prop (falls back to internal state when omitted) so React Router stays in sync.
+- Mounted on `/browse`, `/watchlist`, `/analytics`, and `/media/:id`; hidden on `/`, `/auth`, and `/onboarding` so it never overlaps the Globe's bottom filter bar.
+- Items (lucide-react icons): Globe (`/`), Browse (`/browse`), Watchlist (`/watchlist`), Analytics (`/analytics`), Search (navigates to `/browse`).
+- Glass panel border/background adjusted to be crisp and legible in both Dark and Light mode (`dark:border-white/20 dark:bg-black/40`, etc.).
+- Pages showing the dock receive `pb-24` bottom padding so it never covers bottom cards.
+- Exports `DockItem` and `MacFloatingDockProps` types (default export).
+
+### `e2e-verify.mjs` cross-browser upgrade (`apps/web/scripts/e2e-verify.mjs`)
+- Controlled via `E2E_BROWSER=chromium|firefox|brave|edge|all` (default `all`).
+- Chromium (bundled, always required), Firefox (`firefox`), Brave (`chromium.launch({ executablePath })` at the standard Windows install paths), Edge (`chromium.launch({ channel: "msedge" })`).
+- Logs `[SKIP]` cleanly if an optional browser binary isn't installed; exits with code 1 if ANY detected browser fails ANY assertion.
+- Two new assertions: (1) Liquid Glass Sidebar visible on desktop `/` and `/browse`, starts `data-expanded="false"`, toggles to `data-expanded="true"` on expand-button click; (2) Mac Floating Dock visible on `/browse` and NOT rendered on `/`.
+- External Supabase network-connectivity checks are reported as non-fatal `[WARN]` (they depend on remote Edge Function availability); DOM/navigation assertions are hard failures.
+

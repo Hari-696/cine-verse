@@ -1,3 +1,4 @@
+import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AbhinayamLogo } from "../components/AbhinayamLogo";
 import { ProfileDropdown } from "../components/hud/ProfileDropdown";
@@ -29,35 +30,36 @@ const PLATFORMS = [
 export function BrowsePage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [items, setItems] = React.useState<TrendingItem[]>([]);
-  const [platform, setPlatform] = React.useState<string | null>(null);
+  const [items, setItems] = useState<TrendingItem[]>([]);
 
   // Parse platform from URL query parameter
   const urlPlatform = new URLSearchParams(location.search).get("platform");
 
-  // Function to fetch browse feed
-  async function fetchBrowseFeed() {
-    try {
-      const response = await edgeGet<{
-        movies: TrendingItem[];
-        series: TrendingItem[];
-        anime: TrendingItem[];
-      }>("browse-feed", {
-        platform,
-      } as Record<string, string | number | undefined>);
-      setItems([...response.movies, ...response.series, ...response.anime]);
-    } catch (error) {
-      console.error("browse-feed error:", error);
-      setItems([]);
-    }
-  }
-
   useEffect(() => {
-    // Set platform state from URL using callback form
-    setPlatform(urlPlatform !== null ? urlPlatform : undefined);
-    // Fetch browse feed
-    fetchBrowseFeed();
-  }, [urlPlatform, fetchBrowseFeed]);
+    let active = true;
+    (async () => {
+      try {
+        const response = await edgeGet<{
+          movies: TrendingItem[];
+          series: TrendingItem[];
+          anime: TrendingItem[];
+        }>("browse-feed", {
+          platform: urlPlatform,
+        } as Record<string, string | number | undefined>);
+        if (active) {
+          setItems([...response.movies, ...response.series, ...response.anime]);
+        }
+      } catch (error) {
+        if (active) {
+          console.error("browse-feed error:", error);
+          setItems([]);
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [urlPlatform]);
 
   // Split items by kind for section rendering
   const animeItems = items.filter((item) => item.kind === "anime");
@@ -66,12 +68,10 @@ export function BrowsePage() {
   const handlePlatformClick = (id: string) => {
     // Update URL query parameter
     const search = new URLSearchParams(location.search);
-    if (platform === id) {
+    if (urlPlatform === id) {
       search.delete("platform");
-      setPlatform(null);
     } else {
       search.set("platform", id);
-      setPlatform(id);
     }
     navigate(`?${search.toString()}`, { replace: true });
   };
@@ -162,11 +162,11 @@ export function BrowsePage() {
                 border-${p.id}-600/30 bg-${p.id}-600/10 text-${p.id}-600
                 hover:border-${p.id}-500 hover:text-${p.id}-500
               `}
-              aria-pressed={platform === p.id}
+              aria-pressed={urlPlatform === p.id}
             >
               {p.name}
             </button>
-          ))
+          ))}
         </div>
       </section>
     </div>

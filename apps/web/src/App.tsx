@@ -96,29 +96,30 @@ export default function App() {
             <Routes>
               <Route path="/auth" element={<AuthPage />} />
 
-              {/* Personal routes — require a signed-in session. */}
-              <Route element={<RequireAuth><WatchlistEntryProvider><AppShell /></WatchlistEntryProvider></RequireAuth>}>
+              {/* AppShell provides the shared layout (sidebar + dock) for every
+                  route except /auth. Public routes stay behind EnsureAnonSession
+                  (never redirect to /auth); personal routes stay behind
+                  RequireAuth. */}
 
-                <Route path="/watchlist" element={<WatchlistPage />} />
-                <Route path="/settings" element={<SettingsPage />} />
+              <Route element={<AppShell />}>
+                <Route element={<EnsureAnonSession />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/onboarding" element={<OnboardingPage />} />
+                  <Route path="/browse" element={<BrowsePage />} />
+                  <Route path="/media/:mediaId" element={<TitlePage />} />
+                  <Route path="/title/:mediaId" element={<TitlePage />} />
+                  {/* Future discovery routes stay public: /trending, /analytics, /schedule */}
+                </Route>
+
+                <Route element={<RequireAuth><WatchlistEntryProvider><Outlet /></WatchlistEntryProvider></RequireAuth>}>
+                  <Route path="/watchlist" element={<WatchlistPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                </Route>
+
+                <Route path="/analytics" element={<AnalyticsPage />} />
+
+                <Route path="*" element={<Navigate to="/does-not-exist-404" replace />} />
               </Route>
-
-              {/* Public discovery routes — never redirect to /auth. An anonymous
-                   session is ensured in the background for Edge Function calls,
-                   and WatchlistEntryProvider makes the watchlist editor available
-                   on public title pages. */}
-              <Route element={<EnsureAnonSession />}>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/onboarding" element={<OnboardingPage />} />
-                <Route path="/browse" element={<BrowsePage />} />
-                <Route path="/media/:mediaId" element={<TitlePage />} />
-                <Route path="/title/:mediaId" element={<TitlePage />} />
-                {/* Future discovery routes stay public: /trending, /analytics, /schedule */}
-              </Route>
-
-              <Route path="/analytics" element={<AnalyticsPage />} />
-
-              <Route path="*" element={<Navigate to="/does-not-exist-404" replace />} />
             </Routes>
           </NuqsAdapter>
         </BrowserRouter>
