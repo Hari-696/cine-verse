@@ -16,6 +16,7 @@ import { errorMessage } from "../lib/format";
 import { supabase } from "../lib/supabase";
 import { AbhinayamLogo } from "../components/AbhinayamLogo";
 import { AppCombobox } from "../components/ui/combobox";
+import { LiquidButton } from "../components/ui/liquid-glass-button";
 
 function initialDecay(settings: RankSettingDTO[]): RankDecayValues {
   return Object.fromEntries(
@@ -150,9 +151,14 @@ function OnboardingForm({
       {error && <p className="rounded-xl border border-rose-400/20 bg-rose-400/8 p-3 text-sm text-rose-200" role="alert">{error}</p>}
       <div className="flex flex-col-reverse items-center justify-between gap-3 sm:flex-row">
         <p className="text-center text-xs text-muted-foreground sm:text-left">You can change all of these preferences later.</p>
-        <button className="button-primary w-full px-7 sm:w-auto" disabled={pending || updateProfile.isPending}>
+        <LiquidButton
+          variant="default"
+          size="lg"
+          className="w-full sm:w-auto"
+          disabled={pending || updateProfile.isPending}
+        >
           {pending ? "Building your watchlist…" : "Enter Cine-Verse →"}
-        </button>
+        </LiquidButton>
       </div>
     </form>
   );

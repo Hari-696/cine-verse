@@ -1,7 +1,7 @@
-import { corsHeaders, jsonResponse, preflight } from "../_shared/http.ts";
+import { jsonResponse, preflight } from "../_shared/http.ts";
 import { cacheKey, readCache, writeCache } from "../_shared/cache.ts";
 import { edgeEnv } from "../_shared/env.ts";
-import { tmdbApiBaseUrl, tmdbFetch } from "../_shared/tmdb.ts";
+import { tmdbApiBaseUrl } from "../_shared/tmdb.ts";
 
 const CACHE_TTL = 60_000; // 1 minute cache for trending data
 
@@ -96,9 +96,7 @@ async function fetchWatchProviders(): Promise<Map<number, string>> {
         logoPath
       ) {
         // TMDB logo_path already starts with "/", so avoid a double slash.
-        const cleanPath = logoPath.startsWith("/")
-          ? logoPath.slice(1)
-          : logoPath;
+        const cleanPath = logoPath.startsWith("/") ? logoPath.slice(1) : logoPath;
         logoByProviderId.set(
           id,
           `https://image.tmdb.org/t/p/original/${cleanPath}`,
@@ -271,9 +269,7 @@ function toTmdbItem(
   return {
     id: r.id,
     title: kind === "movie" ? r.title : (r.name ?? r.title ?? null),
-    posterUrl: r.poster_path
-      ? `https://image.tmdb.org/t/p/w500${r.poster_path}`
-      : null,
+    posterUrl: r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : null,
     year: kind === "movie"
       ? (r.release_date ? Number(r.release_date.slice(0, 4)) : null)
       : (r.first_air_date ? Number(r.first_air_date.slice(0, 4)) : null),

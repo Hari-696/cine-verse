@@ -217,13 +217,15 @@ async function fetchCountryDots(
               ),
               countryCode,
               ...jitter(countryCode, dots.length),
-              rating: typeof result.vote_average === "number" ? result.vote_average : null,
+              rating: typeof result.vote_average === "number"
+                ? result.vote_average
+                : null,
               year: releaseYear(
                 typeof result.release_date === "string"
                   ? result.release_date
                   : typeof result.first_air_date === "string"
-                    ? result.first_air_date
-                    : null,
+                  ? result.first_air_date
+                  : null,
               ),
             });
           }

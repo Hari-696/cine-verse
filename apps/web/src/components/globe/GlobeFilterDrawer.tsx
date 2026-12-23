@@ -19,6 +19,7 @@ import { RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { countryCoordsForCode, COUNTRY_CODES, COUNTRY_COORDS } from "@/data/countryCoords";
 import { Button } from "@/components/ui/button";
+import { LiquidButton } from "@/components/ui/liquid-glass-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -721,9 +722,9 @@ export function GlobeFilterDrawer({
             <RotateCcw aria-hidden="true" />
             Reset filters
           </Button>
-          <Button onClick={() => onOpenChange(false)} type="button">
+          <LiquidButton variant="default" size="lg" onClick={() => onOpenChange(false)}>
             Show {matchCount} {matchCount === 1 ? "title" : "titles"}
-          </Button>
+          </LiquidButton>
         </DrawerFooter>
       </DrawerPopup>
     </Drawer>

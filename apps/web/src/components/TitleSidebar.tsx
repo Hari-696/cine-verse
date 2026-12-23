@@ -11,6 +11,7 @@ import { useWatchlistEntryEditor } from "../hooks/useWatchlistEntryEditor";
 import { Poster } from "./Poster";
 import { AppCombobox } from "./ui/combobox";
 import { editorMediaFromDetail } from "../lib/watchlist-entry";
+import { LiquidButton } from "./ui/liquid-glass-button";
 import {
   errorMessage,
   formatDate,
@@ -86,9 +87,10 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
           <button type="button" className="button-primary flex-1" onClick={onWatchNow}>
             ▶ Watch Now
           </button>
-          <button
-            type="button"
-            className="button-secondary h-10 w-10 shrink-0 rounded-xl"
+          <LiquidButton
+            variant="default"
+            size="icon"
+            className="h-10 w-10 shrink-0"
             aria-label={
               membership === "unknown"
                 ? "Watchlist status unavailable"
@@ -98,7 +100,7 @@ export function TitleSidebar({ item, onWatchNow }: TitleSidebarProps) {
             onClick={() => void editor.openEntry(editorMedia)}
           >
             +
-          </button>
+          </LiquidButton>
         </div>
 
         <div className="mt-3 flex flex-wrap gap-1.5">

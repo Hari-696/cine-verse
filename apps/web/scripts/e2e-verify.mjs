@@ -621,6 +621,170 @@ async function runSuite(page, browserName) {
     record(`[${browserName}] /browse: Clicking Prime Video updates URL with ?platform= and changes rendered titles`, pass, msg);
   }
 
+  // 3i. Theme Switch (from @zweiundeins/components/theme-switch) on /browse:
+  //     visible, clicking toggles dark ↔ light, clicking again restores original.
+  {
+    let pass = false;
+    let msg = "";
+    try {
+      await page.goto(`${E2E_URL}/browse`, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(1000);
+
+      // Find the Theme Switch component - it uses the .sb-theme-switch class
+      const themeSwitch = page.locator(".sb-theme-switch").first();
+      const switchVisible = (await themeSwitch.count()) > 0 && (await themeSwitch.isVisible());
+
+      if (switchVisible) {
+        // Get initial theme from html element
+        const initialTheme = await page.evaluate(() => {
+          const html = document.documentElement;
+          if (html.classList.contains("dark")) return "dark";
+          if (html.classList.contains("light")) return "light";
+          // Check data-theme attribute
+          return html.getAttribute("data-theme") || "unknown";
+        });
+
+        // Click the theme switch trigger (menu variant has a button with popoverTarget)
+        const triggerBtn = themeSwitch.locator("button.trigger, button[popoverTarget], button[aria-label*='Theme']").first();
+        if ((await triggerBtn.count()) > 0) {
+          await triggerBtn.click();
+          await page.waitForTimeout(500); // allow popover to open
+
+          // Click the "Dark" or "Light" option in the menu (whichever is different from current)
+          const menu = themeSwitch.locator(".menu:popover-open, [role='radiogroup']").first();
+          if ((await menu.count()) > 0) {
+            const options = menu.locator("label[part='option']");
+            const optionCount = await options.count();
+
+            // Find an option that's not currently selected and click it
+            let clicked = false;
+            for (let i = 0; i < optionCount && !clicked; i++) {
+              const option = options.nth(i);
+              const input = option.locator("input[type='radio']");
+              const checked = await input.isChecked();
+              if (!checked) {
+                await option.click();
+                clicked = true;
+              }
+            }
+
+            await page.waitForTimeout(800); // allow theme to apply
+
+            // Check theme changed
+            const afterFirstClick = await page.evaluate(() => {
+              const html = document.documentElement;
+              if (html.classList.contains("dark")) return "dark";
+              if (html.classList.contains("light")) return "light";
+              return html.getAttribute("data-theme") || "unknown";
+            });
+
+            // Click again to restore original theme
+            if (clicked) {
+              // Re-open menu and click the original option
+              await triggerBtn.click();
+              await page.waitForTimeout(500);
+              const menu2 = themeSwitch.locator(".menu:popover-open, [role='radiogroup']").first();
+              if ((await menu2.count()) > 0) {
+                const options2 = menu2.locator("label[part='option']");
+                const optionCount2 = await options2.count();
+                for (let i = 0; i < optionCount2; i++) {
+                  const option = options2.nth(i);
+                  const input = option.locator("input[type='radio']");
+                  const checked = await input.isChecked();
+                  // Click the one that matches the initial theme
+                  const label = await option.locator(".text").textContent();
+                  if ((initialTheme === "dark" && label?.toLowerCase().includes("dark")) ||
+                      (initialTheme === "light" && label?.toLowerCase().includes("light")) ||
+                      (initialTheme === "auto" && label?.toLowerCase().includes("system"))) {
+                    await option.click();
+                    break;
+                  }
+                }
+                await page.waitForTimeout(800);
+              }
+            }
+
+            // Verify theme restored
+            const afterSecondClick = await page.evaluate(() => {
+              const html = document.documentElement;
+              if (html.classList.contains("dark")) return "dark";
+              if (html.classList.contains("light")) return "light";
+              return html.getAttribute("data-theme") || "unknown";
+            });
+
+            const themeChanged = afterFirstClick !== initialTheme;
+            const themeRestored = afterSecondClick === initialTheme || afterSecondClick === (initialTheme === "auto" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : initialTheme);
+
+            pass = switchVisible && themeChanged && themeRestored;
+            msg = `initial=${initialTheme}, after1st=${afterFirstClick}, after2nd=${afterSecondClick}, changed=${themeChanged}, restored=${themeRestored}`;
+          } else {
+            msg = "Menu not found after clicking trigger";
+          }
+        } else {
+          // Segmented variant - click radio inputs directly
+          const radios = themeSwitch.locator("input[type='radio']");
+          const radioCount = await radios.count();
+          if (radioCount > 0) {
+            // Get current checked value
+            let currentValue = "";
+            for (let i = 0; i < radioCount; i++) {
+              if (await radios.nth(i).isChecked()) {
+                currentValue = await radios.nth(i).getAttribute("value");
+                break;
+              }
+            }
+            // Click a different one
+            for (let i = 0; i < radioCount; i++) {
+              const value = await radios.nth(i).getAttribute("value");
+              if (value !== currentValue) {
+                await radios.nth(i).click();
+                break;
+              }
+            }
+            await page.waitForTimeout(800);
+
+            const afterFirstClick = await page.evaluate(() => {
+              const html = document.documentElement;
+              if (html.classList.contains("dark")) return "dark";
+              if (html.classList.contains("light")) return "light";
+              return html.getAttribute("data-theme") || "unknown";
+            });
+
+            // Click back to original
+            for (let i = 0; i < radioCount; i++) {
+              const value = await radios.nth(i).getAttribute("value");
+              if (value === currentValue) {
+                await radios.nth(i).click();
+                break;
+              }
+            }
+            await page.waitForTimeout(800);
+
+            const afterSecondClick = await page.evaluate(() => {
+              const html = document.documentElement;
+              if (html.classList.contains("dark")) return "dark";
+              if (html.classList.contains("light")) return "light";
+              return html.getAttribute("data-theme") || "unknown";
+            });
+
+            const themeChanged = afterFirstClick !== initialTheme;
+            const themeRestored = afterSecondClick === initialTheme;
+            pass = switchVisible && themeChanged && themeRestored;
+            msg = `initial=${initialTheme}, after1st=${afterFirstClick}, after2nd=${afterSecondClick}, changed=${themeChanged}, restored=${themeRestored}`;
+          } else {
+            msg = "No radio inputs found in Theme Switch";
+          }
+        }
+      } else {
+        msg = "Theme Switch not visible";
+      }
+    } catch (err) {
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(`[${browserName}] /browse: Theme Switch visible, toggles dark/light, restores original`, pass, msg);
+  }
+
   // 3i. Globe filter drawer MUST contain > 50 countries (complete ISO 3166-1 list).
   {
     let pass = false;

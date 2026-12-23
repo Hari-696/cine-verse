@@ -10,6 +10,7 @@ import { AttributionFooter } from "./AttributionFooter";
 import { LoadingScreen } from "./LoadingScreen";
 import { SearchPalette } from "./SearchPalette";
 import { LiquidGlassExpandableSidebar } from "./ui/liquid-glass-expandable-sidebar";
+import ThemeSwitch from "./ui/theme-switch";
 import { BarChart, Bookmark, Compass, Film, Globe, Menu, Sparkles, Tv } from "lucide-react";
 
 const sidebarGroups = [
@@ -49,7 +50,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const mobileOpen = useUiPreferences((state) => state.mobileNavigationOpen);
   const setMobileOpen = useUiPreferences((state) => state.setMobileNavigationOpen);
-  const { theme, toggleTheme } = useTheme();
+  const { setTheme } = useTheme();
 
   const isPublicRoute = PUBLIC_ROUTES.has(location.pathname) || isMediaRoute(location.pathname);
 
@@ -174,18 +175,26 @@ export function AppShell() {
                 </NavLink>
               </nav>
 
-              <button
-                type="button"
-                className="button-ghost h-9 w-9 shrink-0 rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                aria-label="Toggle theme"
-                onClick={toggleTheme}
-              >
-                {theme === "dark" ? (
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-                ) : (
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
-                )}
-              </button>
+              <ThemeSwitch
+                variant="menu"
+                compact
+                themes={["auto", "dark", "light"]}
+                labels={["System", "Dark", "Light"]}
+                cookie="cineverse-theme"
+                attribute="data-theme"
+                onThemeChange={(detail: { theme: string; cookie: string; scheme: "light" | "dark" }) => {
+                  const nextTheme = detail.theme !== "auto"
+                    ? (detail.theme as "light" | "dark")
+                    : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+                  setTheme(nextTheme);
+                  // Dispatch sb-theme-change so the ThemeSwitch's internal state stays in sync
+                  // with the AppShell's theme system (localStorage + dark class).
+                  window.dispatchEvent(new CustomEvent("sb-theme-change", {
+                    detail: { theme: nextTheme, cookie: "cineverse-theme", scheme: nextTheme },
+                  }));
+                }}
+                className="shrink-0"
+              />
 
               <div className="min-w-0 max-w-full flex-1 md:ml-4">
                 <SearchPalette />

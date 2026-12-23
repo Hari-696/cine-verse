@@ -67,7 +67,7 @@ export async function edgeGet<T>(
     });
   };
 
-  let token = await resolveToken();
+  const token = await resolveToken();
   let response = await request(token);
 
   // On 401 the anonymous session may be stale or blocked: clear the cached
