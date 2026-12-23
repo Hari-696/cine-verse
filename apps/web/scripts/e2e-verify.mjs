@@ -179,7 +179,8 @@ async function runSuite(page, browserName) {
   // ==================================================================
   // TEST 1: / (Globe Home)
   // ==================================================================
-  await page.goto(E2E_URL, { waitUntil: "networkidle", timeout: 60000 });
+  await page.goto(E2E_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForSelector("canvas, main, header", { timeout: 30_000, state: "visible" });
 
   // 1a. Body text MUST NOT contain hardcoded "300 titles" placeholder.
   //     ("LIVE" is intentionally rendered by GlobeLiveBadge and is allowed.)
