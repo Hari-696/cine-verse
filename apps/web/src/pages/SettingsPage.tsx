@@ -11,6 +11,8 @@ import { COUNTRIES } from "../lib/countries";
 import { errorMessage } from "../lib/format";
 import { supabase } from "../lib/supabase";
 import { AppCombobox } from "../components/ui/combobox";
+import { MotionBreadcrumb } from "../components/ui/motion-breadcrumb";
+import { Settings as SettingsIcon } from "lucide-react";
 
 function decayValues(settings: RankSettingDTO[]): RankDecayValues {
   return {
@@ -123,8 +125,21 @@ export function SettingsPage() {
   if (profile.isLoading || settings.isLoading || providers.isLoading) return <div className="panel h-80 animate-pulse bg-white/3" />;
   if (!profile.data) return <div className="panel p-6 text-sm text-destructive">{errorMessage(profile.error)}</div>;
 
+  const breadcrumbItems = [
+    {
+      label: "Settings",
+      href: "/settings",
+      icon: <SettingsIcon className="h-3.5 w-3.5" />,
+    },
+  ];
+
   return (
     <div className="mx-auto max-w-4xl">
+      {/* Motion Breadcrumb */}
+      <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8 pb-4">
+        <MotionBreadcrumb items={breadcrumbItems} maxVisibleItems={5} />
+      </div>
+
       <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan">Preferences</p><h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Settings</h1><p className="mt-2 text-sm text-muted-foreground">Tune your region, providers, and how quickly priority drops.</p>
       <div className="mt-8 space-y-5">
         <ProfileSettings profile={profile.data} />

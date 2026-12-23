@@ -812,6 +812,133 @@ async function runSuite(page, browserName) {
   }
 
   // ==================================================================
+  // NEW TEST 3j: Floating Glassmorphic Navbar — visible on / and /browse,
+  // clicking nav items moves active state/route cleanly
+  // ==================================================================
+  {
+    let pass = false;
+    let msg = "";
+    try {
+      // Test on / (Globe Home)
+      await page.goto(`${E2E_URL}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(1000);
+
+      // Check navbar is visible
+      const navbar = page.locator('header[class*="fixed"][class*="top-0"]').first();
+      const navbarVisible = (await navbar.count()) > 0 && (await navbar.isVisible());
+
+      // Check morphing pill exists
+      const pill = page.locator('[class*="morphing"][class*="pill"], [class*="absolute"][class*="bg-primary"]').first();
+      const pillExists = (await pill.count()) > 0;
+
+      // Check all nav items are present
+      const navItems = ['Globe', 'Browse', 'Watchlist', 'Analytics', 'Settings'];
+      let allNavItemsPresent = true;
+      for (const item of navItems) {
+        const link = page.locator(`nav a:has-text("${item}")`).first();
+        if ((await link.count()) === 0) {
+          allNavItemsPresent = false;
+          break;
+        }
+      }
+
+      // Check Theme Switch is present
+      const themeSwitch = page.locator('.sb-theme-switch').first();
+      const themeSwitchVisible = (await themeSwitch.count()) > 0 && (await themeSwitch.isVisible());
+
+      // Check SearchPalette is present
+      const search = page.locator('[aria-label="Search the global media catalog"]').first();
+      const searchVisible = (await search.count()) > 0;
+
+      // Check sidebar trigger (three-lines button)
+      const sidebarTrigger = page.locator('button[aria-label="Open navigation"]').first();
+      const sidebarTriggerVisible = (await sidebarTrigger.count()) > 0 && (await sidebarTrigger.isVisible());
+
+      // Click a nav item (Browse) and verify navigation
+      const browseLink = page.locator('nav a:has-text("Browse")').first();
+      let navigationWorks = false;
+      if ((await browseLink.count()) > 0) {
+        await browseLink.click();
+        await page.waitForTimeout(1000);
+        navigationWorks = page.url().includes("/browse");
+      }
+
+      // Test on /browse as well
+      await page.goto(`${E2E_URL}/browse`, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(1000);
+
+      const navbarOnBrowse = page.locator('header[class*="fixed"][class*="top-0"]').first();
+      const navbarVisibleOnBrowse = (await navbarOnBrowse.count()) > 0 && (await navbarOnBrowse.isVisible());
+
+      // Check single Abhinayam header (no duplicate)
+      const abhinayamLinks = page.locator('[aria-label="Abhinayam home"]');
+      const abhinayamCount = await abhinayamLinks.count();
+      const singleHeader = abhinayamCount === 1;
+
+      pass = navbarVisible && pillExists && allNavItemsPresent && themeSwitchVisible && searchVisible && sidebarTriggerVisible && navigationWorks && navbarVisibleOnBrowse && singleHeader;
+      msg = `navbarVisible=${navbarVisible}, pillExists=${pillExists}, allNavItems=${allNavItemsPresent}, themeSwitch=${themeSwitchVisible}, search=${searchVisible}, sidebarTrigger=${sidebarTriggerVisible}, navWorks=${navigationWorks}, navbarOnBrowse=${navbarVisibleOnBrowse}, singleHeader=${singleHeader}`;
+    } catch (err) {
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(`[${browserName}] Floating Glassmorphic Navbar: visible on / and /browse, nav items clickable, Theme Switch, Search, sidebar trigger present, single header`, pass, msg);
+  }
+
+  // ==================================================================
+  // NEW TEST 3k: Motion Breadcrumb — visible on /media/:id (from /browse),
+  // shows clickable breadcrumb segments, NOT rendered on /
+  // ==================================================================
+  {
+    let pass = false;
+    let msg = "";
+    try {
+      // First, verify breadcrumb is NOT on / (Globe Home)
+      await page.goto(`${E2E_URL}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(1000);
+
+      const breadcrumbOnHome = page.locator('nav[aria-label="Breadcrumb"]').first();
+      const breadcrumbNotOnHome = (await breadcrumbOnHome.count()) === 0 || !(await breadcrumbOnHome.isVisible());
+
+      // Now navigate to /media/:id from /browse
+      const mediaId = realMediaId ?? "1";
+      await page.goto(`${E2E_URL}/media/${mediaId}`, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(2000);
+
+      // Check breadcrumb is visible on media detail page
+      const breadcrumb = page.locator('nav[aria-label="Breadcrumb"]').first();
+      const breadcrumbVisible = (await breadcrumb.count()) > 0 && (await breadcrumb.isVisible());
+
+      // Check breadcrumb has clickable segments (Home, Browse, Category, Title)
+      const homeLink = page.locator('nav[aria-label="Breadcrumb"] a[href="/"]').first();
+      const browseLink = page.locator('nav[aria-label="Breadcrumb"] a[href="/browse"]').first();
+      const hasHomeLink = (await homeLink.count()) > 0;
+      const hasBrowseLink = (await browseLink.count()) > 0;
+
+      // Check breadcrumb has the media title as last item (non-clickable, aria-current="page")
+      const currentItem = page.locator('nav[aria-label="Breadcrumb"] [aria-current="page"]').first();
+      const hasCurrentItem = (await currentItem.count()) > 0;
+
+      // Verify breadcrumb segments are clickable (navigate when clicked)
+      let breadcrumbNavWorks = false;
+      if (hasBrowseLink) {
+        const beforeUrl = page.url();
+        await browseLink.click();
+        await page.waitForTimeout(1000);
+        breadcrumbNavWorks = page.url().includes("/browse");
+      }
+
+      pass = breadcrumbNotOnHome && breadcrumbVisible && hasHomeLink && hasBrowseLink && hasCurrentItem && breadcrumbNavWorks;
+      msg = `notOnHome=${breadcrumbNotOnHome}, visible=${breadcrumbVisible}, hasHome=${hasHomeLink}, hasBrowse=${hasBrowseLink}, hasCurrent=${hasCurrentItem}, navWorks=${breadcrumbNavWorks}`;
+    } catch (err) {
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(`[${browserName}] Motion Breadcrumb: hidden on /, visible on /media/:id with clickable segments (Home → Browse → Category → Title)`, pass, msg);
+  }
+
+  // ==================================================================
   // TEST 5: /media/:id (sidebar present) — use a real ID from /browse
   // ==================================================================
   // Navigate to a media detail page using a real ID from the /browse feed.

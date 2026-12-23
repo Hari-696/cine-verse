@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { MotionBreadcrumb } from "../components/ui/motion-breadcrumb";
+import { BarChart } from "lucide-react";
 
 export function AnalyticsPage() {
   useEffect(() => {
@@ -9,8 +11,21 @@ export function AnalyticsPage() {
     return;
   }, []);
 
+  const breadcrumbItems = [
+    {
+      label: "Analytics",
+      href: "/analytics",
+      icon: <BarChart className="h-3.5 w-3.5" />,
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-background p-8 sm:p-12">
+      {/* Motion Breadcrumb */}
+      <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8 pb-4">
+        <MotionBreadcrumb items={breadcrumbItems} maxVisibleItems={5} />
+      </div>
+
       <h1 className="text-4xl font-black tracking-tight mb-6">
         Analytics
       </h1>

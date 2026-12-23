@@ -8,11 +8,13 @@ import { MediaDetailsTabs } from "../components/media/MediaDetailsTabs";
 import { CastAvatarGroup, MediaStarRating } from "../components/media/MediaEngagement";
 import { WatchNowDialog } from "../components/media/WatchNowDialog";
 import { TitleDetailSkeleton } from "../components/ui/media-skeletons";
+import { MotionBreadcrumb } from "../components/ui/motion-breadcrumb";
 import { useProfile } from "../hooks/useProfile";
 import { useWatchlist } from "../hooks/useWatchlist";
 import { edgeGet } from "../lib/edge";
 import { errorMessage } from "../lib/format";
 import { copyToClipboard } from "@/lib/utils";
+import { Film, Tv, Sparkles } from "lucide-react";
 
 function extractWarnings(value: unknown): string[] {
   if (typeof value !== "object" || value === null || !("warnings" in value)) {
@@ -21,6 +23,51 @@ function extractWarnings(value: unknown): string[] {
   return Array.isArray(value.warnings)
     ? value.warnings.filter((warning): warning is string => typeof warning === "string")
     : [];
+}
+
+function getKindIcon(kind: string) {
+  switch (kind) {
+    case "movie":
+      return <Film className="h-3.5 w-3.5" />;
+    case "series":
+    case "tv":
+      return <Tv className="h-3.5 w-3.5" />;
+    case "anime":
+    case "anime_movie":
+      return <Sparkles className="h-3.5 w-3.5" />;
+    default:
+      return <Film className="h-3.5 w-3.5" />;
+  }
+}
+
+function getBrowseCategory(kind: string): string {
+  switch (kind) {
+    case "movie":
+      return "movies";
+    case "series":
+    case "tv":
+      return "series";
+    case "anime":
+    case "anime_movie":
+      return "anime";
+    default:
+      return "movies";
+  }
+}
+
+function getBrowseLabel(kind: string): string {
+  switch (kind) {
+    case "movie":
+      return "Movies";
+    case "series":
+    case "tv":
+      return "Series";
+    case "anime":
+    case "anime_movie":
+      return "Anime";
+    default:
+      return "Movies";
+  }
 }
 
 export function TitlePage() {
@@ -73,9 +120,28 @@ export function TitlePage() {
   const item = detail.data;
   const watchlistItem = watchlist.data?.find((entry) => entry.mediaId === item.id);
 
+  // Build breadcrumb items for the media detail page
+  const breadcrumbItems = [
+    {
+      label: getBrowseLabel(item.kind),
+      href: `/browse/${getBrowseCategory(item.kind)}`,
+      icon: getKindIcon(item.kind),
+    },
+    {
+      label: item.title,
+      href: `/media/${item.id}`,
+      icon: getKindIcon(item.kind),
+    },
+  ];
+
   return (
     <article className="pb-14">
       <PageScrollProgress />
+      {/* Motion Breadcrumb */}
+      <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8 pb-4">
+        <MotionBreadcrumb items={breadcrumbItems} maxVisibleItems={5} />
+      </div>
+
       <section className="relative isolate h-56 sm:h-72 md:h-80 overflow-hidden">
         {item.backdropUrl && (
           <img

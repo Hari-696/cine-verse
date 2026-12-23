@@ -4,6 +4,8 @@ import { WatchlistPosterGrid } from "../components/WatchlistPosterGrid";
 import { AppEmptyState } from "../components/app-empty-state";
 import { useUiPreferences } from "../store/ui";
 import { errorMessage } from "../lib/format";
+import { MotionBreadcrumb } from "../components/ui/motion-breadcrumb";
+import { Bookmark } from "lucide-react";
 
 export function WatchlistPage() {
   const watchlist = useWatchlist();
@@ -13,8 +15,21 @@ export function WatchlistPage() {
   const active = items.filter((item) => item.status === "active");
   const watched = items.filter((item) => item.status === "watched");
 
+  const breadcrumbItems = [
+    {
+      label: "Watchlist",
+      href: "/watchlist",
+      icon: <Bookmark className="h-3.5 w-3.5" />,
+    },
+  ];
+
   return (
     <div>
+      {/* Motion Breadcrumb */}
+      <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8 pb-4">
+        <MotionBreadcrumb items={breadcrumbItems} maxVisibleItems={5} />
+      </div>
+
       <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">Your personal orbit</p>
