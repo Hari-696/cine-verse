@@ -430,17 +430,59 @@ async function runSuite(page, browserName) {
         }
       }
       // Count visible platform logos (img or svg inside platform buttons).
+      // Every  must have actually loaded (complete && naturalWidth > 0)
+      // so a 404/invalid logo URL fails the test.
       const platformButtons = page.locator('[aria-label="Streaming platforms"] button');
       const buttonCount = await platformButtons.count();
+      // Wait for every platform logo image to finish loading so we don't
+      // flake on images still fetching from the TMDB CDN.
+      const platformImgs = page.locator('[aria-label="Streaming platforms"] img:not([hidden])');
+      const imgCount = await platformImgs.count();
+      if (imgCount > 0) {
+        await platformImgs.evaluateAll((els) => {
+          return Promise.all(
+            els.map((el) => {
+              const img = el;
+              if (img.complete) return Promise.resolve();
+              return new Promise((resolve) => {
+                img.addEventListener("load", () => resolve(), { once: true });
+                img.addEventListener("error", () => resolve(), { once: true });
+                setTimeout(resolve, 10000);
+              });
+            }),
+          );
+        });
+      }
       let logoCount = 0;
+      let totalImgCount = 0;
+      let loadedImgCount = 0;
       for (let i = 0; i < buttonCount; i++) {
         const btn = platformButtons.nth(i);
         const hasImg = (await btn.locator('img:not([hidden])').count()) > 0;
         const hasSvg = (await btn.locator('svg').count()) > 0;
         if (hasImg || hasSvg) logoCount++;
+        if (hasImg) {
+          const imgs = btn.locator('img:not([hidden])');
+          const n = await imgs.count();
+          totalImgCount += n;
+          for (let j = 0; j < n; j++) {
+            const loaded = await imgs.nth(j).evaluate((el) => {
+              const img = el;
+              return img.complete && (img.naturalWidth ?? 0) > 0;
+            });
+            if (loaded) loadedImgCount++;
+          }
+        }
       }
-      pass = platformsVisible && trendingVisible && platformsAbove && buttonCount > 0 && logoCount > 0;
-      msg = `platformsVisible=${platformsVisible}, trendingVisible=${trendingVisible}, platformsAbove=${platformsAbove}, buttons=${buttonCount}, logos=${logoCount}`;
+      pass =
+        platformsVisible &&
+        trendingVisible &&
+        platformsAbove &&
+        buttonCount > 0 &&
+        logoCount === buttonCount && // every button has a logo (img or svg)
+        totalImgCount > 0 &&
+        loadedImgCount === totalImgCount; // every logo image loaded successfully
+      msg = `platformsVisible=${platformsVisible}, trendingVisible=${trendingVisible}, platformsAbove=${platformsAbove}, buttons=${buttonCount}, logos=${logoCount}, imgs=${totalImgCount}, loadedImgs=${loadedImgCount}`;
     } catch (err) {
       msg = err instanceof Error ? err.message : String(err);
     }

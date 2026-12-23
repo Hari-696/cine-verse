@@ -21,6 +21,98 @@ const PROVIDER_BY_SLUG: Record<string, number> = {
   aha: 532,
 };
 
+// Provider display names keyed by slug.
+const PROVIDER_NAME_BY_SLUG: Record<string, string> = {
+  netflix: "Netflix",
+  primevideo: "Prime Video",
+  appletv: "Apple TV+",
+  hotstar: "Disney+ Hotstar",
+  jiocinema: "JioCinema",
+  crunchyroll: "Crunchyroll",
+  mubi: "MUBI",
+  sonyliv: "SonyLIV",
+  zee5: "Zee5",
+  aha: "Aha",
+};
+
+// ── In-memory watch-provider logo cache (worker lifetime) ──────────────────
+// Fetched once per Edge Function cold start from TMDB's /watch/providers so
+// the frontend never hardcodes invalid logo URLs.
+let watchProvidersCache: {
+  logoByProviderId: Map<number, string>;
+  fetchedAt: number;
+} | null = null;
+const WATCH_PROVIDERS_TTL = 6 * 60 * 60_000; // 6 hours
+
+async function fetchWatchProviders(): Promise<Map<number, string>> {
+  // Return cached result if still fresh.
+  if (
+    watchProvidersCache &&
+    Date.now() - watchProvidersCache.fetchedAt < WATCH_PROVIDERS_TTL
+  ) {
+    return watchProvidersCache.logoByProviderId;
+  }
+
+  const logoByProviderId = new Map<number, string>();
+  try {
+    const url = new URL(`${tmdbApiBaseUrl()}/watch/providers/movie`);
+    url.searchParams.set("watch_region", "IN");
+    url.searchParams.set("language", "en-US");
+
+    const key = await cacheKey(
+      "tmdb-watch-providers",
+      url.toString(),
+    );
+    let body: Record<string, unknown>;
+    try {
+      const cached = await readCache(key);
+      if (cached !== null) {
+        body = cached as Record<string, unknown>;
+      } else {
+        const response = await fetch(url, {
+          headers: {
+            Authorization: `Bearer ${edgeEnv().tmdbToken}`,
+            Accept: "application/json",
+          },
+          signal: AbortSignal.timeout(8_000),
+        });
+        if (!response.ok) {
+          throw new Error(`TMDB watch providers ${response.status}`);
+        }
+        body = (await response.json()) as Record<string, unknown>;
+        await writeCache(key, body, WATCH_PROVIDERS_TTL / 1000);
+      }
+    } catch {
+      /* Fall back to empty map; provider logos fall back to inline SVGs. */
+    }
+
+    const results = (body.results as Array<Record<string, unknown>>) ?? [];
+    for (const provider of results) {
+      const id = provider.provider_id;
+      const logoPath = provider.logo_path;
+      if (
+        typeof id === "number" &&
+        typeof logoPath === "string" &&
+        logoPath
+      ) {
+        // TMDB logo_path already starts with "/", so avoid a double slash.
+        const cleanPath = logoPath.startsWith("/")
+          ? logoPath.slice(1)
+          : logoPath;
+        logoByProviderId.set(
+          id,
+          `https://image.tmdb.org/t/p/original/${cleanPath}`,
+        );
+      }
+    }
+  } catch {
+    /* logo map stays empty; SVGs cover the gap. */
+  }
+
+  watchProvidersCache = { logoByProviderId, fetchedAt: Date.now() };
+  return logoByProviderId;
+}
+
 // ── TMDB trending fetches ──────────────────────────────────────────────────
 
 async function fetchTmdbTrending(
@@ -149,11 +241,19 @@ interface TrendingItem {
   source: FeedSource;
 }
 
+interface PlatformItem {
+  slug: string;
+  name: string;
+  providerId: number;
+  logoUrl: string | null;
+}
+
 interface BrowseFeedResponse {
   movies: TrendingItem[];
   series: TrendingItem[];
   anime: TrendingItem[];
   platform?: string | null;
+  platforms: PlatformItem[];
 }
 
 function toTmdbItem(
@@ -193,6 +293,17 @@ Deno.serve(async (request) => {
     const platform = url.searchParams.get("platform") ?? null;
     const providerId = platform ? PROVIDER_BY_SLUG[platform] : undefined;
     const hasPlatform = platform !== null && providerId !== undefined;
+
+    // Resolve real TMDB watch-provider logos once per worker lifetime.
+    const logoByProviderId = await fetchWatchProviders();
+    const platforms: PlatformItem[] = Object.entries(PROVIDER_BY_SLUG).map(
+      ([slug, id]) => ({
+        slug,
+        name: PROVIDER_NAME_BY_SLUG[slug] ?? slug,
+        providerId: id,
+        logoUrl: logoByProviderId.get(id) ?? null,
+      }),
+    );
 
     let movies: TrendingItem[] = [];
     let series: TrendingItem[] = [];
@@ -254,6 +365,7 @@ Deno.serve(async (request) => {
       series,
       anime,
       platform,
+      platforms,
     };
 
     return jsonResponse(request, response, 200, {
@@ -263,7 +375,13 @@ Deno.serve(async (request) => {
     console.error("browse-feed error", error);
     return jsonResponse(
       request,
-      { movies: [], series: [], anime: [], platform: null },
+      {
+        movies: [],
+        series: [],
+        anime: [],
+        platform: null,
+        platforms: [],
+      },
       500,
       {
         "Cache-Control": "no-store",
