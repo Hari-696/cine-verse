@@ -96,7 +96,33 @@ interface GlobePolaroid extends GlobeDot {
 /**
  * Pick the highest-rated dot with a valid poster per distinct country,
  * preferring the featured countries, capped at POLAROID_MAX_COUNT.
+ *
+ * Returns a map of country code -> ranked list of dots (by rating desc,
+ * then year desc, then title asc) so the caller can rotate through the
+ * top/trending titles per country over time.
  */
+function pickPolaroidDots(dots: GlobeDot[]): Map<string, GlobeDot[]> {
+  const byCountry = new Map<string, GlobeDot[]>();
+  for (const dot of dots) {
+    if (!dot.posterUrl) continue;
+    const code = dot.countryCode.trim().toUpperCase();
+    if (code.length !== 2) continue;
+    const list = byCountry.get(code) ?? [];
+    list.push(dot);
+    byCountry.set(code, list);
+  }
+  // Sort each country's list by rating desc, then year desc, then title asc.
+  for (const list of byCountry.values()) {
+    list.sort(
+      (a, b) =>
+        (b.rating ?? -1) - (a.rating ?? -1) ||
+        (b.year ?? 0) - (a.year ?? 0) ||
+        (a.title ?? "").localeCompare(b.title ?? ""),
+    );
+  }
+  return byCountry;
+}
+
 function haversineAngularSeparation(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
@@ -108,27 +134,30 @@ function haversineAngularSeparation(lat1: number, lng1: number, lat2: number, ln
   return c; // angular distance in radians
 }
 
-function pickPolaroidDots(dots: GlobeDot[]): GlobeDot[] {
-  const bestByCountry = new Map<string, GlobeDot>();
-  for (const dot of dots) {
-    if (!dot.posterUrl) continue;
-    const code = dot.countryCode.trim().toUpperCase();
-    if (code.length !== 2) continue;
-    const current = bestByCountry.get(code);
-    if (!current || (dot.rating ?? -1) > (current.rating ?? -1)) {
-      bestByCountry.set(code, dot);
-    }
-  }
-
+/**
+ * Select up to POLAROID_MAX_COUNT polaroid dots from the per-country ranked
+ * lists, preferring featured countries and enforcing minimum angular
+ * separation. The `rotationIndex` advances which dot within each country's
+ * ranked list is shown (cycling), so polaroids rotate through top/trending
+ * titles over time.
+ */
+function selectPolaroids(
+  byCountry: Map<string, GlobeDot[]>,
+  rotationIndex: number,
+): GlobeDot[] {
   const MIN_ANGULAR_SEP = 35 * (Math.PI / 180); // ~35° in radians
-
-  // Select featured countries first, then fill remaining slots with rest,
-  // all while enforcing minimum angular separation of 35° between any two.
   const selected: GlobeDot[] = [];
+
+  // Helper: pick the dot at rotationIndex (cycling) for a country.
+  const dotAt = (code: string): GlobeDot | undefined => {
+    const list = byCountry.get(code);
+    if (!list || list.length === 0) return undefined;
+    return list[rotationIndex % list.length];
+  };
 
   // 1. Add featured countries (US, JP, IN, KR, GB, FR), filtering by angular separation
   for (const code of POLAROID_FEATURED_COUNTRIES) {
-    const dot = bestByCountry.get(code);
+    const dot = dotAt(code);
     if (!dot) continue;
     const tooClose = selected.some(
       (s) => haversineAngularSeparation(s.lat, s.lng, dot.lat, dot.lng) < MIN_ANGULAR_SEP,
@@ -139,17 +168,23 @@ function pickPolaroidDots(dots: GlobeDot[]): GlobeDot[] {
     if (selected.length >= POLAROID_MAX_COUNT) break;
   }
 
-  // 2. Add remaining countries (non-featured), sorted by rating desc, filtering by angular separation
+  // 2. Add remaining countries (non-featured), sorted by best rating, filtering by angular separation
   if (selected.length < POLAROID_MAX_COUNT) {
-    const rest = [...bestByCountry.entries()]
+    const rest = [...byCountry.entries()]
       .filter(
         ([code]) =>
           code !== "US" && code !== "JP" && code !== "IN" && code !== "KR" && code !== "GB" && code !== "FR",
       )
-      .sort((a, b) => (b[1].rating ?? -1) - (a[1].rating ?? -1) || a[0].localeCompare(b[0]));
+      .sort(
+        ([, aList], [, bList]) =>
+          (bList[0]?.rating ?? -1) - (aList[0]?.rating ?? -1) ||
+          (aList[0]?.countryCode ?? "").localeCompare(bList[0]?.countryCode ?? ""),
+      );
 
-    for (const [, dot] of rest) {
+    for (const [code] of rest) {
       if (selected.length >= POLAROID_MAX_COUNT) break;
+      const dot = dotAt(code);
+      if (!dot) continue;
       const tooClose = selected.some(
         (s) => haversineAngularSeparation(s.lat, s.lng, dot.lat, dot.lng) < MIN_ANGULAR_SEP,
       );
@@ -198,6 +233,7 @@ export function CineGlobe({
     name: string;
   } | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [rotationIndex, setRotationIndex] = useState(0);
   const ignoreNextGlobeClick = useRef(false);
   const autoRotatePaused = useRef(false);
 
@@ -270,14 +306,30 @@ export function CineGlobe({
     ).length;
   }, [filteredDots, hoveredCountry]);
 
+  // Per-country ranked lists (top/trending by rating desc), so polaroids
+  // always showcase a genuinely top title from each country.
+  const byCountry = useMemo<Map<string, GlobeDot[]>>(
+    () => pickPolaroidDots(filteredDots),
+    [filteredDots],
+  );
+
+  // 60-second auto-rotation: advances the displayed polaroid for each country
+  // to the next dot in its ranked list every minute. Cleans up on unmount.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setRotationIndex((i) => i + 1);
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
   const polaroids = useMemo<GlobePolaroid[]>(
     () =>
-      pickPolaroidDots(filteredDots).map((dot, index) => ({
+      selectPolaroids(byCountry, rotationIndex).map((dot, index) => ({
         ...dot,
         polaroidRotation:
           POLAROID_ROTATIONS[index % POLAROID_ROTATIONS.length] ?? 0,
       })),
-    [filteredDots],
+    [byCountry, rotationIndex],
   );
 
   // Stable ref so the imperative polaroid elements always invoke the latest

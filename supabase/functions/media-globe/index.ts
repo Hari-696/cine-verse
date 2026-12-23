@@ -174,6 +174,69 @@ async function addTmdbDiscoverDots(
   }
 }
 
+/** Fetch top/trending TMDB titles for a specific country (movie + TV),
+ * sorted by popularity descending with a minimum vote count, so that
+ * selecting a filter country always returns real titles for that country
+ * even when the cached catalog has few or no dots there. */
+async function fetchCountryDots(
+  countryCode: string,
+  category: GlobeKind | "all",
+  seen: Set<string>,
+  dots: GlobeDot[],
+): Promise<void> {
+  if (!COUNTRY_COORDS[countryCode]) return;
+  const kinds: GlobeKind[] = category === "all" ? ["movie", "tv"] : [category];
+  try {
+    await Promise.all(
+      kinds.map(async (kind) => {
+        try {
+          const page = await tmdbFetch<TmdbPage<Record<string, unknown>>>(
+            `discover/${kind}`,
+            {
+              with_origin_country: countryCode,
+              sort_by: "popularity.desc",
+              vote_count_gte: 100,
+              page: 1,
+            },
+            21_600,
+          );
+          for (const result of page.results ?? []) {
+            const id = typeof result.id === "number" ? result.id : Number(result.id);
+            if (!Number.isFinite(id)) continue;
+            const ref = `tmdb:${kind}:${id}`;
+            if (seen.has(ref)) continue;
+            seen.add(ref);
+            dots.push({
+              id: ref,
+              title: (typeof result.title === "string" && result.title) ||
+                (typeof result.name === "string" && result.name) ||
+                "Untitled",
+              category: kind,
+              posterUrl: tmdbImage(
+                typeof result.poster_path === "string" ? result.poster_path : null,
+              ),
+              countryCode,
+              ...jitter(countryCode, dots.length),
+              rating: typeof result.vote_average === "number" ? result.vote_average : null,
+              year: releaseYear(
+                typeof result.release_date === "string"
+                  ? result.release_date
+                  : typeof result.first_air_date === "string"
+                    ? result.first_air_date
+                    : null,
+              ),
+            });
+          }
+        } catch (error) {
+          console.error(`TMDB country discover ${kind}/${countryCode} failed`, error);
+        }
+      }),
+    );
+  } catch (error) {
+    console.error(`TMDB country discover ${countryCode} failed`, error);
+  }
+}
+
 async function addAniListDots(
   category: GlobeKind | "all",
   limit: number | null,
@@ -229,6 +292,7 @@ Deno.serve(async (request) => {
 
     const url = new URL(request.url);
     const category = url.searchParams.get("category") ?? "all";
+    const country = url.searchParams.get("country")?.trim().toUpperCase() ?? null;
     // When no explicit `limit` is given the dots query is uncapped so the
     // full available dataset (all titles matching the category / country)
     // is returned instead of being truncated at 300. `totalCount` already
@@ -285,55 +349,73 @@ Deno.serve(async (request) => {
       );
     }
 
-    for (const row of rows ?? []) {
-      if (limit !== null && dots.length >= limit) break;
-      if (cat !== "all" && row.kind !== cat) continue;
-      const originCountries = row.origin_countries;
-      const countryCode = Array.isArray(originCountries) && originCountries.length > 0
-        ? (originCountries[0] as string)
-        : null;
-      if (!countryCode || !COUNTRY_COORDS[countryCode]) continue;
-      const id = typeof row.id === "string" ? row.id : String(row.id ?? "");
-      if (!id || seen.has(id)) continue;
-      seen.add(id);
-      dots.push({
-        id,
-        title: typeof row.title === "string" ? row.title : "Untitled",
-        category: row.kind as GlobeKind,
-        posterUrl: typeof row.poster_url === "string" ? row.poster_url : null,
-        countryCode,
-        ...jitter(countryCode, dots.length),
-        rating: typeof row.vote_average === "number" ? row.vote_average : null,
-        year: typeof row.year === "number"
-          ? row.year
-          : releaseYear(row.release_date as string | null),
-      });
-    }
+    // When a specific country is requested, supplement directly from TMDB
+    // discover for that country so there are always real titles to show,
+    // even when the cached catalog has few or no dots there.
+    if (country) {
+      await fetchCountryDots(country, cat, seen, dots);
+    } else {
+      for (const row of rows ?? []) {
+        if (limit !== null && dots.length >= limit) break;
+        if (cat !== "all" && row.kind !== cat) continue;
+        const originCountries = row.origin_countries;
+        const countryCode = Array.isArray(originCountries) && originCountries.length > 0
+          ? (originCountries[0] as string)
+          : null;
+        if (!countryCode || !COUNTRY_COORDS[countryCode]) continue;
+        const id = typeof row.id === "string" ? row.id : String(row.id ?? "");
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        dots.push({
+          id,
+          title: typeof row.title === "string" ? row.title : "Untitled",
+          category: row.kind as GlobeKind,
+          posterUrl: typeof row.poster_url === "string" ? row.poster_url : null,
+          countryCode,
+          ...jitter(countryCode, dots.length),
+          rating: typeof row.vote_average === "number" ? row.vote_average : null,
+          year: typeof row.year === "number"
+            ? row.year
+            : releaseYear(row.release_date as string | null),
+        });
+      }
 
-    // Dots contributed by the catalog before any upstream supplementation.
-    const catalogDotCount = dots.length;
+      // Dots contributed by the catalog before any upstream supplementation.
+      const catalogDotCount = dots.length;
 
-    // 2. Supplement with top AniList anime so the anime category is lively even
-    //    when the catalog is empty. Fails independently, never blocks.
-    await addAniListDots(cat, limit, seen, dots);
+      // 2. Supplement with top AniList anime so the anime category is lively even
+      //    when the catalog is empty. Fails independently, never blocks.
+      await addAniListDots(cat, limit, seen, dots);
 
-    // 3. Supplement from TMDB discovery by origin country. Each country fails
-    //    independently and never blocks the response. Runs fully when the
-    //    dots query is uncapped (no `limit`), otherwise only to fill up to
-    //    the requested limit.
-    if (limit === null || dots.length < limit) {
-      await Promise.allSettled(
-        SUPPLEMENT_COUNTRIES.flatMap((countryCode) => [
-          addTmdbDiscoverDots("movie", countryCode, cat, limit, seen, dots),
-          addTmdbDiscoverDots("tv", countryCode, cat, limit, seen, dots),
-        ]),
+      // 3. Supplement from TMDB discovery by origin country. Each country fails
+      //    independently and never blocks the response. Runs fully when the
+      //    dots query is uncapped (no `limit`), otherwise only to fill up to
+      //    the requested limit.
+      if (limit === null || dots.length < limit) {
+        await Promise.allSettled(
+          SUPPLEMENT_COUNTRIES.flatMap((countryCode) => [
+            addTmdbDiscoverDots("movie", countryCode, cat, limit, seen, dots),
+            addTmdbDiscoverDots("tv", countryCode, cat, limit, seen, dots),
+          ]),
+        );
+      }
+
+      // totalCount = uncapped catalog matches for the category + the supplement
+      // dots actually added (AniList/TMDB), so it always covers the capped
+      // `dots` array while staying cheap to compute.
+      const totalCount = (catalogCount ?? 0) + (dots.length - catalogDotCount);
+
+      return jsonResponse(
+        request,
+        { dots, totalCount, category },
+        200,
+        { "Cache-Control": "private, max-age=300" },
       );
     }
 
-    // totalCount = uncapped catalog matches for the category + the supplement
-    // dots actually added (AniList/TMDB), so it always covers the capped
-    // `dots` array while staying cheap to compute.
-    const totalCount = (catalogCount ?? 0) + (dots.length - catalogDotCount);
+    // totalCount for a country-specific request: dots added by TMDB discover
+    // for that country.
+    const totalCount = dots.length;
 
     return jsonResponse(
       request,

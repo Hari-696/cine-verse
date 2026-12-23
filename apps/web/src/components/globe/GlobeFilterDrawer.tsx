@@ -17,7 +17,7 @@ import {
 import { RotateCcw } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { countryCoordsForCode } from "@/data/countryCoords";
+import { countryCoordsForCode, COUNTRY_CODES, COUNTRY_COORDS } from "@/data/countryCoords";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -538,50 +538,55 @@ function CountryFilterSection({
   country,
   onCountryChange,
 }: CountryFilterSectionProps): ReactElement {
-  // Distinct origin countries among the loaded dots, ranked by title count
-  // (count desc, then code asc as a deterministic tie-break). All distinct
-  // countries are shown (not capped at 8) so major cinema markets can be
-  // filtered directly.
-  const facets = useMemo(() => {
+  // All ISO-3166 countries from the coordinate dataset, ranked by title count
+  // among the loaded dots (count desc, then code asc). Countries not present
+  // in the dots still appear so any world country can be filtered; selecting
+  // one with few/no cached dots makes media-globe query TMDB discover by
+  // with_origin_country so real titles are always returned.
+  const allCountries = useMemo(() => {
     const titleCounts = new Map<string, number>();
     for (const dot of dots) {
       const code = dot.countryCode.trim().toUpperCase();
       if (code === "") continue;
       titleCounts.set(code, (titleCounts.get(code) ?? 0) + 1);
     }
-    return [...titleCounts.entries()]
-      .sort(
-        (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
-      )
-      .map(([code]) => ({
-        code,
-        name: countryCoordsForCode(code)?.name ?? code,
-      }));
+    return COUNTRY_CODES.map((code) => ({
+      code,
+      name: COUNTRY_COORDS[code]?.name ?? code,
+      count: titleCounts.get(code) ?? 0,
+    }));
   }, [dots]);
 
-  // Keep the currently selected country visible even when it falls outside
-  // the top 8 (e.g. a shared URL pointing at a smaller market).
+  const [search, setSearch] = useState("");
+
   const visibleFacets = useMemo(() => {
-    if (country === null || facets.some((facet) => facet.code === country)) {
-      return facets;
-    }
-    return [
-      ...facets,
-      {
-        code: country,
-        name: countryCoordsForCode(country)?.name ?? country,
-      },
-    ];
-  }, [country, facets]);
+    const q = search.trim().toUpperCase();
+    return allCountries
+      .filter((c) => {
+        if (!q) return true;
+        return c.code.includes(q) || c.name.toUpperCase().includes(q);
+      })
+      .sort(
+        (a, b) =>
+          b.count - a.count ||
+          (a.code < b.code ? -1 : a.code > b.code ? 1 : 0),
+      );
+  }, [allCountries, search]);
+
+  // Keep the currently selected country visible even when filtered out by search.
+  const hasSelected = visibleFacets.some((facet) => facet.code === country);
 
   return (
     <section className="space-y-3">
       <h3 className="font-medium text-foreground text-sm">Country</h3>
-      {visibleFacets.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          No country data for these titles
-        </p>
-      ) : (
+      <div className="flex flex-col gap-2">
+        <Input
+          id="country-filter-search"
+          placeholder="Search countries…"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="h-9 text-sm"
+        />
         <div className="flex flex-wrap gap-1.5">
           <button
             aria-pressed={country === null}
@@ -606,13 +611,27 @@ function CountryFilterSection({
                 key={facet.code}
                 onClick={() => onCountryChange(isActive ? null : facet.code)}
                 type="button"
+                title={`${facet.name} (${facet.count} titles)`}
               >
                 {facet.name}
               </button>
             );
           })}
+          {!hasSelected && country !== null && (
+            <button
+              aria-pressed={false}
+              className={cn(
+                COUNTRY_CHIP_CLASSES,
+                COUNTRY_CHIP_IDLE,
+              )}
+              onClick={() => onCountryChange(country)}
+              type="button"
+            >
+              {countryCoordsForCode(country)?.name ?? country}
+            </button>
+          )}
         </div>
-      )}
+      </div>
     </section>
   );
 }

@@ -395,85 +395,61 @@ async function runSuite(page, browserName) {
     record(`[${browserName}] /browse: Top Anime section renders at least 5 visible title cards`, pass, msg);
   }
 
-  // 3d. BrowsePage MUST render both the Trending Now and Top Anime section headings
+  // 3d. BrowsePage MUST have only ONE Abhinayam top header (no duplicate page-level header).
+  //     The AppShell navbar is the single header; BrowsePage must not render its own.
   {
     let pass = false;
     let msg = "";
     try {
-      const trending = page.locator("h2").filter({ hasText: /Trending Now/ });
-      const anime = page.locator("h2").filter({ hasText: /Top Anime/ });
-      pass = (await trending.count()) > 0 && (await anime.count()) > 0;
-      msg = `trendingHeading=${await trending.count()}, animeHeading=${await anime.count()}`;
+      const abhinayamLinks = page.locator('[aria-label="Abhinayam home"]');
+      const count = await abhinayamLinks.count();
+      pass = count === 1;
+      msg = `abhinayamHeaderCount=${count}`;
     } catch (err) {
       msg = err instanceof Error ? err.message : String(err);
     }
-    record(`[${browserName}] /browse: Trending Now and Top Anime section headings render`, pass, msg);
+    record(`[${browserName}] /browse: only one Abhinayam top header (no duplicate)`, pass, msg);
   }
 
-  // 3g. Top Anime titles MUST be different from Trending Now titles
-  //     (no Hollywood movies such as Avengers/Dune mislabeled as anime).
-  //     Runs while still on the unfiltered /browse page.
+  // 3e. Streaming Platforms section MUST be positioned ABOVE the Trending Now grid
+  //     and each platform button MUST render a visible logo (image or SVG).
   {
     let pass = false;
     let msg = "";
     try {
-      const trendingLinks = page.locator('section:has(h2:has-text("Trending Now")) ' + CARD_LINK);
-      const animeLinks = page.locator('section[aria-label="Top Anime"] ' + CARD_LINK);
-      await trendingLinks.first().waitFor({ state: "visible", timeout: 15_000 });
-      await animeLinks.first().waitFor({ state: "visible", timeout: 15_000 });
-      const trendingTitles = await trendingLinks.locator("p").allTextContents();
-      const animeTitles = await animeLinks.locator("p").allTextContents();
-      const overlap = trendingTitles.filter((t) => animeTitles.includes(t));
-      const bannedInAnime = animeTitles.filter(
-        (t) => /avengers|dune/i.test(t),
-      );
-      pass = overlap.length === 0 && bannedInAnime.length === 0 && animeTitles.length > 0;
-      msg = `trending=${trendingTitles.length}, anime=${animeTitles.length}, overlap=${overlap.length}, bannedInAnime=${bannedInAnime.length}`;
-    } catch (err) {
-      msg = err instanceof Error ? err.message : String(err);
-    }
-    record(`[${browserName}] /browse: Top Anime titles are different from Trending Now titles (no Hollywood duplicates)`, pass, msg);
-  }
-
-  // 3e. Clicking Prime Video updates URL with ?platform= and changes rendered titles
-  {
-    let pass = false;
-    let msg = "";
-    try {
-      await page.waitForSelector(`text=Prime Video`, { timeout: 10_000, state: "visible" });
-      const primeVideoBtn = page.locator(`text=Prime Video`).first();
-      if ((await primeVideoBtn.count()) > 0) {
-        const cardLinks = page.locator(CARD_LINK);
-        const beforeTitles = await cardLinks.locator("p").allTextContents();
-        await primeVideoBtn.click();
-        await page.waitForResponse(
-          (resp) => resp.url().includes("browse-feed") && resp.status() === 200,
-          { timeout: 30_000 },
-        );
-        await page.waitForTimeout(1000);
-        const currentUrl = page.url();
-        const urlHasPlatform = currentUrl.includes("?platform=");
-        const afterLinks = page.locator(CARD_LINK);
-        const afterTitles = await afterLinks.locator("p").allTextContents();
-        const titlesChanged = afterTitles.length > 0 &&
-          JSON.stringify(afterTitles) !== JSON.stringify(beforeTitles);
-        if (urlHasPlatform && titlesChanged) {
-          pass = true;
-          msg = `URL has ?platform=, titles changed after click`;
-        } else {
-          msg = `URL has ?platform=${urlHasPlatform}, titlesChanged=${titlesChanged}, currentUrl=${currentUrl}`;
+      const platformsSection = page.locator('[aria-label="Streaming platforms"]');
+      const trendingSection = page.locator('section:has(h2:has-text("Trending Now"))');
+      const platformsVisible = (await platformsSection.count()) > 0;
+      const trendingVisible = (await trendingSection.count()) > 0;
+      let platformsAbove = false;
+      if (platformsVisible && trendingVisible) {
+        const platformsBox = await platformsSection.first().boundingBox();
+        const trendingBox = await trendingSection.first().boundingBox();
+        if (platformsBox && trendingBox) {
+          platformsAbove = platformsBox.y + platformsBox.height <= trendingBox.y;
         }
-      } else {
-        msg = "Prime Video pill not found in the DOM";
       }
+      // Count visible platform logos (img or svg inside platform buttons).
+      const platformButtons = page.locator('[aria-label="Streaming platforms"] button');
+      const buttonCount = await platformButtons.count();
+      let logoCount = 0;
+      for (let i = 0; i < buttonCount; i++) {
+        const btn = platformButtons.nth(i);
+        const hasImg = (await btn.locator('img:not([hidden])').count()) > 0;
+        const hasSvg = (await btn.locator('svg').count()) > 0;
+        if (hasImg || hasSvg) logoCount++;
+      }
+      pass = platformsVisible && trendingVisible && platformsAbove && buttonCount > 0 && logoCount > 0;
+      msg = `platformsVisible=${platformsVisible}, trendingVisible=${trendingVisible}, platformsAbove=${platformsAbove}, buttons=${buttonCount}, logos=${logoCount}`;
     } catch (err) {
       msg = err instanceof Error ? err.message : String(err);
     }
-    record(`[${browserName}] /browse: Clicking Prime Video updates URL with ?platform= and changes rendered titles`, pass, msg);
+    record(`[${browserName}] /browse: Streaming Platforms above Trending Now with visible logos`, pass, msg);
   }
 
   // 3f. Clicking the first Trending Now card navigates to /media/:id and
   //     media-detail returns HTTP 200 with visible title content.
+  //     Runs while still on /browse with data already loaded.
   {
     let pass = false;
     let msg = "";
@@ -514,6 +490,106 @@ async function runSuite(page, browserName) {
       msg = err instanceof Error ? err.message : String(err);
     }
     record(`[${browserName}] /browse: clicking first Trending Now card opens /media/:id with media-detail HTTP 200`, pass, msg);
+  }
+
+  // 3g. Top Anime titles MUST be different from Trending Now titles
+  //     (no Hollywood movies such as Avengers/Dune mislabeled as anime).
+  {
+    let pass = false;
+    let msg = "";
+    try {
+      // Return to /browse after the card click navigated to /media/:id.
+      await page.goto(`${E2E_URL}/browse`, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForResponse(
+        (resp) => resp.url().includes("browse-feed") && resp.status() === 200,
+        { timeout: 30_000 },
+      );
+      await page.waitForTimeout(500);
+      const trendingLinks = page.locator('section:has(h2:has-text("Trending Now")) ' + CARD_LINK);
+      const animeLinks = page.locator('section[aria-label="Top Anime"] ' + CARD_LINK);
+      await trendingLinks.first().waitFor({ state: "visible", timeout: 15_000 });
+      await animeLinks.first().waitFor({ state: "visible", timeout: 15_000 });
+      const trendingTitles = await trendingLinks.locator("p").allTextContents();
+      const animeTitles = await animeLinks.locator("p").allTextContents();
+      const overlap = trendingTitles.filter((t) => animeTitles.includes(t));
+      const bannedInAnime = animeTitles.filter(
+        (t) => /avengers|dune/i.test(t),
+      );
+      pass = overlap.length === 0 && bannedInAnime.length === 0 && animeTitles.length > 0;
+      msg = `trending=${trendingTitles.length}, anime=${animeTitles.length}, overlap=${overlap.length}, bannedInAnime=${bannedInAnime.length}`;
+    } catch (err) {
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(`[${browserName}] /browse: Top Anime titles are different from Trending Now titles (no Hollywood duplicates)`, pass, msg);
+  }
+
+  // 3h. Clicking Prime Video updates URL with ?platform= and changes rendered titles
+  {
+    let pass = false;
+    let msg = "";
+    try {
+      // Return to /browse in case the previous test left us on /media/:id.
+      await page.goto(`${E2E_URL}/browse`, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForResponse(
+        (resp) => resp.url().includes("browse-feed") && resp.status() === 200,
+        { timeout: 30_000 },
+      );
+      await page.waitForTimeout(500);
+      await page.waitForSelector(`text=Prime Video`, { timeout: 10_000, state: "visible" });
+      const primeVideoBtn = page.locator(`text=Prime Video`).first();
+      if ((await primeVideoBtn.count()) > 0) {
+        const cardLinks = page.locator(CARD_LINK);
+        const beforeTitles = await cardLinks.locator("p").allTextContents();
+        await primeVideoBtn.click();
+        await page.waitForResponse(
+          (resp) => resp.url().includes("browse-feed") && resp.status() === 200,
+          { timeout: 30_000 },
+        );
+        await page.waitForTimeout(1000);
+        const currentUrl = page.url();
+        const urlHasPlatform = currentUrl.includes("?platform=");
+        const afterLinks = page.locator(CARD_LINK);
+        const afterTitles = await afterLinks.locator("p").allTextContents();
+        const titlesChanged = afterTitles.length > 0 &&
+          JSON.stringify(afterTitles) !== JSON.stringify(beforeTitles);
+        if (urlHasPlatform && titlesChanged) {
+          pass = true;
+          msg = `URL has ?platform=, titles changed after click`;
+        } else {
+          msg = `URL has ?platform=${urlHasPlatform}, titlesChanged=${titlesChanged}, currentUrl=${currentUrl}`;
+        }
+      } else {
+        msg = "Prime Video pill not found in the DOM";
+      }
+    } catch (err) {
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(`[${browserName}] /browse: Clicking Prime Video updates URL with ?platform= and changes rendered titles`, pass, msg);
+  }
+
+  // 3i. Globe filter drawer MUST contain > 50 countries (complete ISO 3166-1 list).
+  {
+    let pass = false;
+    let msg = "";
+    try {
+      await page.goto(`${E2E_URL}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForLoadState("networkidle");
+      const filterBtn = page.locator('button[aria-label^="Filters"]').first();
+      if ((await filterBtn.count()) > 0) {
+        await filterBtn.click();
+        await page.waitForTimeout(1000);
+        // Country chips render as buttons with aria-pressed inside the drawer.
+        const countryButtons = page.locator('[role="dialog"] [aria-pressed]');
+        const count = await countryButtons.count();
+        pass = count > 50;
+        msg = `countryButtonCount=${count}`;
+      } else {
+        msg = "Filter button not found";
+      }
+    } catch (err) {
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(`[${browserName}] Globe: filter drawer contains > 50 countries`, pass, msg);
   }
 
   // ==================================================================
