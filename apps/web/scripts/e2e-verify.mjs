@@ -901,11 +901,35 @@ async function runSuite(page, browserName) {
       const breadcrumbOnHome = page.locator('nav[aria-label="Breadcrumb"]').first();
       const breadcrumbNotOnHome = (await breadcrumbOnHome.count()) === 0 || !(await breadcrumbOnHome.isVisible());
 
-      // Now navigate to /media/:id from /browse
-      const mediaId = realMediaId ?? "1";
-      await page.goto(`${E2E_URL}/media/${mediaId}`, { waitUntil: "domcontentloaded", timeout: 60000 });
-      await page.waitForLoadState("networkidle");
+      // Now navigate to /media/:id from /browse by clicking a card (like real user)
+      await page.goto(`${E2E_URL}/browse`, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForResponse(
+        (resp) => resp.url().includes("browse-feed") && resp.status() === 200,
+        { timeout: 30_000 },
+      );
+      await page.waitForTimeout(500);
+
+      const trendingSection = page.locator('section:has(h2:has-text("Trending Now"))');
+      const firstCard = trendingSection.locator(CARD_LINK).first();
+      await firstCard.waitFor({ state: "visible", timeout: 15_000 });
+
+      // Listen for media-detail response
+      const detailPromise = page.waitForResponse(
+        (resp) => resp.url().includes("media-detail") && resp.status() === 200,
+        { timeout: 60_000 },
+      );
+
+      await firstCard.click();
       await page.waitForTimeout(2000);
+
+      try {
+        await detailPromise;
+      } catch {
+        // ignore if response not caught
+      }
+
+      // Wait for breadcrumb to render
+      await page.waitForTimeout(1000);
 
       // Check breadcrumb is visible on media detail page
       const breadcrumb = page.locator('nav[aria-label="Breadcrumb"]').first();

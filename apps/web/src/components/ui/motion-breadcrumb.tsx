@@ -246,7 +246,10 @@ export function MotionBreadcrumb({
     >
       <AnimatePresence mode="popLayout">
         {visibleItems.map((item, index) => {
-          const isActive = item.href === location.pathname || (item.href !== "/" && location.pathname.startsWith(item.href + "/"));
+          // Check if this is the current page - match exact href or prefix for parent routes
+          const isCurrentPage = item.href === location.pathname;
+          const isParentRoute = item.href !== "/" && location.pathname.startsWith(item.href + "/");
+          
           return (
             <motion.span
               key={`${item.href}-${index}`}
@@ -269,29 +272,30 @@ export function MotionBreadcrumb({
                 </motion.span>
               )}
 
-              {isActive ? (
-                // Current/active item - not clickable
+              {isCurrentPage ? (
+                // Current/active item - not clickable, aria-current="page"
                 <span
                   className={cn(
                     "flex items-center gap-1.5 px-2 py-1.5 rounded-lg",
                     "text-foreground font-medium",
                     "cursor-default select-none"
                   )}
-                  aria-current={item.href === location.pathname ? "page" : "location"}
+                  aria-current="page"
                 >
                   {item.icon && <span className="text-muted-foreground/80" aria-hidden="true">{item.icon}</span>}
                   <span className="truncate max-w-[200px]">{item.label}</span>
                 </span>
               ) : (
-                // Clickable breadcrumb item
+                // Clickable breadcrumb item (including parent routes)
                 <Link
                   to={item.href}
                   className={cn(
                     "flex items-center gap-1.5 px-2 py-1.5 rounded-lg",
-                    "text-muted-foreground hover:text-foreground hover:bg-accent/50",
+                    isParentRoute ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground hover:bg-accent/50",
                     "transition-all duration-150 ease-out",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
                   )}
+                  aria-current={isParentRoute ? "location" : undefined}
                   onClick={(e) => {
                     if (onItemClick) {
                       e.preventDefault();

@@ -1,7 +1,7 @@
 import { parseMediaDetail } from "@cine-verse/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 import { TitleSidebar } from "../components/TitleSidebar";
 import { MediaActionsBar, PageScrollProgress } from "../components/media/MediaActionsBar";
 import { MediaDetailsTabs } from "../components/media/MediaDetailsTabs";
@@ -72,6 +72,7 @@ function getBrowseLabel(kind: string): string {
 
 export function TitlePage() {
   const { mediaId = "" } = useParams();
+  const location = useLocation();
   const profile = useProfile();
   const country = profile.data?.country ?? undefined;
   const watchlist = useWatchlist();
@@ -121,6 +122,7 @@ export function TitlePage() {
   const watchlistItem = watchlist.data?.find((entry) => entry.mediaId === item.id);
 
   // Build breadcrumb items for the media detail page
+  // Use current location.pathname for the title item to ensure exact match for aria-current="page"
   const breadcrumbItems = [
     {
       label: getBrowseLabel(item.kind),
@@ -129,7 +131,7 @@ export function TitlePage() {
     },
     {
       label: item.title,
-      href: `/media/${item.id}`,
+      href: location.pathname, // Use current URL to ensure exact match for aria-current="page"
       icon: getKindIcon(item.kind),
     },
   ];
@@ -137,8 +139,8 @@ export function TitlePage() {
   return (
     <article className="pb-14">
       <PageScrollProgress />
-      {/* Motion Breadcrumb */}
-      <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8 pb-4">
+      {/* Motion Breadcrumb - positioned below fixed navbar (h-16 = 64px) with extra spacing */}
+      <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8 pt-20 pb-4">
         <MotionBreadcrumb items={breadcrumbItems} maxVisibleItems={5} />
       </div>
 

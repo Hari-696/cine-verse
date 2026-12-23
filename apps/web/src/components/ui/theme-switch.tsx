@@ -159,10 +159,17 @@ export default function ThemeSwitch({
   // paint; this only repairs a page that didn't.
   React.useEffect(() => {
     const root = document.documentElement;
-    const apply = (t: string) =>
-      t === "auto"
-        ? root.removeAttribute(attribute)
-        : root.setAttribute(attribute, t);
+    const apply = (t: string) => {
+      if (t === "auto") root.removeAttribute(attribute);
+      else root.setAttribute(attribute, t);
+      if (t === "auto" || t === "dark" || t === "light") {
+        const scheme = t === "auto"
+          ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+          : t;
+        root.classList.toggle("dark", scheme === "dark");
+        root.classList.toggle("light", scheme === "light");
+      }
+    };
     if (valid(theme) && (root.getAttribute(attribute) ?? "auto") !== theme)
       apply(theme);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -210,10 +217,17 @@ export default function ThemeSwitch({
     (t: string) => {
       if (!valid(t) || t === theme) return;
       const root = document.documentElement;
-      const apply = (tt: string) =>
-        tt === "auto"
-          ? root.removeAttribute(attribute)
-          : root.setAttribute(attribute, tt);
+      const apply = (tt: string) => {
+        if (tt === "auto") root.removeAttribute(attribute);
+        else root.setAttribute(attribute, tt);
+        if (tt === "auto" || tt === "dark" || tt === "light") {
+          const scheme = tt === "auto"
+            ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+            : tt;
+          root.classList.toggle("dark", scheme === "dark");
+          root.classList.toggle("light", scheme === "light");
+        }
+      };
       setTheme(t);
       apply(t);
       save(t);
@@ -443,22 +457,16 @@ ${root} .trigger:hover, ${root} .trigger:has(+ :popover-open) { color: var(--_ac
 ${root} .trigger:focus-visible { outline: 2px solid var(--_focus); outline-offset: 1px; }
 ${root} .trigger .icon { inline-size: 1.25rem; block-size: 1.25rem; }
 ${root} .menu {
+	position: fixed;
+	inset: 4.5rem 1rem auto auto;
+	margin: 0;
+	max-inline-size: calc(100vw - 2rem);
 	padding: 4px;
 	border: 1px solid var(--_border);
 	border-radius: var(--_radius);
 	background: var(--_bg);
 	color: var(--_text);
 	box-shadow: var(--_shadow);
-}
-@supports (anchor-name: --a) {
-	${root} .menu {
-		position-anchor: ${anchorName};
-		inset: auto;
-		position-area: bottom span-left;
-		margin: 0;
-		margin-block-start: 6px;
-		position-try-fallbacks: flip-block, flip-inline;
-	}
 }
 ${root} .menu:popover-open { display: grid; gap: 2px; min-inline-size: 10rem; }
 ${root} .menu label { justify-content: flex-start; padding-inline-end: 1rem; }

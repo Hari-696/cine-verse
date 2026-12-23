@@ -6,6 +6,35 @@ import { useAuth } from "../hooks/useAuth";
 import { AttributionFooter } from "./AttributionFooter";
 import { LoadingScreen } from "./LoadingScreen";
 import { FloatingGlassmorphicNavbar } from "./ui/floating-glassmorphic-navbar";
+import { LiquidGlassExpandableSidebar } from "./ui/liquid-glass-expandable-sidebar";
+import { Globe, Compass, Film, Tv, Sparkles, Bookmark, BarChart } from "lucide-react";
+
+const sidebarGroups = [
+  {
+    label: "Discover",
+    items: [
+      { id: "globe", label: "Globe", href: "/", icon: <Globe size={18} /> },
+      {
+        id: "browse",
+        label: "Browse",
+        href: "/browse",
+        icon: <Compass size={18} />,
+        children: [
+          { id: "browse-movies", label: "Movies", href: "/browse", icon: <Film size={14} /> },
+          { id: "browse-series", label: "Series", href: "/browse", icon: <Tv size={14} /> },
+          { id: "browse-anime", label: "Anime", href: "/browse", icon: <Sparkles size={14} /> },
+        ],
+      },
+    ],
+  },
+  {
+    label: "Library",
+    items: [
+      { id: "watchlist", label: "Watchlist", href: "/watchlist", icon: <Bookmark size={18} /> },
+      { id: "analytics", label: "Analytics", href: "/analytics", icon: <BarChart size={18} /> },
+    ],
+  },
+];
 
 const PUBLIC_ROUTES = new Set(["/", "/onboarding", "/browse", "/analytics"]);
 const isMediaRoute = (pathname: string) => pathname.startsWith("/media/") || pathname.startsWith("/title/");
@@ -59,17 +88,50 @@ export function AppShell() {
           href: "/auth",
         };
 
+  const handleSidebarTriggerClick = () => {
+    setSidebarOpen(true);
+  };
+
+  const handleSidebarClose = () => {
+    setSidebarOpen(false);
+  };
+
   return (
     <ThemeProvider>
       <div className="app-background w-full max-w-full transition-colors duration-200">
         {/* Floating Glassmorphic Navbar with Morphing Pill Indicator */}
         <FloatingGlassmorphicNavbar
           showSidebarTrigger={showSidebar}
-          onSidebarTriggerClick={() => setSidebarOpen(true)}
+          onSidebarTriggerClick={handleSidebarTriggerClick}
           sidebarOpen={sidebarOpen}
-          account={account}
           onNavigate={(href) => navigate(href)}
         />
+
+        {/* Floating Sidebar Overlay - rendered at AppShell level for proper z-index stacking */}
+        {sidebarOpen && (
+          <>
+            <div
+              className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-sm"
+              onClick={handleSidebarClose}
+              aria-hidden="true"
+            />
+            <aside className="fixed left-0 top-0 z-[60] h-full w-[260px]">
+              <LiquidGlassExpandableSidebar
+                groups={sidebarGroups}
+                activeId={location.pathname}
+                brand="Abhinayam"
+                expanded={true}
+                onExpandedChange={handleSidebarClose}
+                onNavigate={(item, event) => {
+                  event.preventDefault();
+                  navigate(item.href);
+                  handleSidebarClose();
+                }}
+                account={account}
+              />
+            </aside>
+          </>
+        )}
 
         {profile.error && !isPublicRoute ? (
           <main className="mx-auto max-w-xl px-4 py-20 pt-24">

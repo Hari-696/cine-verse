@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { Menu, X, Globe, Compass, Bookmark, BarChart, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ThemeSwitch from "./theme-switch";
 import { SearchPalette } from "../SearchPalette";
-import { LiquidGlassExpandableSidebar, type GlassNavGroup, type ExpandableGlassSidebarProps } from "./liquid-glass-expandable-sidebar";
 import { AbhinayamLogo } from "../AbhinayamLogo";
 
 const NAV_ITEMS = [
@@ -27,22 +26,18 @@ interface FloatingGlassmorphicNavbarProps {
   onSidebarTriggerClick?: () => void;
   /** Whether the sidebar is currently open */
   sidebarOpen?: boolean;
-  /** Account info for the sidebar */
-  account?: ExpandableGlassSidebarProps["account"] | null;
   /** Callback when navigation occurs */
   onNavigate?: (href: string) => void;
 }
 
 export function FloatingGlassmorphicNavbar({
   className,
-  showSidebarTrigger = true,
+  showSidebarTrigger = false,
   onSidebarTriggerClick,
   sidebarOpen = false,
-  account,
   onNavigate,
 }: FloatingGlassmorphicNavbarProps) {
   const location = useLocation();
-  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [pillStyle, setPillStyle] = useState({ width: 0, left: 0, opacity: 0 });
@@ -92,52 +87,8 @@ export function FloatingGlassmorphicNavbar({
     setMobileMenuOpen(false);
   };
 
-  // Build sidebar groups matching the LiquidGlassExpandableSidebar types
-  const sidebarGroups: GlassNavGroup[] = [
-    {
-      label: "Discover",
-      items: [
-        { id: "globe", label: "Globe", href: "/", icon: <Globe size={18} /> },
-        {
-          id: "browse",
-          label: "Browse",
-          href: "/browse",
-          icon: <Compass size={18} />,
-          children: [
-            { id: "browse-movies", label: "Movies", href: "/browse", icon: <Globe size={14} /> },
-            { id: "browse-series", label: "Series", href: "/browse", icon: <Compass size={14} /> },
-            { id: "browse-anime", label: "Anime", href: "/browse", icon: <BarChart size={14} /> },
-          ],
-        },
-      ],
-    },
-    {
-      label: "Library",
-      items: [
-        { id: "watchlist", label: "Watchlist", href: "/watchlist", icon: <Bookmark size={18} /> },
-        { id: "analytics", label: "Analytics", href: "/analytics", icon: <BarChart size={18} /> },
-      ],
-    },
-  ];
-
   return (
     <>
-      {/* Desktop Sidebar Trigger */}
-      {showSidebarTrigger && !sidebarOpen && (
-        <button
-          type="button"
-          className={cn(
-            "fixed left-4 top-4 z-40 h-10 w-10 shrink-0 rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
-            scrolled && "shadow-lg"
-          )}
-          aria-label="Open navigation"
-          aria-expanded={sidebarOpen}
-          onClick={onSidebarTriggerClick}
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-      )}
-
       {/* Floating Glassmorphic Navbar */}
       <motion.header
         ref={navRef}
@@ -145,15 +96,13 @@ export function FloatingGlassmorphicNavbar({
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
         className={cn(
-          "fixed top-0 left-1/2 z-40 w-full max-w-[1480px] -translate-x-1/2 px-4 sm:px-6 lg:px-8 pointer-events-none",
+          "fixed top-0 left-1/2 z-40 w-full max-w-[1480px] -translate-x-1/2 overflow-visible px-4 sm:px-6 lg:px-8",
           className
         )}
-        style={{ pointerEvents: "auto" }}
       >
-        <div className="relative flex h-16 w-full items-center gap-3">
-          {/* Glassmorphic Background */}
-          <motion.div
-            layout
+        <div className="relative flex h-16 w-full items-center gap-3 overflow-visible">
+          {/* Glassmorphic Background - NO layout prop to avoid creating containing block for popovers */}
+          <div
             className={cn(
               "absolute inset-0 rounded-2xl bg-white/10 dark:bg-black/20 backdrop-blur-xl border border-white/10 dark:border-white/5",
               "shadow-[0_4px_24px_-2px_rgba(0,0,0,0.15)] dark:shadow-[0_4px_24px_-2px_rgba(0,0,0,0.4)]",
@@ -186,6 +135,19 @@ export function FloatingGlassmorphicNavbar({
               transition={{ type: "spring", stiffness: 400, damping: 30, mass: 1.2 }}
             />
           </AnimatePresence>
+
+          {/* Sidebar Trigger */}
+          {showSidebarTrigger && !sidebarOpen && (
+            <button
+              type="button"
+              className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              aria-label="Open navigation"
+              aria-expanded={sidebarOpen}
+              onClick={onSidebarTriggerClick}
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          )}
 
           {/* Brand Logo */}
           <NavLink
@@ -229,13 +191,13 @@ export function FloatingGlassmorphicNavbar({
           </nav>
 
           {/* Search + Theme Switch + User */}
-          <div className="relative flex items-center gap-3 shrink-0 z-10 pointer-events-auto">
+          <div className="relative flex items-center gap-3 shrink-0 z-10 overflow-visible pointer-events-auto">
             {/* Search */}
             <div className="hidden lg:block w-[280px]">
               <SearchPalette />
             </div>
 
-            {/* Theme Switch */}
+            {/* Theme Switch - popover target uses fixed positioning so it should escape */}
             <ThemeSwitch
               variant="menu"
               compact
@@ -250,7 +212,7 @@ export function FloatingGlassmorphicNavbar({
             <button
               type="button"
               className="button-ghost shrink-0 lg:hidden"
-              aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
@@ -267,7 +229,7 @@ export function FloatingGlassmorphicNavbar({
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
-              className="lg:hidden overflow-hidden bg-white/5 dark:bg-black/10 backdrop-blur-xl border-t border-white/10 dark:border-white/5 rounded-b-2xl"
+              className="lg:hidden overflow-visible bg-white/5 dark:bg-black/10 backdrop-blur-xl border-t border-white/10 dark:border-white/5 rounded-b-2xl"
             >
               <div className="px-4 py-4 space-y-2">
                 {NAV_ITEMS.map((item) => (
@@ -304,32 +266,6 @@ export function FloatingGlassmorphicNavbar({
           )}
         </AnimatePresence>
       </motion.header>
-
-      {/* Floating Sidebar Overlay */}
-      {sidebarOpen && (
-        <>
-          <div
-            className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm"
-            onClick={onSidebarTriggerClick}
-            aria-hidden="true"
-          />
-          <aside className="fixed left-0 top-0 h-full z-50 w-[260px]">
-            <LiquidGlassExpandableSidebar
-              groups={sidebarGroups}
-              activeId={location.pathname}
-              brand="Abhinayam"
-              expanded={true}
-              onExpandedChange={() => onSidebarTriggerClick?.()}
-              onNavigate={(item, event) => {
-                event.preventDefault();
-                navigate(item.href);
-                onSidebarTriggerClick?.();
-              }}
-              {...(account ? { account } : {})}
-            />
-          </aside>
-        </>
-      )}
     </>
   );
 }

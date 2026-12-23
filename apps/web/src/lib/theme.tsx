@@ -18,24 +18,49 @@ export function useTheme() {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
+    let initial: Theme = "dark";
     try {
       const stored = localStorage.getItem(THEME_KEY);
-      if (stored === "light" || stored === "dark") return stored;
+      if (stored === "light" || stored === "dark") initial = stored;
     } catch { /* localStorage unavailable */ }
-    return "dark";
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.toggle("dark", initial === "dark");
+      document.documentElement.classList.toggle("light", initial === "light");
+    }
+    return initial;
   });
 
   useEffect(() => {
     if (typeof document === "undefined") return;
     if (theme === "dark") {
       document.documentElement.classList.add("dark");
+      document.documentElement.classList.remove("light");
     } else {
       document.documentElement.classList.remove("dark");
+      document.documentElement.classList.add("light");
     }
     try {
       localStorage.setItem(THEME_KEY, theme);
     } catch { /* localStorage unavailable */ }
   }, [theme]);
+
+  // Keep the app theme state in sync with <ThemeSwitch> (which dispatches
+  // sb-theme-change and writes the data-theme attribute / cookie).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleThemeChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ theme?: string; scheme?: string }>).detail;
+      const next: Theme =
+        detail?.theme === "dark" || detail?.theme === "light"
+          ? detail.theme
+          : detail?.scheme === "dark"
+            ? "dark"
+            : "light";
+      setThemeState(next);
+    };
+    window.addEventListener("sb-theme-change", handleThemeChange);
+    return () => window.removeEventListener("sb-theme-change", handleThemeChange);
+  }, []);
 
   const setTheme = useCallback((next: Theme) => {
     setThemeState(next);
