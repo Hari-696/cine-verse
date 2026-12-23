@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useProfile } from "../hooks/useProfile";
 import { useUiPreferences } from "../store/ui";
@@ -9,7 +10,7 @@ import { AttributionFooter } from "./AttributionFooter";
 import { LoadingScreen } from "./LoadingScreen";
 import { SearchPalette } from "./SearchPalette";
 import { LiquidGlassExpandableSidebar } from "./ui/liquid-glass-expandable-sidebar";
-import { BarChart, Bookmark, Compass, Film, Globe, Sparkles, Tv } from "lucide-react";
+import { BarChart, Bookmark, Compass, Film, Globe, Menu, Sparkles, Tv } from "lucide-react";
 
 const sidebarGroups = [
   {
@@ -52,12 +53,23 @@ export function AppShell() {
 
   const isPublicRoute = PUBLIC_ROUTES.has(location.pathname) || isMediaRoute(location.pathname);
 
+  const showSidebar = location.pathname !== "/auth" && location.pathname !== "/onboarding";
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Close the floating sidebar on Escape while it is open.
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [sidebarOpen]);
+
   if (profile.isLoading) return <LoadingScreen />;
   if (!isPublicRoute && (!profile.data || !profile.data.onboardingCompletedAt)) {
     return <Navigate to="/onboarding" replace state={{ from: location.pathname }} />;
   }
-
-  const showSidebar = location.pathname !== "/auth" && location.pathname !== "/onboarding";
 
   const isAnon = session?.user?.is_anonymous === true;
   const account =
@@ -87,19 +99,46 @@ export function AppShell() {
       <div className="app-background w-full max-w-full transition-colors duration-200">
         {/* Desktop left rail: fixed, z-index below modals (z-30), starts collapsed */}
         {showSidebar && (
-          <aside className="hidden md:block fixed left-0 top-0 h-full z-30">
-            <LiquidGlassExpandableSidebar
-              groups={sidebarGroups}
-              activeId={location.pathname}
-              brand="Abhinayam"
-              defaultExpanded={false}
-              onNavigate={(item, event) => {
-                event.preventDefault();
-                navigate(item.href);
-              }}
-              account={account}
-            />
-          </aside>
+          <>
+            {/* Three-lines trigger button (replaces the persistent icon rail). */}
+            {!sidebarOpen && (
+              <button
+                type="button"
+                className="fixed left-4 top-4 z-40 h-10 w-10 shrink-0 rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                aria-label="Open navigation"
+                aria-expanded={sidebarOpen}
+                onClick={() => setSidebarOpen(true)}
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+            )}
+
+            {/* Floating left overlay when open, with click-away backdrop. */}
+            {sidebarOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm"
+                  onClick={() => setSidebarOpen(false)}
+                  aria-hidden="true"
+                />
+                <aside className="fixed left-0 top-0 h-full z-50 w-[260px]">
+                  <LiquidGlassExpandableSidebar
+                    groups={sidebarGroups}
+                    activeId={location.pathname}
+                    brand="Abhinayam"
+                    expanded={true}
+                    onExpandedChange={setSidebarOpen}
+                    onNavigate={(item, event) => {
+                      event.preventDefault();
+                      navigate(item.href);
+                      setSidebarOpen(false);
+                    }}
+                    account={account}
+                  />
+                </aside>
+              </>
+            )}
+          </>
         )}
 
         {location.pathname !== "/" && (

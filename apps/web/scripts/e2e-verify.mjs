@@ -275,32 +275,42 @@ async function runSuite(page, browserName) {
   }
 
   // ==================================================================
-  // NEW TEST 1e: Liquid Glass Sidebar — collapsed by default, toggles on click
+  // NEW TEST 1e: Liquid Glass Sidebar — hidden by default, opened via
+  // three-lines button, closed with Escape
   // ==================================================================
   {
-    let sidebarVisible = false;
-    let collapsed = false;
-    let expanded = false;
+    let triggerVisible = false;
+    let sidebarHidden = false;
+    let opened = false;
+    let escapeCloses = false;
     try {
-      await page.waitForSelector(".gn-sidebar", { timeout: 15_000, state: "visible" });
-      sidebarVisible = true;
-      const sidebar = page.locator(".gn-sidebar").first();
-      collapsed = (await sidebar.getAttribute("data-expanded")) === "false";
-      // Click the expand button (aria-label="Expand navigation")
-      const expandBtn = page.locator('button[aria-label="Expand navigation"]').first();
-      if ((await expandBtn.count()) > 0) {
-        await expandBtn.click();
+      // Sidebar must be hidden by default; only the three-lines trigger shows.
+      const sidebarCount = await page.locator(".gn-sidebar").count();
+      sidebarHidden = sidebarCount === 0;
+      const trigger = page.locator('button[aria-label="Open navigation"]').first();
+      triggerVisible = (await trigger.count()) > 0 && (await trigger.isVisible());
+      if (triggerVisible) {
+        await trigger.click();
         await page.waitForTimeout(800); // GSAP flip duration
-        expanded = (await page.locator(".gn-sidebar").first().getAttribute("data-expanded")) === "true";
+        const sidebar = page.locator(".gn-sidebar").first();
+        opened = (await sidebar.count()) > 0 &&
+          (await sidebar.getAttribute("data-expanded")) === "true" &&
+          (await page.locator('input[aria-label="Find a page"]').count()) > 0 &&
+          (await page.locator('a[href="/"], a[href="/browse"], a[href="/watchlist"]').count()) > 0;
+        if (opened) {
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(400);
+          escapeCloses = (await page.locator(".gn-sidebar").count()) === 0;
+        }
       }
     } catch (err) {
-      // sidebar not found
+      // sidebar/trigger not found
     }
-    const pass = sidebarVisible && collapsed && expanded;
+    const pass = sidebarHidden && triggerVisible && opened && escapeCloses;
     record(
-      `[${browserName}] Liquid Glass Sidebar: visible on desktop '/', starts collapsed (data-expanded="false"), toggles to data-expanded="true"`,
+      `[${browserName}] Liquid Glass Sidebar: hidden by default; three-lines button visible; click opens sidebar (data-expanded="true", search + links visible); Escape closes it`,
       pass,
-      `visible=${sidebarVisible}, collapsed=${collapsed}, expanded=${expanded}`
+      `sidebarHidden=${sidebarHidden}, triggerVisible=${triggerVisible}, opened=${opened}, escapeCloses=${escapeCloses}`
     );
   }
 
