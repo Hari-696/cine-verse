@@ -1,7 +1,5 @@
 import { supabase } from "./supabase";
 
-let attempted = false;
-
 const env = import.meta.env ?? {};
 const functionsUrl = `${env.VITE_SUPABASE_URL ?? "http://localhost"}/functions/v1`;
 
@@ -16,43 +14,57 @@ export class EdgeRequestError extends Error {
   }
 }
 
+/** Resolve an access token for public discovery routes. Ensures an
+ *  anonymous Supabase session exists so auth-requiring Edge Functions
+ *  (e.g. media-detail) succeed without redirecting the user to /auth.
+ *  Returns null when anonymous sign-in is unavailable; public Edge
+ *  Functions that don't require auth will still respond. */
+async function accessToken(): Promise<string | null> {
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (sessionData.session?.access_token) {
+    return sessionData.session.access_token;
+  }
+  const { data: anonData, error: anonError } =
+    await supabase.auth.signInAnonymously();
+  if (!anonError && anonData.session?.access_token) {
+    return anonData.session.access_token;
+  }
+  return null;
+}
+
 export async function edgeGet<T>(
   path: string,
   parameters: Record<string, string | number | undefined>,
   signal?: AbortSignal,
 ): Promise<T> {
-  let { data: sessionData } = await supabase.auth.getSession();
-  let accessToken = sessionData.session?.access_token;
-
-  // Public discovery routes may not have a real session yet. Ensure an
-  // anonymous session exists so Edge Function calls succeed without
-  // redirecting the user to /auth. If anonymous sign-in is unavailable
-  // (e.g. not enabled on the project), proceed without a token—public
-  // Edge Functions that don't require auth will still respond.
-  if (!accessToken && !attempted) {
-    attempted = true;
-    const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
-    if (!anonError && anonData.session) {
-      accessToken = anonData.session.access_token;
-      sessionData = { session: anonData.session } as { session: typeof anonData.session };
-    }
-  }
+  const headers: Record<string, string> = {
+    apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+    Accept: "application/json",
+  };
+  const token = await accessToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(parameters)) {
     if (value !== undefined) query.set(key, String(value));
   }
-  const headers: Record<string, string> = {
-    apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-    Accept: "application/json",
-  };
-  if (accessToken) {
-    headers.Authorization = `Bearer ${accessToken}`;
+
+  const request = async (): Promise<Response> =>
+    fetch(`${functionsUrl}/${path}?${query.toString()}`, {
+      headers,
+      signal: signal ?? null,
+    });
+
+  let response = await request();
+  if (!response.ok && response.status === 401) {
+    // Anonymous session may have been lost or blocked: refresh the token
+    // and retry once so public discovery keeps working.
+    const retried = await accessToken();
+    if (retried) {
+      headers.Authorization = `Bearer ${retried}`;
+      response = await request();
+    }
   }
-  const response = await fetch(`${functionsUrl}/${path}?${query.toString()}`, {
-    headers,
-    signal: signal ?? null,
-  });
   const body = await response.json().catch(() => null) as {
     error?: { code?: string; message?: string };
   } | null;
