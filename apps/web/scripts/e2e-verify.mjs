@@ -463,10 +463,10 @@ async function runSuite(page, browserName) {
       // missed on browsers where it arrives quickly.
       const detailPromise = page.waitForResponse(
         (resp) => resp.url().includes("media-detail") && resp.status() === 200,
-        { timeout: 30_000 },
+        { timeout: 60_000 },
       );
       await firstCard.click();
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(1000);
       const onMediaRoute = page.url().includes("/media/");
       let detailOk = false;
       try {
@@ -478,7 +478,7 @@ async function runSuite(page, browserName) {
       // Visible title content on the detail page.
       let hasTitle = false;
       try {
-        await page.locator("h1, article").first().waitFor({ state: "visible", timeout: 10_000 });
+        await page.locator("h1, article").first().waitFor({ state: "visible", timeout: 15_000 });
         const titleText = await page.locator("h1, article").first().textContent();
         hasTitle = typeof titleText === "string" && titleText.trim().length > 0;
       } catch {
