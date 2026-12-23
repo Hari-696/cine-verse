@@ -14,21 +14,26 @@ export class EdgeRequestError extends Error {
   }
 }
 
-/** Resolve an access token for public discovery routes. Ensures an
- *  anonymous Supabase session exists so auth-requiring Edge Functions
- *  (e.g. media-detail) succeed without redirecting the user to /auth.
- *  Returns null when anonymous sign-in is unavailable; public Edge
- *  Functions that don't require auth will still respond. */
+/** Cached access token for public discovery routes. Resolved once per page
+ *  lifetime via an anonymous Supabase session so auth-requiring Edge
+ *  Functions (e.g. media-detail) succeed without redirecting the user to
+ *  /auth. Caching avoids repeated sign-in calls that headless Chromium
+ *  variants (Edge, Brave) can rate-limit or block. */
+let cachedToken: string | null = null;
+
 async function accessToken(): Promise<string | null> {
+  if (cachedToken !== null) return cachedToken;
   const { data: sessionData } = await supabase.auth.getSession();
   if (sessionData.session?.access_token) {
-    return sessionData.session.access_token;
+    return (cachedToken = sessionData.session.access_token);
   }
   const { data: anonData, error: anonError } =
     await supabase.auth.signInAnonymously();
   if (!anonError && anonData.session?.access_token) {
-    return anonData.session.access_token;
+    return (cachedToken = anonData.session.access_token);
   }
+  // Sign-in unavailable this round; leave cachedToken null so the next call
+  // can retry (headless Edge sometimes needs a second attempt).
   return null;
 }
 
@@ -56,9 +61,9 @@ export async function edgeGet<T>(
     });
 
   let response = await request();
-  if (!response.ok && response.status === 401) {
-    // Anonymous session may have been lost or blocked: refresh the token
-    // and retry once so public discovery keeps working.
+  if (!response.ok && response.status === 401 && !token) {
+    // Anonymous session may have been lost: refresh the token once and
+    // retry so public discovery keeps working.
     const retried = await accessToken();
     if (retried) {
       headers.Authorization = `Bearer ${retried}`;
