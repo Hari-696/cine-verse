@@ -123,12 +123,12 @@ async function addTmdbDiscoverDots(
   kind: "movie" | "tv",
   countryCode: string,
   category: GlobeKind | "all",
-  limit: number,
+  limit: number | null,
   seen: Set<string>,
   dots: GlobeDot[],
 ): Promise<void> {
   if (category !== "all" && category !== kind) return;
-  if (dots.length >= limit) return;
+  if (limit !== null && dots.length >= limit) return;
   if (!COUNTRY_COORDS[countryCode]) return;
   try {
     const page = await tmdbFetch<TmdbPage<Record<string, unknown>>>(
@@ -142,7 +142,7 @@ async function addTmdbDiscoverDots(
       21_600,
     );
     for (const result of page.results ?? []) {
-      if (dots.length >= limit) break;
+      if (limit !== null && dots.length >= limit) break;
       const id = typeof result.id === "number" ? result.id : Number(result.id);
       if (!Number.isFinite(id)) continue;
       const ref = `tmdb:${kind}:${id}`;
@@ -176,16 +176,16 @@ async function addTmdbDiscoverDots(
 
 async function addAniListDots(
   category: GlobeKind | "all",
-  limit: number,
+  limit: number | null,
   seen: Set<string>,
   dots: GlobeDot[],
 ): Promise<void> {
   if (category !== "all" && category !== "anime") return;
-  if (dots.length >= limit) return;
+  if (limit !== null && dots.length >= limit) return;
   try {
     const page = await searchAniList("", 1);
     for (const entry of page.items ?? []) {
-      if (dots.length >= limit) break;
+      if (limit !== null && dots.length >= limit) break;
       const id = typeof entry.id === "number" ? entry.id : Number(entry.id);
       if (!Number.isFinite(id)) continue;
       const ref = `anilist:${id}`;
@@ -229,7 +229,12 @@ Deno.serve(async (request) => {
 
     const url = new URL(request.url);
     const category = url.searchParams.get("category") ?? "all";
-    const limit = positiveInteger(url.searchParams.get("limit"), 300, 800);
+    // When no explicit `limit` is given the dots query is uncapped so the
+    // full available dataset (all titles matching the category / country)
+    // is returned instead of being truncated at 300. `totalCount` already
+    // reports the true uncapped count independently.
+    const limitParam = url.searchParams.get("limit");
+    const limit = limitParam ? positiveInteger(limitParam, 1, 2000) : null;
     if (!GLOBE_CATEGORIES.includes(category as GlobeKind) && category !== "all") {
       throw new HttpError(
         400,
@@ -243,14 +248,15 @@ Deno.serve(async (request) => {
     const seen = new Set<string>();
 
     // 1. Cached catalog rows that carry a known origin country.
-    const { data: rows, error } = await serviceClient()
+    let rowsQuery = serviceClient()
       .from("media_items")
       .select(
         "id, kind, title, poster_url, release_date, year, vote_average, origin_countries",
       )
       .order("vote_average", { ascending: false, nullsFirst: false })
-      .order("release_date", { ascending: false })
-      .limit(limit);
+      .order("release_date", { ascending: false });
+    if (limit !== null) rowsQuery = rowsQuery.limit(limit);
+    const { data: rows, error } = await rowsQuery;
     if (error) {
       throw new HttpError(
         500,
@@ -280,7 +286,7 @@ Deno.serve(async (request) => {
     }
 
     for (const row of rows ?? []) {
-      if (dots.length >= limit) break;
+      if (limit !== null && dots.length >= limit) break;
       if (cat !== "all" && row.kind !== cat) continue;
       const originCountries = row.origin_countries;
       const countryCode = Array.isArray(originCountries) && originCountries.length > 0
@@ -312,8 +318,10 @@ Deno.serve(async (request) => {
     await addAniListDots(cat, limit, seen, dots);
 
     // 3. Supplement from TMDB discovery by origin country. Each country fails
-    //    independently and never blocks the response.
-    if (dots.length < limit) {
+    //    independently and never blocks the response. Runs fully when the
+    //    dots query is uncapped (no `limit`), otherwise only to fill up to
+    //    the requested limit.
+    if (limit === null || dots.length < limit) {
       await Promise.allSettled(
         SUPPLEMENT_COUNTRIES.flatMap((countryCode) => [
           addTmdbDiscoverDots("movie", countryCode, cat, limit, seen, dots),

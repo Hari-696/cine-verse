@@ -12,6 +12,7 @@ interface TrendingItem {
   rating: number | null;
   kind: "movie" | "tv" | "anime";
   country: string | null;
+  source: "tmdb" | "anilist";
 }
 
 const PLATFORMS = [
@@ -26,6 +27,15 @@ const PLATFORMS = [
   { name: "Zee5", id: "zee5" },
   { name: "Aha", id: "aha" },
 ];
+
+/** Build the media-detail ref accepted by `media-detail`:
+ *  tmdb:movie:<id> / tmdb:tv:<id> for TMDB titles, anilist:<id> for AniList anime.
+ *  TMDB-sourced anime are TV entries in TMDB, so they resolve via tmdb:tv:<id>. */
+function mediaRef(item: TrendingItem): string {
+  if (item.source === "anilist") return `anilist:${item.id}`;
+  const kind = item.kind === "anime" ? "tv" : item.kind;
+  return `tmdb:${kind}:${item.id}`;
+}
 
 export function BrowsePage() {
   const location = useLocation();
@@ -46,6 +56,7 @@ export function BrowsePage() {
           movies: TrendingItem[];
           series: TrendingItem[];
           anime: TrendingItem[];
+          platform?: string | null;
         }>("browse-feed", params);
         if (active) {
           setItems([...response.movies, ...response.series, ...response.anime]);
@@ -60,6 +71,12 @@ export function BrowsePage() {
     return () => {
       active = false;
     };
+  }, [urlPlatform]);
+
+  // Scroll to the top whenever the platform filter changes so the user
+  // immediately sees the filtered titles.
+  useEffect(() => {
+    window.scrollTo(0, 0);
   }, [urlPlatform]);
 
   // Split items by kind for section rendering
@@ -106,9 +123,10 @@ export function BrowsePage() {
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {otherItems.slice(0, 12).map((item) => (
-              <div
-                key={item.id}
-                className="border rounded-lg overflow-hidden group hover:shadow-lg transition-shadow"
+              <Link
+                key={`${item.source}-${item.id}`}
+                to={`/media/${mediaRef(item)}`}
+                className="block border rounded-lg overflow-hidden group hover:shadow-lg transition-shadow"
               >
                 <img
                   src={item.posterUrl || "/placeholder.jpg"}
@@ -119,7 +137,7 @@ export function BrowsePage() {
                   <p className="text-xs font-medium line-clamp-1">{item.title || "Unknown"}</p>
                   {item.year && <p className="text-xs text-muted-foreground">{item.year}</p>}
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </section>
@@ -131,9 +149,10 @@ export function BrowsePage() {
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {animeItems.slice(0, 20).map((item) => (
-              <div
-                key={item.id}
-                className="border rounded-lg overflow-hidden group hover:shadow-lg transition-shadow"
+              <Link
+                key={`anime-${item.id}`}
+                to={`/media/${mediaRef(item)}`}
+                className="block border rounded-lg overflow-hidden group hover:shadow-lg transition-shadow"
               >
                 <img
                   src={item.posterUrl || "/placeholder.jpg"}
@@ -144,7 +163,7 @@ export function BrowsePage() {
                   <p className="text-xs font-medium line-clamp-1">{item.title || "Unknown"}</p>
                   {item.year && <p className="text-xs text-muted-foreground">{item.year}</p>}
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </section>

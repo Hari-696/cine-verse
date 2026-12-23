@@ -9,8 +9,7 @@ import { AttributionFooter } from "./AttributionFooter";
 import { LoadingScreen } from "./LoadingScreen";
 import { SearchPalette } from "./SearchPalette";
 import { LiquidGlassExpandableSidebar } from "./ui/liquid-glass-expandable-sidebar";
-import MacFloatingDock from "./ui/mac-style-floating-dock";
-import { BarChart, Bookmark, Compass, Film, Globe, Search as SearchIcon, Sparkles, Tv } from "lucide-react";
+import { BarChart, Bookmark, Compass, Film, Globe, Sparkles, Tv } from "lucide-react";
 
 const sidebarGroups = [
   {
@@ -39,22 +38,6 @@ const sidebarGroups = [
   },
 ];
 
-const dockItems = [
-  { id: "globe", label: "Globe", icon: <Globe size={18} />, gradient: "from-sky-400 to-blue-600" },
-  { id: "browse", label: "Browse", icon: <Compass size={18} />, gradient: "from-violet-400 to-indigo-600" },
-  { id: "watchlist", label: "Watchlist", icon: <Bookmark size={18} />, gradient: "from-emerald-400 to-teal-600" },
-  { id: "analytics", label: "Analytics", icon: <BarChart size={18} />, gradient: "from-amber-400 to-orange-600" },
-  { id: "search", label: "Search", icon: <SearchIcon size={18} />, gradient: "from-rose-400 to-pink-600" },
-];
-
-const DOCK_HREFS: Record<string, string> = {
-  globe: "/",
-  browse: "/browse",
-  watchlist: "/watchlist",
-  analytics: "/analytics",
-  search: "/browse",
-};
-
 const PUBLIC_ROUTES = new Set(["/", "/onboarding", "/browse", "/analytics"]);
 const isMediaRoute = (pathname: string) => pathname.startsWith("/media/") || pathname.startsWith("/title/");
 
@@ -75,11 +58,6 @@ export function AppShell() {
   }
 
   const showSidebar = location.pathname !== "/auth" && location.pathname !== "/onboarding";
-  const showDock =
-    location.pathname === "/browse" ||
-    location.pathname === "/watchlist" ||
-    location.pathname === "/analytics" ||
-    isMediaRoute(location.pathname);
 
   const isAnon = session?.user?.is_anonymous === true;
   const account =
@@ -225,22 +203,11 @@ export function AppShell() {
             </div>
           </main>
         ) : (
-          <main className={`mx-auto min-h-[calc(100vh-170px)] w-full min-w-0 max-w-[1480px] overflow-x-clip px-4 py-7 sm:px-6 sm:py-10 lg:px-8 ${showDock ? "pb-24" : ""}`}>
+          <main className={`mx-auto min-h-[calc(100vh-170px)] w-full min-w-0 max-w-[1480px] overflow-x-clip px-4 py-7 sm:px-6 sm:py-10 lg:px-8`}>
             <Outlet />
           </main>
         )}
         <AttributionFooter />
-
-        {/* Bottom-center floating quick dock */}
-        {showDock && (
-          <MacFloatingDock
-            items={dockItems}
-            activeId={location.pathname}
-            onSelect={(id: string) => {
-              navigate(DOCK_HREFS[id] ?? "/browse");
-            }}
-          />
-        )}
       </div>
     </ThemeProvider>
   );

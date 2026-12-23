@@ -539,7 +539,9 @@ function CountryFilterSection({
   onCountryChange,
 }: CountryFilterSectionProps): ReactElement {
   // Distinct origin countries among the loaded dots, ranked by title count
-  // (count desc, then code asc as a deterministic tie-break), top 8.
+  // (count desc, then code asc as a deterministic tie-break). All distinct
+  // countries are shown (not capped at 8) so major cinema markets can be
+  // filtered directly.
   const facets = useMemo(() => {
     const titleCounts = new Map<string, number>();
     for (const dot of dots) {
@@ -551,7 +553,6 @@ function CountryFilterSection({
       .sort(
         (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
       )
-      .slice(0, 8)
       .map(([code]) => ({
         code,
         name: countryCoordsForCode(code)?.name ?? code,

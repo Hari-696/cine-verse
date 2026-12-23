@@ -53,7 +53,7 @@ export function HomePage() {
     queryFn: ({ signal }) =>
       edgeGet<unknown>(
         "media-globe",
-        { category: activeCategory, limit: 300 },
+        { category: activeCategory },
         signal,
       ).then((body) => parseMediaGlobeResponse(body)),
     // Keep the previous category's dots on screen while a new category

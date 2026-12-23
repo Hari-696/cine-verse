@@ -169,6 +169,9 @@ async function assertUrl(page, expectedSubstring, label) {
   return pass;
 }
 
+// Card links rendered by BrowsePage point at `/media/<ref>`.
+const CARD_LINK = 'a[href^="/media/"]';
+
 // ── Test suite (runs against a single page/browser) ─────────────────
 
 async function runSuite(page, browserName) {
@@ -302,28 +305,6 @@ async function runSuite(page, browserName) {
   }
 
   // ==================================================================
-  // NEW TEST 1f: Mac Floating Dock — NOT rendered on '/'
-  // ==================================================================
-  {
-    let pass = true;
-    const details = [];
-    try {
-      const count1 = await page.locator(".pointer-events-none.fixed.inset-x-0.bottom-4.z-50").count();
-      if (count1 > 0) { pass = false; details.push(`dock bg panel: ${count1}`); }
-      const count2 = await page.locator('nav[aria-label="Dock"]').count();
-      if (count2 > 0) { pass = false; details.push(`dock nav: ${count2}`); }
-    } catch (err) {
-      pass = false;
-      details.push(err instanceof Error ? err.message : String(err));
-    }
-    record(
-      `[${browserName}] Mac Floating Dock: NOT rendered on '/'`,
-      pass,
-      details.length > 0 ? details.join(", ") : "no dock elements in DOM"
-    );
-  }
-
-  // ==================================================================
   // TEST 2: /onboarding
   // ==================================================================
   await page.goto(`${E2E_URL}/onboarding`, { waitUntil: "domcontentloaded", timeout: 60000 });
@@ -352,7 +333,7 @@ async function runSuite(page, browserName) {
   // ==================================================================
   await page.goto(`${E2E_URL}/browse`, { waitUntil: "domcontentloaded", timeout: 60000 });
 
-  // 3a. browse-feed network call returns HTTP 200
+  // 3a. browse-feed network call returns HTTP 200; capture a real media id.
   {
     let pass = false;
     let msg = "";
@@ -395,7 +376,6 @@ async function runSuite(page, browserName) {
   }
 
   // 3c. Top Anime section MUST render at least 5 visible title cards.
-  // (cardCount < 5 is a hard failure — not a PASS.)
   {
     let pass = false;
     let msg = "";
@@ -403,14 +383,11 @@ async function runSuite(page, browserName) {
       await page.waitForSelector("h2", { timeout: 10_000, state: "visible" });
       const sectionHeader = page.locator("h2").filter({ hasText: /Top Anime/ });
       const headerVisible = (await sectionHeader.count()) > 0;
-      // Wait for React to render card images after the browse-feed response.
-      await page.waitForSelector(
-        ".border.rounded-lg.overflow-hidden.group img",
-        { timeout: 15_000, state: "visible" },
-      );
-      const count = await page.locator(".border.rounded-lg.overflow-hidden.group img").count();
+      const animeCards = page.locator('section[aria-label="Top Anime"] ' + CARD_LINK);
+      await animeCards.first().waitFor({ timeout: 15_000, state: "visible" });
+      const count = await animeCards.count();
       pass = headerVisible && count >= 5;
-      msg = `sectionHeaderVisible=${headerVisible}, cardCount=${count}`;
+      msg = `sectionHeaderVisible=${headerVisible}, animeCardCount=${count}`;
       if (!pass && count < 5) msg += " (need >= 5)";
     } catch (err) {
       msg = err instanceof Error ? err.message : String(err);
@@ -418,26 +395,44 @@ async function runSuite(page, browserName) {
     record(`[${browserName}] /browse: Top Anime section renders at least 5 visible title cards`, pass, msg);
   }
 
-  // 3d. Hero section MUST have a readable dark gradient scrim and visible title text
+  // 3d. BrowsePage MUST render both the Trending Now and Top Anime section headings
   {
     let pass = false;
     let msg = "";
     try {
-      await page.waitForSelector("h1, h2", { timeout: 10_000, state: "visible" });
-      const heroTitle = await page.locator("h2, h1").first().textContent();
-      const heroTitleTrimmed = (heroTitle || "").trim();
-      const scrimCount = await page.locator(".bg-gradient-to-br, .gradient, [class*='scrim']").count();
-      const hasVisibleTitle = heroTitleTrimmed.length > 0 && heroTitleTrimmed.length < 100;
-      if (scrimCount > 0 && hasVisibleTitle) {
-        pass = true;
-        msg = `scrims=${scrimCount}, title="${heroTitleTrimmed}"`;
-      } else {
-        msg = `scrims=${scrimCount}, visibleTitle=${hasVisibleTitle}, title="${heroTitleTrimmed}"`;
-      }
+      const trending = page.locator("h2").filter({ hasText: /Trending Now/ });
+      const anime = page.locator("h2").filter({ hasText: /Top Anime/ });
+      pass = (await trending.count()) > 0 && (await anime.count()) > 0;
+      msg = `trendingHeading=${await trending.count()}, animeHeading=${await anime.count()}`;
     } catch (err) {
       msg = err instanceof Error ? err.message : String(err);
     }
-    record(`[${browserName}] /browse: Hero section has readable dark gradient scrim and visible title text`, pass, msg);
+    record(`[${browserName}] /browse: Trending Now and Top Anime section headings render`, pass, msg);
+  }
+
+  // 3g. Top Anime titles MUST be different from Trending Now titles
+  //     (no Hollywood movies such as Avengers/Dune mislabeled as anime).
+  //     Runs while still on the unfiltered /browse page.
+  {
+    let pass = false;
+    let msg = "";
+    try {
+      const trendingLinks = page.locator('section:has(h2:has-text("Trending Now")) ' + CARD_LINK);
+      const animeLinks = page.locator('section[aria-label="Top Anime"] ' + CARD_LINK);
+      await trendingLinks.first().waitFor({ state: "visible", timeout: 15_000 });
+      await animeLinks.first().waitFor({ state: "visible", timeout: 15_000 });
+      const trendingTitles = await trendingLinks.locator("p").allTextContents();
+      const animeTitles = await animeLinks.locator("p").allTextContents();
+      const overlap = trendingTitles.filter((t) => animeTitles.includes(t));
+      const bannedInAnime = animeTitles.filter(
+        (t) => /avengers|dune/i.test(t),
+      );
+      pass = overlap.length === 0 && bannedInAnime.length === 0 && animeTitles.length > 0;
+      msg = `trending=${trendingTitles.length}, anime=${animeTitles.length}, overlap=${overlap.length}, bannedInAnime=${bannedInAnime.length}`;
+    } catch (err) {
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(`[${browserName}] /browse: Top Anime titles are different from Trending Now titles (no Hollywood duplicates)`, pass, msg);
   }
 
   // 3e. Clicking Prime Video updates URL with ?platform= and changes rendered titles
@@ -448,13 +443,20 @@ async function runSuite(page, browserName) {
       await page.waitForSelector(`text=Prime Video`, { timeout: 10_000, state: "visible" });
       const primeVideoBtn = page.locator(`text=Prime Video`).first();
       if ((await primeVideoBtn.count()) > 0) {
-        const urlBefore = page.url();
+        const cardLinks = page.locator(CARD_LINK);
+        const beforeTitles = await cardLinks.locator("p").allTextContents();
         await primeVideoBtn.click();
-        await page.waitForTimeout(1500);
+        await page.waitForResponse(
+          (resp) => resp.url().includes("browse-feed") && resp.status() === 200,
+          { timeout: 30_000 },
+        );
+        await page.waitForTimeout(1000);
         const currentUrl = page.url();
         const urlHasPlatform = currentUrl.includes("?platform=");
-        const newBodyText = await page.innerText("body");
-        const titlesChanged = !newBodyText.includes("5 -Our Time as ARASHI-");
+        const afterLinks = page.locator(CARD_LINK);
+        const afterTitles = await afterLinks.locator("p").allTextContents();
+        const titlesChanged = afterTitles.length > 0 &&
+          JSON.stringify(afterTitles) !== JSON.stringify(beforeTitles);
         if (urlHasPlatform && titlesChanged) {
           pass = true;
           msg = `URL has ?platform=, titles changed after click`;
@@ -470,39 +472,52 @@ async function runSuite(page, browserName) {
     record(`[${browserName}] /browse: Clicking Prime Video updates URL with ?platform= and changes rendered titles`, pass, msg);
   }
 
-  // ==================================================================
-  // NEW TEST 3f: Liquid Glass Sidebar — visible on desktop '/browse'
-  // ==================================================================
+  // 3f. Clicking the first Trending Now card navigates to /media/:id and
+  //     media-detail returns HTTP 200 with visible title content.
   {
     let pass = false;
     let msg = "";
     try {
-      await page.waitForSelector(".gn-sidebar", { timeout: 15_000, state: "visible" });
-      const sidebar = page.locator(".gn-sidebar").first();
-      const isVisible = await sidebar.isVisible();
-      const dataExpanded = await sidebar.getAttribute("data-expanded");
-      pass = isVisible && dataExpanded === "false";
-      msg = `visible=${isVisible}, data-expanded="${dataExpanded}"`;
+      const trendingSection = page.locator('section:has(h2:has-text("Trending Now"))');
+      const firstCard = trendingSection.locator(CARD_LINK).first();
+      await firstCard.waitFor({ state: "visible", timeout: 15_000 });
+      const href = await firstCard.getAttribute("href");
+      const hrefIsMedia = typeof href === "string" && href.startsWith("/media/");
+      // Listen for the media-detail 200 BEFORE clicking so the response isn't
+      // missed on browsers where it arrives quickly.
+      const detailPromise = page.waitForResponse(
+        (resp) => resp.url().includes("media-detail") && resp.status() === 200,
+        { timeout: 30_000 },
+      );
+      await firstCard.click();
+      await page.waitForTimeout(500);
+      const onMediaRoute = page.url().includes("/media/");
+      let detailOk = false;
+      try {
+        await detailPromise;
+        detailOk = true;
+      } catch {
+        detailOk = false;
+      }
+      // Visible title content on the detail page.
+      let hasTitle = false;
+      try {
+        await page.locator("h1, article").first().waitFor({ state: "visible", timeout: 10_000 });
+        const titleText = await page.locator("h1, article").first().textContent();
+        hasTitle = typeof titleText === "string" && titleText.trim().length > 0;
+      } catch {
+        hasTitle = false;
+      }
+      pass = hrefIsMedia && onMediaRoute && detailOk && hasTitle;
+      msg = `href=${href}, onMediaRoute=${onMediaRoute}, mediaDetail200=${detailOk}, visibleTitle=${hasTitle}`;
     } catch (err) {
       msg = err instanceof Error ? err.message : String(err);
     }
-    record(`[${browserName}] Liquid Glass Sidebar: visible on desktop '/browse', starts collapsed`, pass, msg);
+    record(`[${browserName}] /browse: clicking first Trending Now card opens /media/:id with media-detail HTTP 200`, pass, msg);
   }
 
   // ==================================================================
-  // NEW TEST 3g: Mac Floating Dock — visible on '/browse'
-  // ==================================================================
-  {
-    const pass = await assertVisible(
-      page,
-      'nav[aria-label="Dock"]',
-      `[${browserName}] Mac Floating Dock: visible on '/browse'`
-    );
-    // record once (assertVisible already records)
-  }
-
-  // ==================================================================
-  // TEST 5: /media/:id (sidebar + dock present) — use a real ID from /browse
+  // TEST 5: /media/:id (sidebar present) — use a real ID from /browse
   // ==================================================================
   // Navigate to a media detail page using a real ID from the /browse feed.
   // Falls back to /media/1 only if no ID was captured (e.g. browse-feed failed).
@@ -526,16 +541,8 @@ async function runSuite(page, browserName) {
     record(`[${browserName}] /media/:id: detail page stays on route (no /auth redirect)`, pass, msg);
   }
 
-  {
-    const pass = await assertVisible(
-      page,
-      "nav[aria-label='Dock']",
-      `[${browserName}] Mac Floating Dock: visible on '/media/:id'`
-    );
-  }
-
   // ==================================================================
-  // TEST 7: /auth — sidebar hidden, dock hidden
+  // TEST 7: /auth — sidebar hidden
   // ==================================================================
   await page.goto(`${E2E_URL}/auth`, { waitUntil: "domcontentloaded", timeout: 60000 });
 
@@ -544,14 +551,6 @@ async function runSuite(page, browserName) {
       page,
       ".gn-sidebar",
       `[${browserName}] Liquid Glass Sidebar: hidden on '/auth'`
-    );
-  }
-
-  {
-    const pass = await assertNotVisible(
-      page,
-      'nav[aria-label="Dock"]',
-      `[${browserName}] Mac Floating Dock: hidden on '/auth'`
     );
   }
 }
