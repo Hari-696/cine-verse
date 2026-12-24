@@ -29,7 +29,7 @@ export function RankSettingsFields({
         >
           <span className="mb-3 flex items-center justify-between gap-2">
             <RankBadge rank={rank} compact />
-            <span className="text-xs font-medium text-soft">{RANK_LABELS[rank]}</span>
+            <span className="text-xs font-medium text-soft"> — {RANK_LABELS[rank]}</span>
           </span>
           <span className="flex items-center gap-2">
             <AppInput
@@ -43,7 +43,7 @@ export function RankSettingsFields({
               onChange={(event) => onChange(rank, event.target.valueAsNumber)}
               aria-label={`${RANK_LABELS[rank]} decay days`}
             />
-            <span className="shrink-0 text-sm text-muted-foreground">days</span>
+            <span className="shrink-0 text-sm text-muted-foreground">&nbsp;days</span>
           </span>
         </label>
       ))}

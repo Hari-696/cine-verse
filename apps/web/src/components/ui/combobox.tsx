@@ -117,7 +117,7 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
           </Trigger>
 
           <Portal>
-            <Positioner className="z-[1000]">
+            <Positioner className="z-[1000]" style={{ zIndex: 1000 }}>
               <Popup
                 className="w-[var(--anchor-width)] min-w-[var(--anchor-width)] max-h-[280px] relative rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50 p-1 shadow-xl outline-none"
               >

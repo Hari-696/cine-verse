@@ -410,8 +410,8 @@ ${root} label {
 }
 ${root} label:hover { color: var(--_active); }
 ${root} label:has(:checked) { background: var(--_brand-subtle); color: var(--_active); box-shadow: inset 0 0 0 1px var(--_brand); }
-${root} label:has(:focus-visible) { outline: 2px solid var(--_focus); outline-offset: 1px; }
-${root} input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: inherit; }
+${root} label:has(:focus-within) { outline: 2px solid var(--_focus); outline-offset: 1px; }
+${root} input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0; }
 ${root} .icon { display: block; flex: none; inline-size: 1.05rem; block-size: 1.05rem; background: currentColor; mask: var(--_mask) center / contain no-repeat; }
 ${root} .compact .text { overflow: hidden; white-space: nowrap; }
 ${root} .compact :not(.iconless) > .text { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }

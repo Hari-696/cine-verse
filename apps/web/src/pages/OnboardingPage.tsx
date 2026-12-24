@@ -83,7 +83,7 @@ function OnboardingForm({
     <form onSubmit={(event) => void complete(event)} className="space-y-6">
       <section className="panel p-5 sm:p-6">
         <div className="mb-5 flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-sm font-bold text-accent-bright">1</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-sm font-bold text-foreground">1</span>
           <div><h2 className="font-bold">Make it yours</h2><p className="text-xs text-muted-foreground">Your name and region power a more relevant catalog.</p></div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -114,7 +114,7 @@ function OnboardingForm({
 
       <section className="panel p-5 sm:p-6">
         <div className="mb-5 flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-sm font-bold text-accent-bright">2</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-sm font-bold text-foreground">2</span>
           <div><h2 className="font-bold">Where do you watch?</h2><p className="text-xs text-muted-foreground">Optional. Choose the services you already own—no subscriptions sold here.</p></div>
         </div>
         {providers.isLoading ? <div className="h-20 animate-pulse rounded-xl bg-muted" /> : providers.data?.length ? (
@@ -126,14 +126,14 @@ function OnboardingForm({
                   key={provider.id}
                   type="button"
                   aria-pressed={selected}
-                  className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors ${selected ? "border-accent bg-accent/15 text-accent-bright" : "border-border bg-muted text-muted-foreground hover:border-muted hover:text-foreground"}`}
+                  className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors ${selected ? "border-primary bg-primary/10 text-primary dark:border-accent dark:bg-accent/15 dark:text-accent-bright" : "border-border bg-muted text-muted-foreground hover:border-muted hover:text-foreground"}`}
                   onClick={() => setSelectedProviders((current) => {
                     const next = new Set(current);
                     if (next.has(provider.id)) next.delete(provider.id); else next.add(provider.id);
                     return next;
                   })}
                 >
-                  {selected && <span className="mr-1.5">✓</span>}{provider.name}
+                  {selected && <span className="mr-1.5">✓ </span>}{provider.name}
                 </button>
               );
             })}
@@ -143,7 +143,7 @@ function OnboardingForm({
 
       <section className="panel p-5 sm:p-6">
         <div className="mb-5 flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-sm font-bold text-accent-bright">3</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-sm font-bold text-foreground">3</span>
           <div><h2 className="font-bold">Set your pace</h2><p className="text-xs text-muted-foreground">When time runs out, priority drops one level. Rank 5 never decays.</p></div>
         </div>
         <RankSettingsFields values={decay} disabled={pending} onChange={(rank: DecayRank, days: number) => setDecay((current) => ({ ...current, [rank]: days }))} />
