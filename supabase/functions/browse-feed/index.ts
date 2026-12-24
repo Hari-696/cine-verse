@@ -2,8 +2,13 @@ import { jsonResponse, preflight } from "../_shared/http.ts";
 import { cacheKey, readCache, writeCache } from "../_shared/cache.ts";
 import { edgeEnv } from "../_shared/env.ts";
 import { tmdbApiBaseUrl } from "../_shared/tmdb.ts";
+import { trendingAniList } from "../_shared/anilist.ts";
+import type { AniListMedia } from "../_shared/normalize.ts";
 
 const CACHE_TTL = 60_000; // 1 minute cache for trending data
+
+type BrowseType = "all" | "movie" | "tv" | "anime";
+type BrowseSort = "trending" | "top_rated" | "newest";
 
 // ── TMDB watch-provider slugs (ISO-3166 region IN) ─────────────────────────
 // TMDB provider ids for the Indian region, keyed by the URL/platform slug used
@@ -63,7 +68,7 @@ async function fetchWatchProviders(): Promise<Map<number, string>> {
       "tmdb-watch-providers",
       url.toString(),
     );
-    let body: Record<string, unknown>;
+    let body: Record<string, unknown> | undefined;
     try {
       const cached = await readCache(key);
       if (cached !== null) {
@@ -86,7 +91,8 @@ async function fetchWatchProviders(): Promise<Map<number, string>> {
       /* Fall back to empty map; provider logos fall back to inline SVGs. */
     }
 
-    const results = (body.results as Array<Record<string, unknown>>) ?? [];
+    const results =
+      (body?.results as Array<Record<string, unknown>>) ?? [];
     for (const provider of results) {
       const id = provider.provider_id;
       const logoPath = provider.logo_path;
@@ -136,7 +142,20 @@ async function fetchTmdbTrending(
 
   const key = await cacheKey("tmdb-trending", url.toString());
   try {
-    const cached = await readCache(key);
+    const cached = await readCache<{
+      results: Array<{
+        id: number;
+        title: string | null;
+        poster_path: string | null;
+        overview: string | null;
+        release_date: string | null;
+        first_air_date: string | null;
+        popularity: number | null;
+        vote_average: number | null;
+        vote_count: number | null;
+      }>;
+      total_pages: number;
+    }>(key);
     if (cached !== null) return cached;
   } catch {
     /* cache miss — continue to network */
@@ -194,7 +213,20 @@ async function fetchTmdbDiscover(
 
   const key = await cacheKey("tmdb-discover", url.toString());
   try {
-    const cached = await readCache(key);
+    const cached = await readCache<{
+      results: Array<{
+        id: number;
+        title: string | null;
+        name: string | null;
+        poster_path: string | null;
+        release_date: string | null;
+        first_air_date: string | null;
+        popularity: number | null;
+        vote_average: number | null;
+        vote_count: number | null;
+      }>;
+      total_pages: number;
+    }>(key);
     if (cached !== null) return cached;
   } catch {
     /* cache miss — continue to network */
@@ -252,13 +284,16 @@ interface BrowseFeedResponse {
   anime: TrendingItem[];
   platform?: string | null;
   platforms: PlatformItem[];
+  type?: string | null;
+  genre?: string | null;
+  sort?: string | null;
 }
 
 function toTmdbItem(
   r: {
     id: number;
     title: string | null;
-    name: string | null;
+    name?: string | null;
     poster_path: string | null;
     release_date: string | null;
     first_air_date: string | null;
@@ -280,6 +315,50 @@ function toTmdbItem(
   };
 }
 
+/** Map an AniList trending media entry to a TrendingItem. */
+function toAniListItem(item: TrendingAnimeItem): TrendingItem {
+  return {
+    id: item.id,
+    title: item.title?.english ?? item.title?.romaji ?? item.title?.native ?? null,
+    posterUrl: item.coverImage?.extraLarge ?? item.coverImage?.large ?? null,
+    year: item.startDate?.year ?? null,
+    rating: typeof item.averageScore === "number"
+      ? item.averageScore / 10
+      : null,
+    kind: "anime",
+    country: item.countryOfOrigin ?? null,
+    source: "anilist",
+  };
+}
+
+/** Shape returned by the AniList trending query (CORE_FIELDS + averageScore). */
+type TrendingAnimeItem = AniListMedia & { averageScore?: number | null };
+
+/** Fetch trending anime from AniList (used for the anime shelf). */
+async function fetchAnimeTrending(genre: string | null): Promise<{
+  items: TrendingAnimeItem[];
+}> {
+  // Map common genre IDs to AniList genre names where possible.
+  const genreMap: Record<string, string> = {
+    "16": "Animation",
+    "28": "Action",
+    "35": "Comedy",
+    "18": "Drama",
+    "27": "Horror",
+    "878": "Sci-Fi",
+    "10749": "Romance",
+    anime: "Animation",
+  };
+  const anilistGenre = genre ? genreMap[genre] ?? genre : undefined;
+
+  const page = await trendingAniList({
+    genre: anilistGenre ? [anilistGenre] : ([] as string[]),
+  });
+  return {
+    items: page.items as unknown as TrendingAnimeItem[],
+  };
+}
+
 Deno.serve(async (request) => {
   const options = preflight(request);
   if (options) return options;
@@ -289,6 +368,9 @@ Deno.serve(async (request) => {
     const platform = url.searchParams.get("platform") ?? null;
     const providerId = platform ? PROVIDER_BY_SLUG[platform] : undefined;
     const hasPlatform = platform !== null && providerId !== undefined;
+    const type = (url.searchParams.get("type") as BrowseType | undefined) ?? "all";
+    const genre = url.searchParams.get("genre") ?? null;
+    const sort = (url.searchParams.get("sort") as BrowseSort | undefined) ?? "trending";
 
     // Resolve real TMDB watch-provider logos once per worker lifetime.
     const logoByProviderId = await fetchWatchProviders();
@@ -329,31 +411,75 @@ Deno.serve(async (request) => {
       // leave the anime section empty under a platform filter so it never
       // shows Hollywood movies mislabeled as anime.
       anime = [];
+    } else if (type === "anime") {
+      /* ── Anime: prefer AniList trending, TMDB fallback ───────────────── */
+      try {
+        const animeResult = await fetchAnimeTrending(genre);
+        anime = animeResult.items
+          .filter((item) => Boolean(item.coverImage?.extraLarge || item.coverImage?.large))
+          .slice(0, 20)
+          .map((item) => toAniListItem(item));
+      } catch (error) {
+        console.error("AniList trending failed, falling back to TMDB anime", error);
+        const animeResult = await fetchTmdbDiscover("tv", {
+          with_genres: genre === "anime" ? 16 : undefined,
+          with_original_language: "ja",
+        });
+        anime = animeResult.results
+          .filter((r) => r.poster_path)
+          .slice(0, 20)
+          .map((r) => toTmdbItem(r, "tv"));
+      }
     } else {
-      /* ── Trending movies (TMDB) ──────────────────────────────────────── */
-      const tmdbMoviesResult = await fetchTmdbTrending("movie");
-      movies = tmdbMoviesResult.results
-        .filter((r) => r.poster_path)
-        .slice(0, 20)
-        .map((r) => toTmdbItem(r, "movie"));
+      /* ── Movies / Series / All: TMDB trending or discovery ───────────── */
+      const kinds: ("movie" | "tv")[] =
+        type === "all" ? ["movie", "tv"] : [type as "movie" | "tv"];
 
-      /* ── Trending series (TMDB) ──────────────────────────────────────── */
-      const tmdbSeriesResult = await fetchTmdbTrending("tv");
-      series = tmdbSeriesResult.results
-        .filter((r) => r.poster_path)
-        .slice(0, 20)
-        .map((r) => toTmdbItem(r, "tv"));
+      for (const kind of kinds) {
+        let result;
+        if (sort === "trending") {
+          result = await fetchTmdbTrending(kind as "movie" | "tv");
+        } else if (sort === "top_rated") {
+          result = await fetchTmdbDiscover(kind as "movie" | "tv", {
+            sort_by: "vote_average.desc",
+            vote_count_gte: 100,
+            ...(genre ? { with_genres: genre } : {}),
+          });
+        } else {
+          // newest: sort by release date / first air date descending
+          result = await fetchTmdbDiscover(kind as "movie" | "tv", {
+            sort_by: "primary_release_date.desc",
+            ...(genre ? { with_genres: genre } : {}),
+          });
+        }
+        const mapped = result.results
+          .filter((r) => r.poster_path)
+          .slice(0, 20)
+          .map((r) => toTmdbItem(r, kind as "movie" | "tv"));
+        if (kind === "movie") movies = mapped;
+        else series = mapped;
+      }
 
-      /* ── Popular anime (TMDB discover: animation + Japanese) ─────────── */
-      // Real anime from TMDB discovery, never Hollywood movies.
-      const animeResult = await fetchTmdbDiscover("tv", {
-        with_genres: 16,
-        with_original_language: "ja",
-      });
-      anime = animeResult.results
-        .filter((r) => r.poster_path)
-        .slice(0, 20)
-        .map((r) => toTmdbItem(r, "anime"));
+      /* ── Also include anime shelf when type is "all" ── */
+      if (type === "all") {
+        try {
+          const animeResult = await fetchAnimeTrending(genre);
+          anime = animeResult.items
+            .filter((item) => Boolean(item.coverImage?.extraLarge || item.coverImage?.large))
+            .slice(0, 20)
+            .map((item) => toAniListItem(item));
+        } catch (error) {
+          console.error("AniList trending failed, falling back to TMDB anime", error);
+          const animeResult = await fetchTmdbDiscover("tv", {
+            with_genres: genre === "anime" ? 16 : undefined,
+            with_original_language: "ja",
+          });
+          anime = animeResult.results
+            .filter((r) => r.poster_path)
+            .slice(0, 20)
+            .map((r) => toTmdbItem(r, "tv"));
+        }
+      }
     }
 
     const response: BrowseFeedResponse = {
@@ -362,6 +488,9 @@ Deno.serve(async (request) => {
       anime,
       platform,
       platforms,
+      type,
+      genre,
+      sort,
     };
 
     return jsonResponse(request, response, 200, {
@@ -377,6 +506,9 @@ Deno.serve(async (request) => {
         anime: [],
         platform: null,
         platforms: [],
+        type: null,
+        genre: null,
+        sort: null,
       },
       500,
       {

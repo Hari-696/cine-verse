@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   parseMediaGlobeResponse,
@@ -23,6 +23,15 @@ const DOCK_CATEGORIES: { label: string; value: "all" | "movie" | "tv" | "anime" 
   { label: "Series", value: "tv" },
   { label: "Anime", value: "anime" },
 ];
+
+/** Shape of the nuqs-backed globe filters exported by GlobeFilterDrawer. */
+interface GlobeFilters {
+  yearMin: number | null;
+  yearMax: number | null;
+  ratingMin: number | null;
+  ratingMax: number | null;
+  country: string | null;
+}
 
 export function HomePage() {
   const [activeCategory, setActiveCategory] = useState<"all" | "movie" | "tv" | "anime">(
@@ -54,73 +63,32 @@ export function HomePage() {
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const starfieldRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Render a subtle starfield canvas behind the globe. The canvas stays
-  // mounted while the globe loads, so the effect always finds it; sizing
-  // accounts for devicePixelRatio so the bitmap never stays at the 300x150
-  // default or renders blurry on HiDPI displays.
+  // Debounced filter fetch: pass nuqs filter params upstream to media-globe
+  // (~300ms) while filtering cached dots optimistically in the meantime.
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sendFiltersUpstream = useCallback(
+    ({ yearMin, yearMax, ratingMin, ratingMax, country }: GlobeFilters) => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(async () => {
+        await edgeGet<unknown>("media-globe", {
+          category: activeCategory,
+          ...(yearMin !== null ? { yearMin } : {}),
+          ...(yearMax !== null ? { yearMax } : {}),
+          ...(ratingMin !== null ? { ratingMin } : {}),
+          ...(ratingMax !== null ? { ratingMax } : {}),
+          ...(country !== null ? { country } : {}),
+        });
+      }, 300);
+    },
+    [activeCategory],
+  );
+
   useEffect(() => {
-    const canvas = starfieldRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let width = 0;
-    let height = 0;
-    let stars: {
-      x: number;
-      y: number;
-      radius: number;
-      speed: number;
-    }[] = [];
-
-    const createStars = () => {
-      const count = 120;
-      stars = Array.from({ length: count }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        radius: Math.random() * 1.5 + 0.5,
-        speed: Math.random() * 0.02 + 0.005,
-      }));
-    };
-
-    const resize = () => {
-      const dpr = window.devicePixelRatio || 1;
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.max(1, Math.round(width * dpr));
-      canvas.height = Math.max(1, Math.round(height * dpr));
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      createStars();
-    };
-
-    resize();
-    window.addEventListener("resize", resize);
-
-    let rafId = 0;
-    const draw = () => {
-      ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
-      for (const star of stars) {
-        ctx.beginPath();
-        ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
-        ctx.fill();
-        star.y -= star.speed;
-        if (star.y < 0) {
-          star.y = height + star.radius;
-          star.x = Math.random() * width;
-        }
-      }
-      rafId = requestAnimationFrame(draw);
-    };
-    rafId = requestAnimationFrame(draw);
-
+    sendFiltersUpstream(filters);
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", resize);
+      if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, []);
+  }, [filters, sendFiltersUpstream]);
 
   const filteredDots = useMemo(
     () => filterDotsByGlobeFilters(dots, filters),

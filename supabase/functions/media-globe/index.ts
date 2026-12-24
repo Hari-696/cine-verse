@@ -119,6 +119,37 @@ function jitter(code: string, index: number): { lat: number; lng: number } {
   return { lat: base.lat + latJitter, lng: base.lng + lngJitter };
 }
 
+/** Backend filter params passed upstream from the globe homepage. */
+export interface GlobeFilterParams {
+  yearMin: number | null;
+  yearMax: number | null;
+  ratingMin: number | null;
+  ratingMax: number | null;
+  country: string | null;
+}
+
+function parseFilterParams(url: URL): GlobeFilterParams {
+  const parseNullableInt = (key: string): number | null => {
+    const raw = url.searchParams.get(key);
+    if (raw === null || raw === "") return null;
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const parseNullableFloat = (key: string): number | null => {
+    const raw = url.searchParams.get(key);
+    if (raw === null || raw === "") return null;
+    const parsed = Number.parseFloat(raw);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  return {
+    yearMin: parseNullableInt("yearMin"),
+    yearMax: parseNullableInt("yearMax"),
+    ratingMin: parseNullableFloat("ratingMin"),
+    ratingMax: parseNullableFloat("ratingMax"),
+    country: url.searchParams.get("country")?.trim().toUpperCase() ?? null,
+  };
+}
+
 async function addTmdbDiscoverDots(
   kind: "movie" | "tv",
   countryCode: string,
@@ -126,19 +157,26 @@ async function addTmdbDiscoverDots(
   limit: number | null,
   seen: Set<string>,
   dots: GlobeDot[],
+  sort_by: string,
+  filters: GlobeFilterParams,
 ): Promise<void> {
   if (category !== "all" && category !== kind) return;
   if (limit !== null && dots.length >= limit) return;
   if (!COUNTRY_COORDS[countryCode]) return;
   try {
+    const params: Record<string, string | number | undefined> = {
+      with_origin_country: countryCode,
+      sort_by,
+      vote_count_gte: 50,
+      page: 1,
+    };
+    if (filters.yearMin !== null) params.primary_release_date_gte = filters.yearMin;
+    if (filters.yearMax !== null) params.primary_release_date_lte = filters.yearMax;
+    if (filters.ratingMin !== null) params.vote_average_gte = filters.ratingMin;
+    if (filters.ratingMax !== null) params.vote_average_lte = filters.ratingMax;
     const page = await tmdbFetch<TmdbPage<Record<string, unknown>>>(
       `discover/${kind}`,
-      {
-        with_origin_country: countryCode,
-        sort_by: "vote_average.desc",
-        vote_count_gte: 50,
-        page: 1,
-      },
+      params,
       21_600,
     );
     for (const result of page.results ?? []) {
@@ -183,6 +221,7 @@ async function fetchCountryDots(
   category: GlobeKind | "all",
   seen: Set<string>,
   dots: GlobeDot[],
+  filters: GlobeFilterParams,
 ): Promise<void> {
   if (!COUNTRY_COORDS[countryCode]) return;
   const kinds: GlobeKind[] = category === "all" ? ["movie", "tv"] : [category];
@@ -197,6 +236,18 @@ async function fetchCountryDots(
               sort_by: "popularity.desc",
               vote_count_gte: 100,
               page: 1,
+              ...(filters.yearMin !== null
+                ? { primary_release_date_gte: filters.yearMin }
+                : {}),
+              ...(filters.yearMax !== null
+                ? { primary_release_date_lte: filters.yearMax }
+                : {}),
+              ...(filters.ratingMin !== null
+                ? { vote_average_gte: filters.ratingMin }
+                : {}),
+              ...(filters.ratingMax !== null
+                ? { vote_average_lte: filters.ratingMax }
+                : {}),
             },
             21_600,
           );
@@ -244,11 +295,12 @@ async function addAniListDots(
   limit: number | null,
   seen: Set<string>,
   dots: GlobeDot[],
+  filters?: GlobeFilterParams,
 ): Promise<void> {
   if (category !== "all" && category !== "anime") return;
   if (limit !== null && dots.length >= limit) return;
   try {
-    const page = await searchAniList("", 1);
+    const page = await searchAniList("", 1, { trending: true });
     for (const entry of page.items ?? []) {
       if (limit !== null && dots.length >= limit) break;
       const id = typeof entry.id === "number" ? entry.id : Number(entry.id);
@@ -294,7 +346,7 @@ Deno.serve(async (request) => {
 
     const url = new URL(request.url);
     const category = url.searchParams.get("category") ?? "all";
-    const country = url.searchParams.get("country")?.trim().toUpperCase() ?? null;
+    const filters = parseFilterParams(url);
     // When no explicit `limit` is given the dots query is uncapped so the
     // full available dataset (all titles matching the category / country)
     // is returned instead of being truncated at 300. `totalCount` already
@@ -354,8 +406,8 @@ Deno.serve(async (request) => {
     // When a specific country is requested, supplement directly from TMDB
     // discover for that country so there are always real titles to show,
     // even when the cached catalog has few or no dots there.
-    if (country) {
-      await fetchCountryDots(country, cat, seen, dots);
+    if (filters.country) {
+      await fetchCountryDots(filters.country, cat, seen, dots, filters);
     } else {
       for (const row of rows ?? []) {
         if (limit !== null && dots.length >= limit) break;
@@ -387,7 +439,7 @@ Deno.serve(async (request) => {
 
       // 2. Supplement with top AniList anime so the anime category is lively even
       //    when the catalog is empty. Fails independently, never blocks.
-      await addAniListDots(cat, limit, seen, dots);
+      await addAniListDots(cat, limit, seen, dots, filters);
 
       // 3. Supplement from TMDB discovery by origin country. Each country fails
       //    independently and never blocks the response. Runs fully when the
@@ -396,8 +448,26 @@ Deno.serve(async (request) => {
       if (limit === null || dots.length < limit) {
         await Promise.allSettled(
           SUPPLEMENT_COUNTRIES.flatMap((countryCode) => [
-            addTmdbDiscoverDots("movie", countryCode, cat, limit, seen, dots),
-            addTmdbDiscoverDots("tv", countryCode, cat, limit, seen, dots),
+            addTmdbDiscoverDots(
+              "movie",
+              countryCode,
+              cat,
+              limit,
+              seen,
+              dots,
+              "popularity.desc",
+              filters,
+            ),
+            addTmdbDiscoverDots(
+              "tv",
+              countryCode,
+              cat,
+              limit,
+              seen,
+              dots,
+              "popularity.desc",
+              filters,
+            ),
           ]),
         );
       }

@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { edgeGet } from "../lib/edge";
 import { cn } from "@/lib/utils";
 import { TiltCascadeCarousel } from "../components/ui/tilt-cascade-carousel";
+import { X } from "lucide-react";
+import { AppCombobox } from "../components/ui/combobox";
 
 interface TrendingItem {
   id: number;
@@ -28,6 +30,9 @@ interface BrowseFeedResponse {
   anime: TrendingItem[];
   platform?: string | null;
   platforms: PlatformItem[];
+  type?: string | null;
+  genre?: string | null;
+  sort?: string | null;
 }
 
 const PLATFORMS = [
@@ -42,6 +47,22 @@ const PLATFORMS = [
   { name: "Zee5", id: "zee5", providerId: 232 },
   { name: "Aha", id: "aha", providerId: 532 },
 ] as const;
+
+type BrowseType = "all" | "movie" | "tv" | "anime";
+type BrowseSort = "trending" | "top_rated" | "newest";
+
+const TYPE_OPTIONS: { value: BrowseType; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "movie", label: "Movies" },
+  { value: "tv", label: "Series" },
+  { value: "anime", label: "Anime" },
+];
+
+const SORT_OPTIONS: { value: BrowseSort; label: string }[] = [
+  { value: "trending", label: "Trending" },
+  { value: "top_rated", label: "Top Rated" },
+  { value: "newest", label: "Newest" },
+];
 
 function platformSvg(id: string): React.ReactNode {
   switch (id) {
@@ -61,7 +82,7 @@ function platformSvg(id: string): React.ReactNode {
     case "appletv":
       return (
         <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
-          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" />
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8-8z" />
           <path d="M12 4c-4.41 0-8 3.59-8 8s3.59 8 8 8 8-3.59 8-8-3.59-8-8-8zm0 14c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z" />
           <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 10c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" />
         </svg>
@@ -123,13 +144,21 @@ function mediaRef(item: TrendingItem): string {
 
 const inflightBrowseFeeds = new Map<string, Promise<BrowseFeedResponse>>();
 
-function fetchBrowseFeed(platform: string | null): Promise<BrowseFeedResponse> {
-  const key = platform ?? "";
+function fetchBrowseFeed(params: {
+  platform?: string | null;
+  type?: BrowseType | null;
+  genre?: string | null;
+  sort?: BrowseSort | null;
+}): Promise<BrowseFeedResponse> {
+  const key = JSON.stringify(params);
   const existing = inflightBrowseFeeds.get(key);
   if (existing) return existing;
-  const params: Record<string, string | number | undefined> = {};
-  if (platform) params.platform = platform;
-  const request = edgeGet<BrowseFeedResponse>("browse-feed", params).finally(() => {
+  const query: Record<string, string | number | undefined> = {};
+  if (params.platform) query.platform = params.platform;
+  if (params.type) query.type = params.type;
+  if (params.genre) query.genre = params.genre;
+  if (params.sort) query.sort = params.sort;
+  const request = edgeGet<BrowseFeedResponse>("browse-feed", query).finally(() => {
     inflightBrowseFeeds.delete(key);
   });
   inflightBrowseFeeds.set(key, request);
@@ -144,15 +173,32 @@ export function BrowsePage() {
     new Map(),
   );
 
-  const urlPlatform = new URLSearchParams(location.search).get("platform");
+  const search = new URLSearchParams(location.search);
+  const urlPlatform = search.get("platform") ?? null;
+  const urlType = search.get("type") as BrowseType | null;
+  const urlGenre = search.get("genre") ?? null;
+  const urlSort = search.get("sort") as BrowseSort | null;
 
-  useEffect(() => {
+  const type = urlType ?? "all";
+  const genre = urlGenre;
+  const sort = urlSort ?? "trending";
+
+  const fetchFeed = useCallback(() => {
     let active = true;
     (async () => {
       try {
-        const response = await fetchBrowseFeed(urlPlatform);
+        const response = await fetchBrowseFeed({
+          platform: urlPlatform,
+          type,
+          genre,
+          sort,
+        });
         if (active) {
-          setItems([...response.movies, ...response.series, ...response.anime]);
+          setItems([
+            ...response.movies,
+            ...response.series,
+            ...response.anime,
+          ]);
           const bySlug = new Map<string, PlatformItem>();
           for (const p of response.platforms ?? []) {
             bySlug.set(p.slug, p);
@@ -170,23 +216,60 @@ export function BrowsePage() {
     return () => {
       active = false;
     };
-  }, [urlPlatform]);
+  }, [urlPlatform, type, genre, sort]);
+
+  useEffect(() => {
+    fetchFeed();
+  }, [fetchFeed]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [urlPlatform]);
+  }, [urlPlatform, type, genre, sort]);
 
   const animeItems = items.filter((item) => item.kind === "anime");
   const otherItems = items.filter((item) => item.kind !== "anime");
+  const filteredByType = type === "all" ? items : items.filter((item) => item.kind === type);
 
   const handlePlatformClick = (id: string) => {
-    const search = new URLSearchParams(location.search);
+    const next = new URLSearchParams(location.search);
     if (urlPlatform === id) {
-      search.delete("platform");
+      next.delete("platform");
     } else {
-      search.set("platform", id);
+      next.set("platform", id);
     }
-    navigate(`?${search.toString()}`, { replace: true });
+    navigate(`?${next.toString()}`, { replace: true });
+  };
+
+  const handleTypeChange = (value: string) => {
+    const next = new URLSearchParams(location.search);
+    next.set("type", value as BrowseType);
+    // Clear platform when switching media type so filters don't conflict.
+    next.delete("platform");
+    navigate(`?${next.toString()}`, { replace: true });
+  };
+
+  const handleGenreChange = (value: string) => {
+    const next = new URLSearchParams(location.search);
+    if (value === "") next.delete("genre");
+    else next.set("genre", value);
+    navigate(`?${next.toString()}`, { replace: true });
+  };
+
+  const handleSortChange = (value: string) => {
+    const next = new URLSearchParams(location.search);
+    next.set("sort", value as BrowseSort);
+    navigate(`?${next.toString()}`, { replace: true });
+  };
+
+  const activeFilters = [
+    type !== "all" && `type=${type}`,
+    genre && `genre=${genre}`,
+    sort !== "trending" && `sort=${sort}`,
+    urlPlatform && `platform=${urlPlatform}`,
+  ].filter(Boolean);
+
+  const handleResetFilters = () => {
+    navigate("?", { replace: true });
   };
 
   const platformButtons = PLATFORMS.map((p) => {
@@ -201,12 +284,46 @@ export function BrowsePage() {
         <h1 className="mt-4 mb-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Browse
         </h1>
-        {/* Streaming platforms section */}
-        <section aria-label="Streaming platforms" className="mt-4 mb-6">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Filter controls: type, genre, sort, platform */}
+        <section aria-label="Browse filters" className="mt-4 mb-6">
+          <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Filter by platform
+              Filter
             </span>
+            <AppCombobox
+              id="browse-type-filter"
+              items={TYPE_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
+              value={type}
+              onValueChange={handleTypeChange}
+              placeholder="Media type"
+              searchable
+            />
+            <AppCombobox
+              id="browse-sort-filter"
+              items={SORT_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
+              value={sort}
+              onValueChange={handleSortChange}
+              placeholder="Sort"
+              searchable
+            />
+            <AppCombobox
+              id="browse-genre-filter"
+              items={[
+                { label: "Any", value: "" },
+                { label: "Action", value: "28" },
+                { label: "Comedy", value: "35" },
+                { label: "Drama", value: "18" },
+                { label: "Horror", value: "27" },
+                { label: "Sci-Fi", value: "878" },
+                { label: "Romance", value: "10749" },
+                { label: "Animation", value: "16" },
+                { label: "Anime", value: "anime" },
+              ]}
+              value={genre ?? ""}
+              onValueChange={handleGenreChange}
+              placeholder="Genre"
+              searchable
+            />
             {platformButtons.map((p) => (
               <button
                 key={p.id}
@@ -234,7 +351,20 @@ export function BrowsePage() {
                 <span className="truncate max-w-[120px]">{p.name}</span>
               </button>
             ))}
+            {activeFilters.length > 0 && (
+              <button
+                onClick={handleResetFilters}
+                className="flex items-center gap-1.5 rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/20"
+              >
+                <X className="h-4 w-4" /> Reset filters
+              </button>
+            )}
           </div>
+          {activeFilters.length > 0 && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Active: {activeFilters.join(", ")}
+            </p>
+          )}
         </section>
 
         {/* Featured Spotlight Carousel */}
@@ -243,7 +373,7 @@ export function BrowsePage() {
             Featured Spotlight
           </h2>
           <TiltCascadeCarousel
-            items={otherItems.slice(0, 10).map((item) => ({
+            items={filteredByType.slice(0, 10).map((item) => ({
               id: item.id,
               title: item.title,
               caption: `${item.year ? `${item.year} · ` : ""}${item.kind.toUpperCase()}`,
@@ -256,7 +386,7 @@ export function BrowsePage() {
             background="transparent"
             ariaLabel="Featured titles carousel"
             onSelect={(item) => {
-              const fullItem = otherItems.find((i) => i.id === item.id);
+              const fullItem = filteredByType.find((i) => i.id === item.id);
               if (fullItem) {
                 navigate(`/media/${mediaRef(fullItem)}`);
               }

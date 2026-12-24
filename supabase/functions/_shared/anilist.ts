@@ -54,6 +54,17 @@ const SEARCH_QUERY = `
   }
 `;
 
+const TRENDING_QUERY = `
+  query CineVerseAnimeTrending($page: Int!, $perPage: Int!, $format: [MediaFormat]) {
+    Page(page: $page, perPage: $perPage) {
+      pageInfo { currentPage hasNextPage }
+      media(type: ANIME, sort: [POPULARITY_DESC], format_not_in: $format) {
+        ${CORE_FIELDS}
+      }
+    }
+  }
+`;
+
 const DETAIL_QUERY = `
   query CineVerseAnimeDetail($id: Int!) {
     Media(id: $id, type: ANIME) {
@@ -339,18 +350,33 @@ async function anilistFetch<T>(
 export async function searchAniList(
   query: string,
   page: number,
+  opts?: { trending?: boolean; genre?: string[] | undefined },
 ): Promise<AniListSearchPage> {
   const data = await anilistFetch<{
     Page: {
       pageInfo: { currentPage: number; hasNextPage: boolean };
       media: AniListMedia[];
     };
-  }>(SEARCH_QUERY, { search: query, page, perPage: 20, format: ["MUSIC"] });
+  }>(
+    opts?.trending ? TRENDING_QUERY : SEARCH_QUERY,
+    opts?.trending
+      ? { page, perPage: 20, format: opts?.genre ?? ["MUSIC"] }
+      : { search: query, page, perPage: 20, format: ["MUSIC"] },
+  );
   return {
     items: data.Page.media,
     page: data.Page.pageInfo.currentPage,
     hasMore: data.Page.pageInfo.hasNextPage,
   };
+}
+
+/** Fetch trending/popular anime from AniList (used for the anime shelf). */
+export async function trendingAniList(opts?: {
+  page?: number;
+  perPage?: number;
+  genre?: string[];
+}): Promise<AniListSearchPage> {
+  return searchAniList("", 1, { trending: true, genre: opts?.genre });
 }
 
 export async function anilistDetail(id: number): Promise<AniListDetailMedia> {
