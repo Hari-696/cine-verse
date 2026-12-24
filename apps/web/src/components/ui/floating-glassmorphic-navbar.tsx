@@ -104,20 +104,18 @@ export function FloatingGlassmorphicNavbar({
           {/* Glassmorphic Background - NO layout prop to avoid creating containing block for popovers */}
           <div
             className={cn(
-              "absolute inset-0 rounded-2xl bg-white/10 dark:bg-black/20 backdrop-blur-xl border border-white/10 dark:border-white/5",
-              "shadow-[0_4px_24px_-2px_rgba(0,0,0,0.15)] dark:shadow-[0_4px_24px_-2px_rgba(0,0,0,0.4)]",
-              "transition-all duration-300"
+              "absolute inset-0 rounded-2xl border backdrop-blur-xl",
+              "border-border bg-white/85 dark:border-white/10 dark:bg-black/45",
+              scrolled
+                ? "shadow-[0_8px_32px_-4px_rgba(15,23,42,0.16)] dark:shadow-[0_8px_32px_-4px_rgba(0,0,0,0.55)]"
+                : "shadow-[0_4px_24px_-2px_rgba(15,23,42,0.10)] dark:shadow-[0_4px_24px_-2px_rgba(0,0,0,0.4)]",
+              "transition-[background-color,border-color,box-shadow] duration-300"
             )}
-            style={{
-              boxShadow: scrolled
-                ? "0 8px 32px -4px rgba(0,0,0,0.2), 0 0 0 1px rgba(255,255,255,0.05) inset"
-                : "0 4px 24px -2px rgba(0,0,0,0.15)",
-            }}
           />
 
           {/* Subtle top highlight */}
           <div
-            className="absolute inset-0 rounded-2xl bg-gradient-to-b from-white/5 via-transparent to-transparent dark:from-white/3 dark:via-transparent"
+            className="absolute inset-0 rounded-2xl bg-gradient-to-b from-white/60 via-transparent to-transparent dark:from-white/5 dark:via-transparent"
             aria-hidden="true"
           />
 
@@ -126,7 +124,7 @@ export function FloatingGlassmorphicNavbar({
             <motion.div
               key={location.pathname}
               layout
-              className="absolute top-1.5 left-1.5 h-[calc(100%-12px)] rounded-xl bg-primary/20 dark:bg-primary/30 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.3)] dark:shadow-[0_2px_8px_-2px_rgba(0,0,0,0.5)] transition-all duration-500 ease-[0.25,0.46,0.45,0.94]"
+              className="absolute top-1.5 left-1.5 h-[calc(100%-12px)] rounded-xl bg-primary/15 dark:bg-primary/30 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.18)] dark:shadow-[0_2px_8px_-2px_rgba(0,0,0,0.5)] transition-[background-color,box-shadow] duration-500 ease-[0.25,0.46,0.45,0.94]"
               style={{
                 width: pillStyle.width,
                 left: pillStyle.left,
@@ -175,7 +173,7 @@ export function FloatingGlassmorphicNavbar({
                 to={item.href}
                 className={({ isActive }) =>
                   cn(
-                    "relative flex h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200",
+                    "relative flex h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-200",
                     "text-muted-foreground hover:text-foreground",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                     isActive && "text-foreground"
@@ -229,7 +227,7 @@ export function FloatingGlassmorphicNavbar({
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
-              className="lg:hidden overflow-visible bg-white/5 dark:bg-black/10 backdrop-blur-xl border-t border-white/10 dark:border-white/5 rounded-b-2xl"
+              className="lg:hidden overflow-visible bg-white/90 dark:bg-black/60 backdrop-blur-xl border-t border-border dark:border-white/10 rounded-b-2xl"
             >
               <div className="px-4 py-4 space-y-2">
                 {NAV_ITEMS.map((item) => (
@@ -240,8 +238,8 @@ export function FloatingGlassmorphicNavbar({
                       cn(
                         "flex items-center gap-3 rounded-xl px-3 py-2.5 text-base font-medium transition-colors",
                         isActive
-                          ? "bg-primary/20 text-primary"
-                          : "text-muted-foreground hover:text-foreground hover:bg-white/5 dark:hover:bg-white/5"
+                          ? "bg-primary/10 text-primary dark:bg-primary/20"
+                          : "text-muted-foreground hover:text-foreground hover:bg-accent dark:hover:bg-white/5"
                       )
                     }
                     onClick={() => handleNavClick(item.href)}
@@ -250,7 +248,7 @@ export function FloatingGlassmorphicNavbar({
                     <span>{item.label}</span>
                   </NavLink>
                 ))}
-                <div className="pt-2 border-t border-white/10 dark:border-white/5" />
+                <div className="pt-2 border-t border-border dark:border-white/10" />
                 <div className="flex items-center gap-3 px-3 py-2">
                   <ThemeSwitch
                     variant="menu"

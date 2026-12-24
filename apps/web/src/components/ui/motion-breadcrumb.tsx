@@ -72,7 +72,7 @@ function BreadcrumbEllipsis({ items, separator, onItemClick, currentPathname }: 
         className={cn(
           "flex items-center gap-1 px-2 py-1.5 rounded-lg",
           "text-muted-foreground hover:text-foreground hover:bg-accent/50",
-          "transition-all duration-150",
+          "transition-colors duration-150",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
         )}
         onClick={() => setOpen(!open)}
@@ -225,7 +225,13 @@ export function MotionBreadcrumb({
     // Append any additional dynamic items (like the media title)
     pathItems.push(...items);
 
-    return pathItems;
+    // Collapse consecutive duplicate segments (e.g. a route-derived crumb that
+    // was also passed via `items`) so labels never repeat back-to-back.
+    return pathItems.filter((item, index, all) => {
+      const previous = index > 0 ? all[index - 1] : undefined;
+      if (!previous) return true;
+      return previous.label.trim().toLowerCase() !== item.label.trim().toLowerCase();
+    });
   }, [location.pathname, items, showHomeIcon]);
 
   // Determine visible items and collapsed items
@@ -236,9 +242,9 @@ export function MotionBreadcrumb({
   return (
     <nav
       className={cn(
-        "flex items-center gap-1.5 px-3 py-2 text-sm",
+        "inline-flex w-fit max-w-full items-center gap-1.5 px-3 py-2 text-sm",
         "bg-card/50 backdrop-blur-sm border border-border/50 rounded-xl",
-        "transition-all duration-300",
+        "transition-[background-color,border-color,box-shadow,color] duration-300",
         className
       )}
       aria-label="Breadcrumb"
@@ -292,7 +298,7 @@ export function MotionBreadcrumb({
                   className={cn(
                     "flex items-center gap-1.5 px-2 py-1.5 rounded-lg",
                     isParentRoute ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground hover:bg-accent/50",
-                    "transition-all duration-150 ease-out",
+                    "transition-colors duration-150 ease-out",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
                   )}
                   aria-current={isParentRoute ? "location" : undefined}

@@ -37,6 +37,7 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-field-border: var(--field-border);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -136,7 +137,21 @@
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.9 0 0);
   --input: oklch(0.9 0 0);
-  --ring: oklch(0.55 0 0);
+  --field-border: oklch(0.82 0 0);
+  --ring: oklch(0.45 0 0);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.984 0.003 247.858);
+  --sidebar-foreground: oklch(0.14 0 0);
+  --sidebar-primary: oklch(0.21 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.94 0 0);
+  --sidebar-accent-foreground: oklch(0.21 0 0);
+  --sidebar-border: oklch(0.9 0 0);
+  --sidebar-ring: oklch(0.45 0 0);
   --glass-bg: oklch(0.984 0.003 247.858 / 82%);
 }
 
@@ -160,7 +175,8 @@
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0.001 271 / 15%);
-  --ring: oklch(0.55 0 0);
+  --field-border: oklch(1 0 0 / 20%);
+  --ring: oklch(0.72 0 0);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -173,7 +189,7 @@
   --sidebar-accent: oklch(0.27 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.55 0 0);
+  --sidebar-ring: oklch(0.72 0 0);
   --glass-bg: oklch(0.1 0 0 / 80%);
 }
 
@@ -247,7 +263,10 @@ img, video, iframe, canvas, svg {
   border: 1px solid var(--border);
   border-radius: 1.25rem;
   background: var(--card);
-  box-shadow: 0 20px 60px rgb(0 0 0 / 16%);
+  box-shadow: 0 8px 28px rgb(15 23 42 / 8%), 0 1px 2px rgb(15 23 42 / 6%);
+}
+.dark .panel {
+  box-shadow: 0 20px 60px rgb(0 0 0 / 40%);
 }
 
 /* Non-Chromium fallback for LiquidButton's SVG-backed glass layer. Chromium
@@ -260,7 +279,7 @@ img, video, iframe, canvas, svg {
 
 .field {
   width: 100%;
-  border: 1px solid var(--input);
+  border: 1px solid var(--field-border);
   border-radius: 0.75rem;
   background: var(--input);
   color: var(--foreground);
@@ -334,15 +353,21 @@ select.field { appearance: auto; }
   box-shadow: 0 10px 30px rgb(0 0 0 / 32%);
   opacity: 0;
   transform: translateY(-0.2rem) scale(0.94);
-  transition: all 180ms ease;
+  transition: opacity 180ms ease, transform 180ms ease, border-color 180ms ease,
+    background-color 180ms ease, color 180ms ease;
   backdrop-filter: blur(12px);
 }
-.poster-action:hover:not(:disabled) {
-  border-color: rgb(167 139 250 / 70%);
-  background: rgb(0 0 0 / 90%);
-  color: white;
+@media (hover: hover) and (pointer: fine) {
+  .poster-action:hover:not(:disabled) {
+    border-color: rgb(167 139 250 / 70%);
+    background: rgb(0 0 0 / 90%);
+    color: white;
+  }
+  .poster-action-host:hover .poster-action:not(:disabled) {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
-.poster-action-host:hover .poster-action:not(:disabled),
 .poster-action:focus-visible {
   opacity: 1;
   transform: translateY(0) scale(1);
@@ -431,8 +456,10 @@ button:focus-visible {
   box-shadow: 0 12px 28px rgb(0 0 0 / 60%), 0 0 14px rgb(34 211 238 / 10%);
 }
 
-.globe-polaroid:hover .globe-polaroid-card {
-  transform: rotate(var(--polaroid-rot)) scale(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .globe-polaroid:hover .globe-polaroid-card {
+    transform: rotate(var(--polaroid-rot)) scale(1.08);
+  }
 }
 
 .globe-polaroid-img {

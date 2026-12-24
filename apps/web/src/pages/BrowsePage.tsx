@@ -215,6 +215,9 @@ export function BrowsePage() {
   return (
     <div className="app-background min-h-screen w-full">
       <main className="mx-auto w-full max-w-[1480px] px-4 pb-20 sm:px-6 lg:px-8">
+        <h1 className="mt-4 mb-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          Browse
+        </h1>
         {/* Streaming platforms section — placed at the top so users can filter
             immediately without scrolling. Real TMDB watch-provider logos come
             from browse-feed; inline SVG brand marks are the fallback. */}
@@ -228,10 +231,10 @@ export function BrowsePage() {
                 key={p.id}
                 onClick={() => handlePlatformClick(p.id)}
                 className={cn(
-                  "flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium transition-colors",
                   urlPlatform === p.id
                     ? "border-primary bg-primary/10 text-primary"
-                    : "border-border text-muted-foreground hover:border-primary hover:text-primary",
+                    : "text-muted-foreground hover:border-primary hover:text-primary",
                 )}
                 aria-pressed={urlPlatform === p.id}
               >
@@ -255,7 +258,7 @@ export function BrowsePage() {
 
         {/* Trending Now section */}
         <section>
-          <h2 className="mb-3 text-sm font-medium text-muted-foreground uppercase tracking-wider">
+          <h2 className="mb-3 text-xl font-semibold text-foreground sm:text-2xl">
             Trending Now
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -263,16 +266,16 @@ export function BrowsePage() {
               <Link
                 key={`${item.source}-${item.id}`}
                 to={`/media/${mediaRef(item)}`}
-                className="block border rounded-lg overflow-hidden group hover:shadow-lg transition-shadow"
+                className="block border border-border bg-card text-card-foreground rounded-lg overflow-hidden group hover:shadow-lg transition-shadow"
               >
                 <img
                   src={item.posterUrl || "/placeholder.jpg"}
                   alt={item.title || "Trending"}
                   className="w-full h-40 object-cover"
                 />
-                <div className="p-2">
-                  <p className="text-xs font-medium line-clamp-1">{item.title || "Unknown"}</p>
-                  {item.year && <p className="text-xs text-muted-foreground">{item.year}</p>}
+                <div className="p-3">
+                  <p className="text-sm font-semibold text-foreground line-clamp-2">{item.title || "Unknown"}</p>
+                  {item.year && <p className="mt-1 text-xs text-muted-foreground">{item.year}</p>}
                 </div>
               </Link>
             ))}
@@ -280,8 +283,8 @@ export function BrowsePage() {
         </section>
 
         {/* Top Anime section */}
-        <section aria-label="Top Anime" className="mt-6">
-          <h2 className="mb-3 text-sm font-medium text-muted-foreground uppercase tracking-wider">
+        <section aria-label="Top Anime" className="mt-8">
+          <h2 className="mb-3 text-xl font-semibold text-foreground sm:text-2xl">
             Top Anime
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -289,16 +292,16 @@ export function BrowsePage() {
               <Link
                 key={`anime-${item.id}`}
                 to={`/media/${mediaRef(item)}`}
-                className="block border rounded-lg overflow-hidden group hover:shadow-lg transition-shadow"
+                className="block border border-border bg-card text-card-foreground rounded-lg overflow-hidden group hover:shadow-lg transition-shadow"
               >
                 <img
                   src={item.posterUrl || "/placeholder.jpg"}
                   alt={item.title || "Anime"}
                   className="w-full h-48 object-cover"
                 />
-                <div className="p-2">
-                  <p className="text-xs font-medium line-clamp-1">{item.title || "Unknown"}</p>
-                  {item.year && <p className="text-xs text-muted-foreground">{item.year}</p>}
+                <div className="p-3">
+                  <p className="text-sm font-semibold text-foreground line-clamp-2">{item.title || "Unknown"}</p>
+                  {item.year && <p className="mt-1 text-xs text-muted-foreground">{item.year}</p>}
                 </div>
               </Link>
             ))}
