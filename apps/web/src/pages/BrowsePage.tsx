@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { edgeGet } from "../lib/edge";
 import { cn } from "@/lib/utils";
+import { TiltCascadeCarousel } from "../components/ui/tilt-cascade-carousel";
 
 interface TrendingItem {
   id: number;
@@ -29,9 +30,6 @@ interface BrowseFeedResponse {
   platforms: PlatformItem[];
 }
 
-// Local platform metadata (id + inline SVG brand mark). The real logo URL is
-// resolved from browse-feed (fetched from TMDB's /watch/providers) so the
-// frontend never hardcodes an invalid logo path.
 const PLATFORMS = [
   { name: "Netflix", id: "netflix", providerId: 8 },
   { name: "Prime Video", id: "primevideo", providerId: 119 },
@@ -117,18 +115,12 @@ function platformSvg(id: string): React.ReactNode {
   }
 }
 
-/** Build the media-detail ref accepted by `media-detail`:
- *  tmdb:movie:<id> / tmdb:tv:<id> for TMDB titles, anilist:<id> for AniList anime.
- *  TMDB-sourced anime are TV entries in TMDB, so they resolve via tmdb:tv:<id>. */
 function mediaRef(item: TrendingItem): string {
   if (item.source === "anilist") return `anilist:${item.id}`;
   const kind = item.kind === "anime" ? "tv" : item.kind;
   return `tmdb:${kind}:${item.id}`;
 }
 
-// Dedupe concurrent browse-feed requests per platform. React StrictMode mounts
-// effects twice in development, which otherwise fires two identical requests
-// and lets a stale response race the user's platform selection.
 const inflightBrowseFeeds = new Map<string, Promise<BrowseFeedResponse>>();
 
 function fetchBrowseFeed(platform: string | null): Promise<BrowseFeedResponse> {
@@ -136,7 +128,6 @@ function fetchBrowseFeed(platform: string | null): Promise<BrowseFeedResponse> {
   const existing = inflightBrowseFeeds.get(key);
   if (existing) return existing;
   const params: Record<string, string | number | undefined> = {};
-  // Only send platform when it's a real value — never ?platform=null.
   if (platform) params.platform = platform;
   const request = edgeGet<BrowseFeedResponse>("browse-feed", params).finally(() => {
     inflightBrowseFeeds.delete(key);
@@ -149,12 +140,10 @@ export function BrowsePage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [items, setItems] = useState<TrendingItem[]>([]);
-  // Real TMDB watch-provider logos keyed by slug, resolved from browse-feed.
   const [platforms, setPlatforms] = useState<Map<string, PlatformItem>>(
     new Map(),
   );
 
-  // Parse platform from URL query parameter
   const urlPlatform = new URLSearchParams(location.search).get("platform");
 
   useEffect(() => {
@@ -183,18 +172,14 @@ export function BrowsePage() {
     };
   }, [urlPlatform]);
 
-  // Scroll to the top whenever the platform filter changes so the user
-  // immediately sees the filtered titles.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [urlPlatform]);
 
-  // Split items by kind for section rendering
   const animeItems = items.filter((item) => item.kind === "anime");
   const otherItems = items.filter((item) => item.kind !== "anime");
 
   const handlePlatformClick = (id: string) => {
-    // Update URL query parameter
     const search = new URLSearchParams(location.search);
     if (urlPlatform === id) {
       search.delete("platform");
@@ -204,8 +189,6 @@ export function BrowsePage() {
     navigate(`?${search.toString()}`, { replace: true });
   };
 
-  // Merge local metadata with browse-feed logo URLs. Falls back to the local
-  // entry (name/id) when browse-feed has no logo for a slug.
   const platformButtons = PLATFORMS.map((p) => {
     const server = platforms.get(p.id);
     const logoUrl = server?.logoUrl ?? null;
@@ -218,9 +201,7 @@ export function BrowsePage() {
         <h1 className="mt-4 mb-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Browse
         </h1>
-        {/* Streaming platforms section — placed at the top so users can filter
-            immediately without scrolling. Real TMDB watch-provider logos come
-            from browse-feed; inline SVG brand marks are the fallback. */}
+        {/* Streaming platforms section */}
         <section aria-label="Streaming platforms" className="mt-4 mb-6">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -254,6 +235,33 @@ export function BrowsePage() {
               </button>
             ))}
           </div>
+        </section>
+
+        {/* Featured Spotlight Carousel */}
+        <section className="mb-8">
+          <h2 className="mb-3 text-xl font-semibold text-foreground sm:text-2xl">
+            Featured Spotlight
+          </h2>
+          <TiltCascadeCarousel
+            items={otherItems.slice(0, 10).map((item) => ({
+              id: item.id,
+              title: item.title,
+              caption: `${item.year ? `${item.year} · ` : ""}${item.kind.toUpperCase()}`,
+              src: item.posterUrl,
+              badge: item.kind,
+            }))}
+            height="380px"
+            slideSize="clamp(150px, 32vw, 230px)"
+            loop={true}
+            background="transparent"
+            ariaLabel="Featured titles carousel"
+            onSelect={(item) => {
+              const fullItem = otherItems.find((i) => i.id === item.id);
+              if (fullItem) {
+                navigate(`/media/${mediaRef(fullItem)}`);
+              }
+            }}
+          />
         </section>
 
         {/* Trending Now section */}

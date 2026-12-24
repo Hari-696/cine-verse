@@ -36,3 +36,5 @@ Thumbs.db
 npm-debug.log*
 pnpm-debug.log*
 kt-out2.txt
+
+graphify-out/

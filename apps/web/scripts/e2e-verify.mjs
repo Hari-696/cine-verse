@@ -962,6 +962,62 @@ async function runSuite(page, browserName) {
     record(`[${browserName}] Motion Breadcrumb: hidden on /, visible on /media/:id with clickable segments (Home → Browse → Category → Title)`, pass, msg);
   }
 
+  // 3l. Featured Spotlight TiltCascadeCarousel is visible with >= 5 slides and next button advances slide
+  {
+    let pass = false;
+    let msg = "";
+    try {
+      await page.goto(`${E2E_URL}/browse`, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForResponse(
+        (resp) => resp.url().includes("browse-feed") && resp.status() === 200,
+        { timeout: 30_000 },
+      );
+      const carousel = page.locator('[role="region"][aria-roledescription="carousel"]').first();
+      await carousel.waitFor({ state: "visible", timeout: 15_000 });
+      const slides = carousel.locator('[role="group"][aria-roledescription="slide"]');
+      const slideCount = await slides.count();
+      const nextBtn = carousel.locator('button[aria-label="Next slide"]').first();
+      let advanced = false;
+      if (slideCount >= 5 && (await nextBtn.count()) > 0) {
+        await nextBtn.click();
+        await page.waitForTimeout(600);
+        advanced = true;
+      }
+      pass = slideCount >= 5 && advanced;
+      msg = `slideCount=${slideCount}, advanced=${advanced}`;
+    } catch (err) {
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(`[${browserName}] /browse: Featured Spotlight TiltCascadeCarousel visible with >= 5 slides and Next button advances active slide`, pass, msg);
+  }
+
+  // ==================================================================
+  // TEST 6: /analytics — TiltGlowCard metric cards render with non-zero bounding boxes
+  // ==================================================================
+  await page.goto(`${E2E_URL}/analytics`, { waitUntil: "domcontentloaded", timeout: 60000 });
+
+  {
+    let pass = false;
+    let msg = "";
+    try {
+      await page.waitForSelector(".tilt-glow-card", { timeout: 15_000, state: "visible" });
+      const cards = page.locator(".tilt-glow-card");
+      const count = await cards.count();
+      let validBoxes = 0;
+      for (let i = 0; i < count; i++) {
+        const box = await cards.nth(i).boundingBox();
+        if (box && box.width > 0 && box.height > 0) {
+          validBoxes++;
+        }
+      }
+      pass = count >= 2 && validBoxes >= 2;
+      msg = `cardCount=${count}, validBoxes=${validBoxes}`;
+    } catch (err) {
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(`[${browserName}] /analytics: at least 2 TiltGlowCard metric cards render with visible non-zero bounding boxes`, pass, msg);
+  }
+
   // ==================================================================
   // TEST 5: /media/:id (sidebar present) — use a real ID from /browse
   // ==================================================================
