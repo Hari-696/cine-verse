@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { ChevronRight, Home, Film, Tv, Sparkles, Bookmark, BarChart, Settings, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -31,11 +31,21 @@ interface MotionBreadcrumbProps {
 interface BreadcrumbEllipsisProps {
   items: BreadcrumbItem[];
   separator: React.ReactNode;
-  onItemClick?: (href: string, label: string) => void;
+  onItemClick: (href: string, label: string) => void;
   currentPathname: string;
+  prefersReducedMotion: boolean;
 }
 
-function BreadcrumbEllipsis({ items, separator, onItemClick, currentPathname }: BreadcrumbEllipsisProps) {
+/** Returns static (no-animation) motion props when prefers-reduced-motion is
+ * on, otherwise `undefined` so the explicit animate props on each component
+ * take effect. Spread last so reduced-motion overrides win. */
+function motionDisabled(prefersReducedMotion: boolean) {
+  return prefersReducedMotion
+    ? { initial: false, animate: false, exit: false, transition: undefined }
+    : undefined;
+}
+
+function BreadcrumbEllipsis({ items, separator, onItemClick, currentPathname, prefersReducedMotion }: BreadcrumbEllipsisProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -89,6 +99,7 @@ function BreadcrumbEllipsis({ items, separator, onItemClick, currentPathname }: 
         {open && (
           <motion.div
             ref={contentRef}
+            {...motionDisabled(prefersReducedMotion)}
             initial={{ opacity: 0, y: -8, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.95 }}
@@ -100,6 +111,7 @@ function BreadcrumbEllipsis({ items, separator, onItemClick, currentPathname }: 
               {items.map((item, index) => (
                 <motion.div
                   key={`${item.href}-${index}`}
+                  {...motionDisabled(prefersReducedMotion)}
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 10 }}
@@ -147,6 +159,7 @@ export function MotionBreadcrumb({
   onItemClick,
 }: MotionBreadcrumbProps) {
   const location = useLocation();
+  const prefersReducedMotion = useReducedMotion() ?? false;
 
   const breadcrumbItems = useMemo(() => {
     const pathItems: BreadcrumbItem[] = [];
@@ -259,6 +272,7 @@ export function MotionBreadcrumb({
           return (
             <motion.span
               key={`${item.href}-${index}`}
+              {...motionDisabled(prefersReducedMotion)}
               initial={{ opacity: 0, x: -10, scale: 0.9 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: 10, scale: 0.9 }}
@@ -268,6 +282,7 @@ export function MotionBreadcrumb({
             >
               {index > 0 && (
                 <motion.span
+                  {...motionDisabled(prefersReducedMotion)}
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.8 }}
@@ -321,6 +336,7 @@ export function MotionBreadcrumb({
       {/* Collapsed items indicator */}
       {hasCollapsed && (
         <motion.span
+          {...motionDisabled(prefersReducedMotion)}
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.8 }}
@@ -329,20 +345,13 @@ export function MotionBreadcrumb({
         >
           <span className="flex items-center text-muted-foreground/60">{separator}</span>
 
-          {onItemClick ? (
-            <BreadcrumbEllipsis
-              items={collapsedItems}
-              separator={separator}
-              onItemClick={onItemClick}
-              currentPathname={location.pathname}
-            />
-          ) : (
-            <BreadcrumbEllipsis
-              items={collapsedItems}
-              separator={separator}
-              currentPathname={location.pathname}
-            />
-          )}
+          <BreadcrumbEllipsis
+            items={collapsedItems}
+            separator={separator}
+            onItemClick={onItemClick ?? (() => {})}
+            currentPathname={location.pathname}
+            prefersReducedMotion={prefersReducedMotion}
+          />
         </motion.span>
       )}
     </nav>

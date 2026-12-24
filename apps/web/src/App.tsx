@@ -1,7 +1,7 @@
 import { EdgeRequestError } from "./lib/edge";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NuqsAdapter } from "nuqs/adapters/react-router/v7";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, Suspense, lazy } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -15,15 +15,34 @@ import { LoadingScreen } from "./components/LoadingScreen";
 import { WatchlistEntryProvider } from "./components/WatchlistEntryEditor";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { AuthPage } from "./pages/AuthPage";
-import { BrowsePage } from "./pages/BrowsePage";
-import { OnboardingPage } from "./pages/OnboardingPage";
-import { SettingsPage } from "./pages/SettingsPage";
 import { HomePage } from "./pages/HomePage";
 import { TitlePage } from "./pages/TitlePage";
-import { WatchlistPage } from "./pages/WatchlistPage";
-import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { supabase } from "./lib/supabase";
+
+const BrowsePage = lazy(() =>
+  import("./pages/BrowsePage").then((mod) => ({ default: mod.BrowsePage })),
+);
+const WatchlistPage = lazy(() =>
+  import("./pages/WatchlistPage").then((mod) => ({
+    default: mod.WatchlistPage,
+  })),
+);
+const SettingsPage = lazy(() =>
+  import("./pages/SettingsPage").then((mod) => ({
+    default: mod.SettingsPage,
+  })),
+);
+const AnalyticsPage = lazy(() =>
+  import("./pages/AnalyticsPage").then((mod) => ({
+    default: mod.AnalyticsPage,
+  })),
+);
+const OnboardingPage = lazy(() =>
+  import("./pages/OnboardingPage").then((mod) => ({
+    default: mod.OnboardingPage,
+  })),
+);
 
 /** 4xx errors (bad request, unauthorized, forbidden, not found) will never
  * succeed on retry, so fail once instead of refetching invalid requests. */
@@ -105,19 +124,19 @@ export default function App() {
               <Route element={<AppShell />}>
                 <Route element={<EnsureAnonSession />}>
                   <Route path="/" element={<HomePage />} />
-                  <Route path="/onboarding" element={<OnboardingPage />} />
-                  <Route path="/browse" element={<BrowsePage />} />
+                  <Route path="/onboarding" element={<Suspense fallback={<LoadingScreen />}><OnboardingPage /></Suspense>} />
+                  <Route path="/browse" element={<Suspense fallback={<LoadingScreen />}><BrowsePage /></Suspense>} />
                   <Route path="/media/:mediaId" element={<TitlePage />} />
                   <Route path="/title/:mediaId" element={<TitlePage />} />
                   {/* Future discovery routes stay public: /trending, /analytics, /schedule */}
                 </Route>
 
                 <Route element={<RequireAuth><WatchlistEntryProvider><Outlet /></WatchlistEntryProvider></RequireAuth>}>
-                  <Route path="/watchlist" element={<WatchlistPage />} />
-                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/watchlist" element={<Suspense fallback={<LoadingScreen />}><WatchlistPage /></Suspense>} />
+                  <Route path="/settings" element={<Suspense fallback={<LoadingScreen />}><SettingsPage /></Suspense>} />
                 </Route>
 
-                <Route path="/analytics" element={<AnalyticsPage />} />
+                <Route path="/analytics" element={<Suspense fallback={<LoadingScreen />}><AnalyticsPage /></Suspense>} />
 
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
