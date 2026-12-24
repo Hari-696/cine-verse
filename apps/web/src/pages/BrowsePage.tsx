@@ -126,6 +126,25 @@ function mediaRef(item: TrendingItem): string {
   return `tmdb:${kind}:${item.id}`;
 }
 
+// Dedupe concurrent browse-feed requests per platform. React StrictMode mounts
+// effects twice in development, which otherwise fires two identical requests
+// and lets a stale response race the user's platform selection.
+const inflightBrowseFeeds = new Map<string, Promise<BrowseFeedResponse>>();
+
+function fetchBrowseFeed(platform: string | null): Promise<BrowseFeedResponse> {
+  const key = platform ?? "";
+  const existing = inflightBrowseFeeds.get(key);
+  if (existing) return existing;
+  const params: Record<string, string | number | undefined> = {};
+  // Only send platform when it's a real value — never ?platform=null.
+  if (platform) params.platform = platform;
+  const request = edgeGet<BrowseFeedResponse>("browse-feed", params).finally(() => {
+    inflightBrowseFeeds.delete(key);
+  });
+  inflightBrowseFeeds.set(key, request);
+  return request;
+}
+
 export function BrowsePage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -142,10 +161,7 @@ export function BrowsePage() {
     let active = true;
     (async () => {
       try {
-        const params: Record<string, string | number | undefined> = {};
-        // Only send platform when it's a real value — never ?platform=null.
-        if (urlPlatform) params.platform = urlPlatform;
-        const response = await edgeGet<BrowseFeedResponse>("browse-feed", params);
+        const response = await fetchBrowseFeed(urlPlatform);
         if (active) {
           setItems([...response.movies, ...response.series, ...response.anime]);
           const bySlug = new Map<string, PlatformItem>();

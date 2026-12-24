@@ -34,11 +34,6 @@ interface CineGlobeProps {
   inspectorLoading?: boolean;
 }
 
-const BACKGROUND_BY_THEME: Record<"light" | "dark", string> = {
-  light: "#eef2f7",
-  dark: "#111827",
-};
-
 const ATMOSPHERE_BY_THEME: Record<"light" | "dark", string> = {
   light: "#22d3ee",
   dark: "#3b82f6",
@@ -598,7 +593,7 @@ export function CineGlobe({
 
   return (
     <div
-      className="fixed inset-0 z-0 bg-[var(--background)]"
+      className="fixed inset-0 z-0 bg-transparent"
       onPointerMove={handlePointerMove}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
@@ -607,7 +602,7 @@ export function CineGlobe({
         ref={globeRef}
         width={size.width}
         height={size.height}
-        backgroundColor={BACKGROUND_BY_THEME[theme]}
+        backgroundColor="rgba(0,0,0,0)"
         showAtmosphere
         atmosphereColor={ATMOSPHERE_BY_THEME[theme]}
         rendererConfig={{ antialias: true, alpha: true }}

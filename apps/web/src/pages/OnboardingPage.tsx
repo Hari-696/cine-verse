@@ -157,7 +157,7 @@ function OnboardingForm({
           className="w-full sm:w-auto"
           disabled={pending || updateProfile.isPending}
         >
-          {pending ? "Building your watchlist…" : "Enter Cine-Verse →"}
+          {pending ? "Building your watchlist…" : "Enter Abhinayam →"}
         </LiquidButton>
       </div>
     </form>

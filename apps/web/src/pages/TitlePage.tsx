@@ -13,7 +13,6 @@ import { useProfile } from "../hooks/useProfile";
 import { useWatchlist } from "../hooks/useWatchlist";
 import { edgeGet } from "../lib/edge";
 import { errorMessage } from "../lib/format";
-import { copyToClipboard } from "@/lib/utils";
 import { Film, Tv, Sparkles } from "lucide-react";
 
 function extractWarnings(value: unknown): string[] {
@@ -77,6 +76,7 @@ export function TitlePage() {
   const country = profile.data?.country ?? undefined;
   const watchlist = useWatchlist();
   const [watchNowOpen, setWatchNowOpen] = useState(false);
+  const [shareStatus, setShareStatus] = useState("");
   const queryClient = useQueryClient();
 
   const detail = useQuery({
@@ -186,14 +186,26 @@ export function TitlePage() {
                   />
                 </div>
                 <CastAvatarGroup people={[...item.directors, ...item.cast]} />
-              <div className="flex flex-col gap-2 text-xs text-muted-foreground">
-                <button
-                  onClick={() => copyToClipboard(`${item.title} (${item.year || ""})`)}
-                  className="select-none underline underline-offset-2 cursor-pointer hover:text-accent-bright"
-                >
-                  Copy share link
-                </button>
-              </div>
+                <div className="flex flex-col gap-2 text-xs text-muted-foreground">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const shareUrl = `${window.location.origin}/media/${item.id}`;
+                      try {
+                        await navigator.clipboard.writeText(shareUrl);
+                        setShareStatus("Share link copied to clipboard.");
+                      } catch {
+                        setShareStatus("Could not copy share link.");
+                      }
+                    }}
+                    className="inline-flex min-h-10 select-none items-center justify-center self-start rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Copy share link
+                  </button>
+                  <p aria-live="polite" role="status" className="min-h-4 text-xs text-muted-foreground">
+                    {shareStatus}
+                  </p>
+                </div>
               </div>
             }
           />

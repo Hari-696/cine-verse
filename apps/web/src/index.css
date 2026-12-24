@@ -250,6 +250,14 @@ img, video, iframe, canvas, svg {
   box-shadow: 0 20px 60px rgb(0 0 0 / 16%);
 }
 
+/* Non-Chromium fallback for LiquidButton's SVG-backed glass layer. Chromium
+   overrides this via the inline url(#filterId) backdrop-filter; engines that
+   cannot reference an SVG filter from backdrop-filter keep this plain blur. */
+.liquid-glass-backdrop {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
 .field {
   width: 100%;
   border: 1px solid var(--input);

@@ -96,7 +96,7 @@ function ProviderSettings({ owned }: { owned: number[] }) {
   const [message, setMessage] = useState<string | null>(null);
   return (
     <section className="panel p-5 sm:p-6">
-      <h2 className="text-lg font-bold">Your streaming providers</h2><p className="mt-1 text-xs text-muted-foreground">Select only services you already have. Cine-Verse never sells subscriptions.</p>
+      <h2 className="text-lg font-bold">Your streaming providers</h2><p className="mt-1 text-xs text-muted-foreground">Select only services you already have. Abhinayam never sells subscriptions.</p>
       <div className="mt-5 flex flex-wrap gap-2">{providers.data?.map((provider) => <button key={provider.id} type="button" aria-pressed={selected.has(provider.id)} className={`rounded-xl border px-3 py-2 text-xs font-medium ${selected.has(provider.id) ? "border-accent bg-accent/15 text-accent-bright" : "border-border bg-muted text-muted-foreground"}`} onClick={() => setSelected((current) => { const next = new Set(current); if (next.has(provider.id)) next.delete(provider.id); else next.add(provider.id); return next; })}>{selected.has(provider.id) ? "✓ " : ""}{provider.name}</button>)}</div>
       {providers.error && <p className="mt-4 text-xs text-destructive">{errorMessage(providers.error)}</p>}
       <div className="mt-4 flex items-center gap-3"><button className="button-primary text-sm" disabled={update.isPending} onClick={() => { setMessage(null); void update.mutateAsync({ providerIds: [...selected] }).then(() => setMessage("Providers saved.")).catch((reason) => setMessage(errorMessage(reason))); }}>{update.isPending ? "Saving…" : "Save providers"}</button>{message && <p className="text-xs text-muted-foreground">{message}</p>}</div>

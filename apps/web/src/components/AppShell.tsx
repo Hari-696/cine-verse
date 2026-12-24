@@ -37,7 +37,10 @@ const sidebarGroups = [
 ];
 
 const PUBLIC_ROUTES = new Set(["/", "/onboarding", "/browse", "/analytics"]);
+const PERSONAL_ROUTES = new Set(["/watchlist", "/settings"]);
 const isMediaRoute = (pathname: string) => pathname.startsWith("/media/") || pathname.startsWith("/title/");
+const isKnownAppRoute = (pathname: string) =>
+  PUBLIC_ROUTES.has(pathname) || PERSONAL_ROUTES.has(pathname) || isMediaRoute(pathname);
 
 export function AppShell() {
   const profile = useProfile();
@@ -45,7 +48,12 @@ export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isPublicRoute = PUBLIC_ROUTES.has(location.pathname) || isMediaRoute(location.pathname);
+  // Unknown routes render the 404 page publicly instead of being redirected
+  // into onboarding by the profile-completeness gate.
+  const isPublicRoute =
+    PUBLIC_ROUTES.has(location.pathname) ||
+    isMediaRoute(location.pathname) ||
+    !isKnownAppRoute(location.pathname);
 
   const showSidebar = location.pathname !== "/auth" && location.pathname !== "/onboarding";
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -146,7 +154,9 @@ export function AppShell() {
             <Outlet />
           </main>
         )}
-        <AttributionFooter />
+        {/* Extra bottom clearance on the globe home keeps the attribution
+            links clear of the fixed bottom category dock. */}
+        <AttributionFooter className={location.pathname === "/" ? "pb-28" : undefined} />
       </div>
     </ThemeProvider>
   );

@@ -1,16 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
 import { MotionBreadcrumb } from "../components/ui/motion-breadcrumb";
 import { BarChart } from "lucide-react";
 
 export function AnalyticsPage() {
-  useEffect(() => {
-    // Analytics page renders client-side after initial data load
-    // (server-side data is provided by TanStack Query via the globe)
-    return;
-  }, []);
-
   const breadcrumbItems = [
     {
       label: "Analytics",
@@ -20,7 +13,7 @@ export function AnalyticsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background p-8 sm:p-12">
+    <div className="pb-20">
       {/* Motion Breadcrumb */}
       <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8 pb-4">
         <MotionBreadcrumb items={breadcrumbItems} maxVisibleItems={5} />
@@ -35,12 +28,12 @@ export function AnalyticsPage() {
       </p>
       <div className="grid grid-cols-2 gap-6">
         <div>
-          <h2 className="font-medium text-background mb-4">Watchlist Stats</h2>
+          <h2 className="font-medium text-foreground mb-4">Watchlist Stats</h2>
           <p className="text-muted-foreground">Total titles: --</p>
           <p className="text-muted-foreground">Average rating: --</p>
         </div>
         <div>
-          <h2 className="font-medium text-background mb-4">Engagement</h2>
+          <h2 className="font-medium text-foreground mb-4">Engagement</h2>
           <p className="text-muted-foreground">Most watched: --</p>
           <p className="text-muted-foreground">Genre distribution: --</p>
         </div>

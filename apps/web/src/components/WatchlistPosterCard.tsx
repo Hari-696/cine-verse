@@ -1,9 +1,14 @@
 import {
+  parseMediaDetail,
+  type MediaDetailDTO,
   type Rank,
 } from "@cine-verse/contracts";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useProfile } from "../hooks/useProfile";
 import { useWatchlistAction, type WatchlistAction } from "../hooks/useWatchlist";
+import { edgeGet } from "../lib/edge";
 import {
   errorMessage,
   formatMediaTypeLabel,
@@ -12,7 +17,66 @@ import {
 import type { WatchlistItemWithAliases } from "../lib/mappers";
 import { Poster } from "./Poster";
 import { WatchlistPosterAction } from "./WatchlistPosterAction";
-import { WatchNowModal } from "./WatchNowModal";
+import { WatchNowDialog } from "./media/WatchNowDialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "./ui/dialog";
+
+function WatchlistWatchNowDialog({
+  mediaId,
+  title,
+  open,
+  onOpenChange,
+}: {
+  mediaId: string;
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const profile = useProfile();
+  const country = profile.data?.country ?? undefined;
+  const detail = useQuery<MediaDetailDTO>({
+    queryKey: ["media-detail", mediaId, country],
+    enabled: open && profile.isSuccess,
+    queryFn: async ({ signal }) => {
+      const body = await edgeGet<unknown>(
+        "media-detail",
+        { id: mediaId, country },
+        signal,
+      );
+      return parseMediaDetail(body);
+    },
+  });
+
+  if (detail.data) {
+    return (
+      <WatchNowDialog
+        detail={detail.data}
+        open={open}
+        onOpenChange={onOpenChange}
+      />
+    );
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>
+            {detail.error
+              ? errorMessage(detail.error)
+              : "Loading watch availability…"}
+          </DialogDescription>
+        </DialogHeader>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 interface WatchlistPosterCardProps {
   item: WatchlistItemWithAliases;
@@ -175,12 +239,12 @@ export function WatchlistPosterCard({ item }: WatchlistPosterCardProps) {
         )}
       </div>
 
-      {watchNowOpen && (
-        <WatchNowModal
-          item={{ mediaId: item.mediaId, media: item.media }}
-          onClose={() => setWatchNowOpen(false)}
-        />
-      )}
+      <WatchlistWatchNowDialog
+        mediaId={item.mediaId}
+        title={item.media.title}
+        open={watchNowOpen}
+        onOpenChange={setWatchNowOpen}
+      />
     </article>
   );
 }
