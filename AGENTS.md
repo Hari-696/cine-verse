@@ -162,6 +162,17 @@ npx pnpm test
 - Do not stage unrelated local configuration changes or untracked secret files.
 - Never write UTF-8 BOM characters when creating `.env` or configuration files on Windows.
 
+## Full Automation & Skill Usage
+
+- **Automated commit, deploy, and push.** After passing `pnpm build`, `pnpm typecheck`, `pnpm lint`, and `pnpm test` (0 errors), automatically:
+  1. Commit all intended changes with a clear conventional commit message (e.g. `feat(web): ...`, `fix(web): ...`, `perf(web): ...`).
+  2. Deploy any modified Supabase Edge Functions under `supabase/functions/` using `supabase functions deploy <fn>` (with `--yes` to skip the agent-mode confirmation prompt).
+  3. Push to `origin main`.
+  
+  Do not ask the user to run these shell commands manually once verification passes.
+
+- **Skill usage before multi-file changes.** Before starting any multi-file change, UI refactor, backend/Edge Function update, or QA pass, check the available skills first and load any relevant skill if it improves quality (e.g. `accessibility` for UI changes, `playwright-automation` for QA passes, `edge`/Denis-related skills for Edge Function work, `ui-styling` for component refactors). Skip loading skills for trivial one-line edits.
+
 ## Roadmap Tracking
 
 - After every completed milestone, update `ROADMAP.md` checkboxes (`[x]` / `[ ]`) and commit hashes to reflect the latest `git log` state, then commit `ROADMAP.md` together with the milestone changes.
