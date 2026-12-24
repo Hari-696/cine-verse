@@ -172,7 +172,7 @@ export function HomePage() {
                 }
                 title="Filters"
                 onClick={() => setFilterDrawerOpen(true)}
-                className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
               >
                 <Filter className="h-4 w-4" />
                 {activeFilterCount > 0 && (
@@ -195,7 +195,7 @@ export function HomePage() {
                   aria-pressed={activeCategory === item.value}
                   onClick={() => setActiveCategory(item.value)}
                   className={cn(
-                    "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                    "inline-flex min-h-11 items-center justify-center rounded-xl border px-3 text-xs font-medium transition-colors",
                     activeCategory === item.value
                       ? "bg-primary text-primary-foreground border-primary"
                       : "border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground",

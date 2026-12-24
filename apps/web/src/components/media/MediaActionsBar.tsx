@@ -64,9 +64,9 @@ export function MediaActionsBar({
         onClick={onWatchNow}
         aria-label={`Watch now: ${title}`}
         shimmerColor="#22D3EE"
-        background="#0B0E14"
+        background="var(--primary)"
         borderRadius="0.75rem"
-        className="h-10 w-full gap-2 px-5 py-0 text-sm font-semibold sm:w-auto"
+        className="h-11 w-full gap-2 px-5 py-0 text-sm font-semibold text-primary-foreground shadow-lg shadow-black/10 ring-1 ring-inset ring-primary/20 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto"
       >
         <Play
           className="size-4"
@@ -87,7 +87,7 @@ export function MediaActionsBar({
             // height, width and text-size utilities below are the ones it
             // does NOT set, giving an h-10 control beside Watch Now.
             className={cn(
-              "button-secondary h-10 w-full text-sm sm:w-auto"
+              "button-secondary h-11 w-full text-sm sm:w-auto"
             )}
             onClick={() => setTrailerOpen(true)}
             aria-label={`Watch trailer for ${title}`}

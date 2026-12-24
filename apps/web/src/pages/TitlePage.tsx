@@ -2,7 +2,11 @@ import { parseMediaDetail } from "@cine-verse/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
-import { TitleSidebar } from "../components/TitleSidebar";
+import {
+  TitleSidebar,
+  TitleSidebarInfo,
+  TitleSidebarPoster,
+} from "../components/TitleSidebar";
 import { MediaActionsBar, PageScrollProgress } from "../components/media/MediaActionsBar";
 import { MediaDetailsTabs } from "../components/media/MediaDetailsTabs";
 import { CastAvatarGroup, MediaStarRating } from "../components/media/MediaEngagement";
@@ -13,6 +17,7 @@ import { useProfile } from "../hooks/useProfile";
 import { useWatchlist } from "../hooks/useWatchlist";
 import { edgeGet } from "../lib/edge";
 import { errorMessage } from "../lib/format";
+import { cn } from "../lib/utils";
 import { Film, Tv, Sparkles } from "lucide-react";
 
 function extractWarnings(value: unknown): string[] {
@@ -69,6 +74,9 @@ function getBrowseLabel(kind: string): string {
   }
 }
 
+const BACK_LINK_CLASS =
+  "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-card/90 px-4 py-2 text-xs font-semibold text-foreground shadow-sm backdrop-blur-md transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
 export function TitlePage() {
   const { mediaId = "" } = useParams();
   const location = useLocation();
@@ -113,12 +121,13 @@ export function TitlePage() {
     return (
       <div className="panel mx-auto max-w-xl p-8 text-center">
         <p className="text-destructive">{errorMessage(detail.error)}</p>
-        <Link to="/watchlist" className="button-secondary mt-5">← Back to watchlist</Link>
+        <Link to="/watchlist" className={cn(BACK_LINK_CLASS, "mt-5")}>← Back to watchlist</Link>
       </div>
     );
   }
 
   const item = detail.data;
+  const hasBackdrop = Boolean(item.backdropUrl);
   const watchlistItem = watchlist.data?.find((entry) => entry.mediaId === item.id);
 
   // Build breadcrumb items for the media detail page
@@ -140,34 +149,49 @@ export function TitlePage() {
     <article className="pb-14">
       <PageScrollProgress />
       {/* Motion Breadcrumb - positioned below fixed navbar (h-16 = 64px) with extra spacing */}
-      <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8 pt-20 pb-4">
+      <div className="mx-auto max-w-[1480px] px-4 pb-4 pt-20 sm:px-6 lg:px-8">
         <MotionBreadcrumb items={breadcrumbItems} maxVisibleItems={5} />
       </div>
 
-      <section className="relative isolate h-56 sm:h-72 md:h-80 overflow-hidden">
-        {item.backdropUrl && (
+      {hasBackdrop ? (
+        <section className="relative isolate h-44 overflow-hidden sm:h-64 md:h-72 lg:h-80">
           <img
-            src={item.backdropUrl}
+            src={item.backdropUrl ?? undefined}
             alt=""
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
-        <div className="relative mx-auto flex max-w-[1480px] h-full items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <Link
-            to="/watchlist"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-white transition hover:text-white"
-          >
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/35 to-black/25" />
+          <div className="relative mx-auto flex h-full max-w-[1480px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <Link to="/watchlist" className={BACK_LINK_CLASS}>
+              ← Back to watchlist
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <div className="mx-auto max-w-[1480px] px-4 pb-2 sm:px-6 lg:px-8">
+          <Link to="/watchlist" className={BACK_LINK_CLASS}>
             ← Back to watchlist
           </Link>
         </div>
-      </section>
+      )}
 
-      <div className="relative mx-auto grid max-w-[1480px] gap-8 px-4 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12 lg:px-8">
-        <div className="-mt-20 lg:-mt-24">
-          <TitleSidebar item={item} onWatchNow={() => setWatchNowOpen(true)} />
+      <div className="relative mx-auto max-w-[1480px] gap-8 px-4 sm:px-6 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12 lg:px-8">
+        <div className={cn("hidden lg:block", hasBackdrop ? "lg:-mt-24" : "lg:mt-0")}>
+          <TitleSidebar item={item} />
         </div>
-        <div className="min-w-0 pt-4 sm:pt-5">
+        <div className="min-w-0 pt-1 sm:pt-2 lg:col-start-2 lg:row-start-1 lg:pt-5">
+          {/* Mobile: poster overlaps the banner bottom edge, then the title,
+              engagement band, tabs, and info card follow in that order. */}
+          <div
+            className={cn(
+              "relative z-10 mb-4 lg:hidden",
+              hasBackdrop ? "-mt-12 sm:-mt-14" : "mt-0",
+            )}
+          >
+            <div className="w-[148px] sm:w-[180px]">
+              <TitleSidebarPoster item={item} />
+            </div>
+          </div>
           <MediaDetailsTabs
             item={item}
             watchlistItem={watchlistItem}
@@ -208,6 +232,7 @@ export function TitlePage() {
                 </div>
               </div>
             }
+            infoSlot={<TitleSidebarInfo item={item} />}
           />
         </div>
       </div>

@@ -43,6 +43,9 @@ export interface MediaDetailsTabsProps {
    * and the segmented tab bar — the Lead wires the engagement band here
    * (MediaActionsBar + MediaStarRating + CastAvatarGroup). */
   headerSlot?: ReactNode;
+  /** Optional mobile-only info panel rendered after the tab panel (desktop
+   * keeps the same content in the left sidebar column). */
+  infoSlot?: ReactNode;
 }
 
 interface SeasonsAccordionProps {
@@ -258,6 +261,7 @@ export function MediaDetailsTabs({
   item,
   watchlistItem,
   headerSlot,
+  infoSlot,
 }: MediaDetailsTabsProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const totalEpisodes = item.totalEpisodes;
@@ -390,11 +394,11 @@ export function MediaDetailsTabs({
         <div className="mt-6 min-w-0">{headerSlot}</div>
       )}
 
-      <div className="mt-8 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="mt-8 max-w-full">
         <div
           role="tablist"
           aria-label="Media details"
-          className="inline-flex w-max items-stretch gap-1 rounded-xl border border-border bg-card p-1"
+          className="grid w-full grid-cols-2 items-stretch gap-1 rounded-xl border border-border bg-card p-1 sm:inline-flex sm:w-max"
         >
           <AnimatedBackground
             defaultValue={activeTab}
@@ -411,7 +415,7 @@ export function MediaDetailsTabs({
                 aria-controls={`media-panel-${tab.id}`}
                 tabIndex={activeTab === tab.id ? 0 : -1}
                 data-id={tab.id}
-                className={`shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                className={`min-h-10 w-full shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors sm:w-auto sm:px-4 sm:text-sm ${
                   activeTab === tab.id
                     ? "text-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -789,6 +793,10 @@ export function MediaDetailsTabs({
           </div>
         )}
       </div>
+
+      {infoSlot !== undefined && (
+        <div className="mt-8 min-w-0 lg:hidden">{infoSlot}</div>
+      )}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { COUNTRIES } from "../lib/countries";
 import { errorMessage } from "../lib/format";
 import { supabase } from "../lib/supabase";
 import { AppCombobox } from "../components/ui/combobox";
+import { AppInput } from "../components/ui/app-input";
 import { MotionBreadcrumb } from "../components/ui/motion-breadcrumb";
 import { Settings as SettingsIcon } from "lucide-react";
 
@@ -33,17 +34,18 @@ function ProfileSettings({ profile }: { profile: ProfileDTO }) {
       <h2 className="text-lg font-bold">Profile & region</h2><p className="mt-1 text-xs text-muted-foreground">Your country controls regional watch provider availability.</p>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium leading-none">Display name</label>
-          <input
-            className="w-full h-10 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 px-3 py-2 text-sm leading-none text-zinc-900 dark:text-zinc-100 transition-colors focus:outline-none focus:ring-1 focus:ring-zinc-500 dark:focus:ring-zinc-400 focus:border-zinc-500 dark:focus:border-zinc-700"
+          <label htmlFor="settings-display-name" className="text-sm font-medium leading-none">Display name</label>
+          <AppInput
+            id="settings-display-name"
             maxLength={80}
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
           />
         </div>
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium leading-none">Country</label>
+          <label htmlFor="settings-country" className="text-sm font-medium leading-none">Country</label>
           <AppCombobox
+            id="settings-country"
             items={COUNTRIES.map(([code, name]) => ({ label: name, value: code }))}
             value={country || null}
             onValueChange={setCountry}

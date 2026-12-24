@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useProfile } from "../hooks/useProfile";
 import { ThemeProvider } from "../lib/theme";
 import { useAuth } from "../hooks/useAuth";
 import { AttributionFooter } from "./AttributionFooter";
 import { LoadingScreen } from "./LoadingScreen";
+import { AbhinayamLogo } from "./AbhinayamLogo";
 import { FloatingGlassmorphicNavbar } from "./ui/floating-glassmorphic-navbar";
 import { LiquidGlassExpandableSidebar } from "./ui/liquid-glass-expandable-sidebar";
+import ThemeSwitch from "./ui/theme-switch";
 import { Globe, Compass, Film, Tv, Sparkles, Bookmark, BarChart } from "lucide-react";
 
 const sidebarGroups = [
@@ -55,7 +57,8 @@ export function AppShell() {
     isMediaRoute(location.pathname) ||
     !isKnownAppRoute(location.pathname);
 
-  const showSidebar = location.pathname !== "/auth" && location.pathname !== "/onboarding";
+  const isOnboarding = location.pathname === "/onboarding";
+  const showSidebar = location.pathname !== "/auth" && !isOnboarding;
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Close the floating sidebar on Escape while it is open.
@@ -107,16 +110,41 @@ export function AppShell() {
   return (
     <ThemeProvider>
       <div className="app-background w-full max-w-full transition-colors duration-200">
-        {/* Floating Glassmorphic Navbar with Morphing Pill Indicator */}
-        <FloatingGlassmorphicNavbar
-          showSidebarTrigger={showSidebar}
-          onSidebarTriggerClick={handleSidebarTriggerClick}
-          sidebarOpen={sidebarOpen}
-          onNavigate={(href) => navigate(href)}
-        />
+        {isOnboarding ? (
+          /* Focused onboarding chrome: brand + theme switch only. */
+          <header className="fixed left-1/2 top-0 z-40 w-full max-w-[1480px] -translate-x-1/2 px-4 sm:px-6 lg:px-8">
+            <div className="flex h-16 items-center justify-between gap-3">
+              <NavLink
+                to="/"
+                className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-1 pointer-events-auto"
+                aria-label="Abhinayam home"
+              >
+                <AbhinayamLogo variant="icon" className="h-7 w-7" />
+                <span className="font-semibold text-lg tracking-tight">Abhinayam</span>
+              </NavLink>
+              <ThemeSwitch
+                variant="menu"
+                compact
+                themes={["auto", "dark", "light"]}
+                labels={["System", "Dark", "Light"]}
+                cookie="cineverse-theme"
+                attribute="data-theme"
+                className="shrink-0"
+              />
+            </div>
+          </header>
+        ) : (
+          /* Floating Glassmorphic Navbar with Morphing Pill Indicator */
+          <FloatingGlassmorphicNavbar
+            showSidebarTrigger={showSidebar}
+            onSidebarTriggerClick={handleSidebarTriggerClick}
+            sidebarOpen={sidebarOpen}
+            onNavigate={(href) => navigate(href)}
+          />
+        )}
 
         {/* Floating Sidebar Overlay - rendered at AppShell level for proper z-index stacking */}
-        {sidebarOpen && (
+        {sidebarOpen && showSidebar && (
           <>
             <div
               className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-sm"
@@ -155,8 +183,11 @@ export function AppShell() {
           </main>
         )}
         {/* Extra bottom clearance on the globe home keeps the attribution
-            links clear of the fixed bottom category dock. */}
-        <AttributionFooter className={location.pathname === "/" ? "pb-28" : undefined} />
+            links clear of the fixed bottom category dock. Onboarding keeps a
+            focused shell with no global footer. */}
+        {!isOnboarding && (
+          <AttributionFooter className={location.pathname === "/" ? "pb-28" : undefined} />
+        )}
       </div>
     </ThemeProvider>
   );

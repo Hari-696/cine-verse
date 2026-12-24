@@ -5,6 +5,7 @@ import { AppEmptyState } from "../components/app-empty-state";
 import { useUiPreferences } from "../store/ui";
 import { errorMessage } from "../lib/format";
 import { MotionBreadcrumb } from "../components/ui/motion-breadcrumb";
+import { PosterCardSkeleton } from "../components/ui/media-skeletons";
 import { Bookmark } from "lucide-react";
 
 export function WatchlistPage() {
@@ -58,13 +59,14 @@ export function WatchlistPage() {
       </div>
 
       {watchlist.isLoading ? (
-        <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-3.5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 justify-items-center">
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
-            <div key={item} className="max-w-[175px]">
-              <div className="aspect-[2/3] w-full animate-pulse rounded-lg bg-muted" />
-              <div className="mt-3 h-3 w-4/5 animate-pulse rounded bg-border" />
-              <div className="mt-2 h-2 w-3/5 animate-pulse rounded bg-muted" />
-            </div>
+        <div
+          className="grid grid-cols-2 justify-items-center gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-3.5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8"
+          role="status"
+          aria-busy="true"
+          aria-label="Loading watchlist"
+        >
+          {Array.from({ length: 8 }, (_, index) => (
+            <PosterCardSkeleton key={index} className="max-w-[175px]" />
           ))}
         </div>
       ) : watchlist.error ? (
@@ -75,7 +77,7 @@ export function WatchlistPage() {
             <AppEmptyState
               title="Your watchlist is empty"
               description="Use the search bar above, then hover over or focus a result poster and select + to add it with its priority and watch details."
-              onRetry={() => {}}
+              onRetry={() => void watchlist.refetch()}
             />
           )}
 

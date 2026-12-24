@@ -25,6 +25,7 @@ export interface AppComboboxProps {
   searchable?: boolean;
   disabled?: boolean;
   ariaLabel?: string;
+  id?: string;
   className?: string;
 }
 
@@ -39,6 +40,7 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
       searchable = true,
       disabled = false,
       ariaLabel,
+      id,
       className,
     },
     ref,
@@ -91,6 +93,7 @@ export const AppCombobox = forwardRef<HTMLSpanElement, AppComboboxProps>(
         >
           {/* Closed trigger matches the .field text input exactly: same height, padding, border, radius, and surface */}
           <Trigger
+            id={id}
             disabled={disabled}
             aria-label={ariaLabel}
             className={cn(

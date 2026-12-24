@@ -170,9 +170,9 @@ export function WatchNowDialog({ detail, open, onOpenChange }: WatchNowDialogPro
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85dvh] flex-col gap-0 p-0 sm:max-h-[min(640px,80vh)] sm:max-w-lg [&>button:last-child]:top-3.5">
+      <DialogContent className="flex max-h-[85dvh] flex-col gap-0 p-0 sm:max-h-[min(640px,80vh)] sm:max-w-lg [&>button:last-child]:right-2 [&>button:last-child]:top-2">
         <DialogHeader className="contents space-y-0 text-left">
-          <DialogTitle className="border-b px-6 py-4 text-base">
+          <DialogTitle className="border-b px-6 py-4 pr-14 text-base">
             <span className="block text-[11px] font-bold uppercase leading-none tracking-[0.2em] text-muted-foreground">
               Watch now
             </span>

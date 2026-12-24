@@ -138,7 +138,7 @@ export function FloatingGlassmorphicNavbar({
           {showSidebarTrigger && !sidebarOpen && (
             <button
               type="button"
-              className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
               aria-label="Open navigation"
               aria-expanded={sidebarOpen}
               onClick={onSidebarTriggerClick}
@@ -150,7 +150,7 @@ export function FloatingGlassmorphicNavbar({
           {/* Brand Logo */}
           <NavLink
             to="/"
-            className="relative flex shrink-0 items-center z-10 pointer-events-auto"
+            className="relative flex min-h-11 shrink-0 items-center z-10 pointer-events-auto"
             aria-label="Abhinayam home"
             onClick={() => handleNavClick("/")}
           >
@@ -173,7 +173,7 @@ export function FloatingGlassmorphicNavbar({
                 to={item.href}
                 className={({ isActive }) =>
                   cn(
-                    "relative flex h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-200",
+                    "relative flex h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-200",
                     "text-muted-foreground hover:text-foreground",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                     isActive && "text-foreground"
@@ -209,7 +209,7 @@ export function FloatingGlassmorphicNavbar({
             {/* Mobile Menu Button */}
             <button
               type="button"
-              className="button-ghost shrink-0 lg:hidden"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground lg:hidden"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

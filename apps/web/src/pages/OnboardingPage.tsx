@@ -14,8 +14,8 @@ import { useProfile, useRankSettings, useStreamingProviders, useUpdateProfile, u
 import { COUNTRIES } from "../lib/countries";
 import { errorMessage } from "../lib/format";
 import { supabase } from "../lib/supabase";
-import { AbhinayamLogo } from "../components/AbhinayamLogo";
 import { AppCombobox } from "../components/ui/combobox";
+import { AppInput } from "../components/ui/app-input";
 import { LiquidButton } from "../components/ui/liquid-glass-button";
 
 function initialDecay(settings: RankSettingDTO[]): RankDecayValues {
@@ -88,19 +88,20 @@ function OnboardingForm({
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium leading-none">Display name</label>
-            <input
-              className="w-full h-10 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 px-3 py-2 text-sm leading-none text-zinc-900 dark:text-zinc-100 transition-colors focus:outline-none focus:ring-1 focus:ring-zinc-500 dark:focus:ring-zinc-400 focus:border-zinc-500 dark:focus:border-zinc-700"
+            <label htmlFor="onboarding-display-name" className="text-sm font-medium leading-none">Display name</label>
+            <AppInput
+              id="onboarding-display-name"
               value={displayName}
               maxLength={80}
               onChange={(event) => setDisplayName(event.target.value)}
             />
           </div>
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium leading-none">
+            <label htmlFor="onboarding-country" className="text-sm font-medium leading-none">
               Country <span className="text-destructive">*</span>
             </label>
             <AppCombobox
+              id="onboarding-country"
               items={COUNTRIES.map(([code, name]) => ({ label: name, value: code }))}
               value={country || null}
               onValueChange={setCountry}
@@ -148,7 +149,7 @@ function OnboardingForm({
         <RankSettingsFields values={decay} disabled={pending} onChange={(rank: DecayRank, days: number) => setDecay((current) => ({ ...current, [rank]: days }))} />
       </section>
 
-      {error && <p className="rounded-xl border border-rose-400/20 bg-rose-400/8 p-3 text-sm text-rose-200" role="alert">{error}</p>}
+      {error && <p className="rounded-xl border border-rose-500/30 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-400/25 dark:bg-rose-400/10 dark:text-rose-200" role="alert">{error}</p>}
       <div className="flex flex-col-reverse items-center justify-between gap-3 sm:flex-row">
         <p className="text-center text-xs text-muted-foreground sm:text-left">You can change all of these preferences later.</p>
         <LiquidButton
@@ -169,17 +170,16 @@ export function OnboardingPage() {
   const settings = useRankSettings();
   const providers = useUserProviders();
   if (profile.isLoading || settings.isLoading || providers.isLoading) {
-    return <div className="app-background min-h-screen flex items-center justify-center text-sm text-muted-foreground">Preparing your preferences…</div>;
+    return <div className="flex items-center justify-center py-24 text-sm text-muted-foreground">Preparing your preferences…</div>;
   }
   // If no profile data yet, show the form with empty defaults instead of blank screen
   if (profile.error || settings.error || providers.error || !profile.data) {
     // Still render the form with empty state; the form will handle the missing data
     // But we need to provide default values to prevent blank screen
     return (
-      <div className="app-background min-h-screen py-8 sm:py-12">
+      <div className="py-8 sm:py-12">
         <main className="mx-auto max-w-3xl px-4 sm:px-6">
           <div className="mb-9">
-            <div className="mb-7 flex items-center"><AbhinayamLogo variant="full" className="h-8 w-auto" /></div>
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-cyan">A quick first orbit</p>
             <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Tune your universe.</h1>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">Three small choices now make discovery and watch provider information more useful from day one.</p>
@@ -191,10 +191,9 @@ export function OnboardingPage() {
   }
 
   return (
-    <div className="app-background min-h-screen py-8 sm:py-12">
+    <div className="py-8 sm:py-12">
       <main className="mx-auto max-w-3xl px-4 sm:px-6">
         <div className="mb-9">
-          <div className="mb-7 flex items-center"><AbhinayamLogo variant="full" className="h-8 w-auto" /></div>
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-cyan">A quick first orbit</p>
           <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Tune your universe.</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">Three small choices now make discovery and watch provider information more useful from day one.</p>

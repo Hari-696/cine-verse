@@ -22,13 +22,18 @@ export function RankSettingsFields({
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {DECAY_RANKS.map((rank) => (
-        <label key={rank} className="rounded-xl border border-line bg-[#0d101b] p-4">
+        <label
+          key={rank}
+          htmlFor={`rank-decay-${rank}`}
+          className="rounded-xl border border-line bg-[#0d101b] p-4"
+        >
           <span className="mb-3 flex items-center justify-between gap-2">
             <RankBadge rank={rank} compact />
             <span className="text-xs font-medium text-soft">{RANK_LABELS[rank]}</span>
           </span>
           <span className="flex items-center gap-2">
             <AppInput
+              id={`rank-decay-${rank}`}
               type="number"
               min={MIN_DECAY_DAYS}
               max={MAX_DECAY_DAYS}

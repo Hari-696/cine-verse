@@ -290,7 +290,14 @@ img, video, iframe, canvas, svg {
 .field::placeholder { color: var(--muted-foreground); }
 .field:focus { border-color: var(--ring); box-shadow: 0 0 0 3px oklch(from var(--ring) l c h / 15%); }
 .field:disabled { opacity: 0.6; }
-select.field { appearance: auto; }
+
+/* Navbar/menu theme switch triggers use the same 44px touch target as the
+   surrounding icon controls. The scoped selector outranks the component's own
+   data-sb-scope rule without editing the vendored theme-switch source. */
+.sb-theme-switch[data-sb-scope] .trigger[part="button"] {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+}
 
 .button-primary {
   display: inline-flex;
