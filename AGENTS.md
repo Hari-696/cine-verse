@@ -164,6 +164,34 @@ npx pnpm test
 
 ## Full Automation & Skill Usage
 
+- **Manual-only daily testing (no cron/schedule).** All automation is manual-only — there are no `schedule:`/`cron:` triggers in GitHub Actions (CI runs only on `workflow_dispatch`) and no timer/interval scheduling in local automation scripts. Expose a single clean manual entry point:
+  - `/daily-test` slash command (`.opencode/commands/daily-test.md`) — run the full daily test suite on demand when you start your day.
+  - `pnpm test:daily` — runs the cross-browser E2E verification (`apps/web/scripts/e2e-verify.mjs`) against `E2E_URL` (default `http://localhost:5173`, override for production).
+
+- **Skills wired into every daily test run.** Before any QA pass, load all relevant testing/QA/taste skills so each run evaluates both functional correctness and visual/UI taste across light/dark themes and desktop/mobile viewports:
+  - `playwright-automation` — production-grade Playwright E2E (user-facing locators, auto-waiting, no `waitForTimeout`)
+  - `accessibility` / `accessibility-testing` — WCAG 2.1 AA, keyboard nav, ARIA, focus management
+  - `ui-styling` — Tailwind/shadcn design tokens, light/dark contrast, responsive layout
+  - `visual-testing` — screenshot baselines, visual regression
+  - `ui-research` — UI pattern reference
+  - `emil-design-eng` — UI polish & motion decisions
+  - `agentic-browser-testing` — goal-driven browser exploration
+  - `qa-start` / `qa-project-context` — QA context & strategy
+  - `ui-design` — accessible UI components & states
+  - `web-typography` — readable font sizes & contrast
+  - `color-theory` — WCAG contrast requirements
+
+- **Daily test coverage (full baseline).** A green run covers:
+  - `/` (Globe, polaroids, starfield, server-backed filters & trending)
+  - `/browse` (Trending, AniList anime, type/genre/sort/platform filters & reset)
+  - Global CMDK (`Ctrl+K`, live `media-search`, keyboard nav, theme toggle)
+  - `/media/:id` (metadata, streaming links, trailer/layout, MotionBreadcrumb, back-navigation)
+  - `/analytics` (TiltGlowCards)
+  - `/watchlist` & `/settings` (`AppCombobox`, auth-gated route behavior / authenticated test if test credentials or local seed session are available)
+  - Code-split route transitions (0 console/chunk errors) + `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`
+
+- **Exit criteria.** A green run = 0 build/typecheck/lint/test errors AND all E2E checks PASS. Any PARTIAL/FAIL result flags remaining gaps (e.g., auth-gated routes if no test session exists) for follow-up.
+
 - **Automated commit, deploy, and push.** After passing `pnpm build`, `pnpm typecheck`, `pnpm lint`, and `pnpm test` (0 errors), automatically:
   1. Commit all intended changes with a clear conventional commit message (e.g. `feat(web): ...`, `fix(web): ...`, `perf(web): ...`).
   2. Deploy any modified Supabase Edge Functions under `supabase/functions/` using `supabase functions deploy <fn>` (with `--yes` to skip the agent-mode confirmation prompt).
