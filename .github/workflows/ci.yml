@@ -1,10 +1,7 @@
-name: CI
+name: Daily Test (Manual)
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 jobs:
   ci:
@@ -37,3 +34,6 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Run manual daily E2E verification
+        run: pnpm test:e2e
