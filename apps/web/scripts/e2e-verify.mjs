@@ -9,7 +9,47 @@
 
 import { chromium, firefox } from "playwright";
 import { performance } from "node:perf_hooks";
-import { existsSync } from "node:fs";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const { existsSync } = fs;
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
+
+/** Parse a .env.local file into a key/value map (no shell expansion, no
+ *  printing of values — credentials stay out of logs). */
+function loadEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) return {};
+  const env = {};
+  for (const rawLine of fs.readFileSync(filePath, "utf8").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eq = line.indexOf("=");
+    if (eq === -1) continue;
+    const key = line.slice(0, eq).trim();
+    let value = line.slice(eq + 1).trim();
+    if (
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'")))
+    ) {
+      value = value.slice(1, -1);
+    }
+    env[key] = value;
+  }
+  return env;
+}
+
+// Load E2E credentials from .env.local without printing them. Process env
+// takes precedence; repo-root .env.local overrides apps/web/.env.local.
+const repoDotEnvLocal = loadEnvFile(path.resolve(REPO_ROOT, ".env.local"));
+const webDotEnvLocal = loadEnvFile(path.resolve(REPO_ROOT, "apps/web", ".env.local"));
+for (const [key, value] of Object.entries({ ...webDotEnvLocal, ...repoDotEnvLocal })) {
+  if (!(key in process.env)) {
+    process.env[key] = value;
+  }
+}
 
 const E2E_URL = process.env.E2E_URL || "http://localhost:5173";
 const TIMEOUT = 120_000;
@@ -185,30 +225,98 @@ async function ensureAuthenticated(page) {
     return false;
   }
   try {
-    await page.goto(`${E2E_URL}/auth`, { waitUntil: "domcontentloaded", timeout: 60_000 });
+    // Clear all site cookies/storage so /auth shows the sign-in form
+    // instead of redirecting to /onboarding or /watchlist.
+    await page.context().clearCookies();
+    await page.evaluate(() => {
+      localStorage.clear();
+      sessionStorage.clear();
+    });
+    await page.goto(`${E2E_URL}/auth`, {
+      waitUntil: "domcontentloaded",
+      timeout: 60_000,
+    });
     await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(1500);
+    console.log(`  [DEBUG] auth url: ${page.url()}`);
+    console.log(`  [DEBUG] auth title: ${await page.title()}`);
+    // Wait for the sign-in form to render (AuthPrimitives may mount asynchronously).
+    await page.waitForSelector('input[type="email"], input[name="email"]', {
+      timeout: 15_000,
+      state: "visible",
+    });
     const emailInput = page.locator('input[type="email"], input[name="email"]').first();
     const passwordInput = page.locator('input[type="password"]').first();
+    const emailCount = await emailInput.count();
+    const passwordCount = await passwordInput.count();
+    console.log(`  [DEBUG] email inputs: ${emailCount}, password inputs: ${passwordCount}`);
     if ((await emailInput.count()) === 0 || (await passwordInput.count()) === 0) {
       console.log(`  [WARN] Auth page has no email/password inputs — cannot sign in.`);
       return false;
     }
     await emailInput.fill(E2E_TEST_EMAIL);
     await passwordInput.fill(E2E_TEST_PASSWORD);
-    const signInBtn = page.locator('button[type="submit"], button:has-text("Sign in"), button:has-text("Sign In")').first();
-    if ((await signInBtn.count()) === 0) {
-      console.log(`  [WARN] No sign-in button found — cannot sign in.`);
-      return false;
-    }
-    await signInBtn.click();
+    await page.waitForTimeout(500);
+    // AuthPrimitives submit button is type="button", so press Enter on the
+    // password field to trigger the form's onSubmit handler.
+    await passwordInput.press("Enter");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1000);
-    const onDashboard = page.url().includes("/watchlist") || page.url().includes("/onboarding");
+    console.log(`  [DEBUG] after sign-in url: ${page.url()}`);
+    const afterSignInUrl = page.url();
+    // If sign-in lands on /onboarding, complete onboarding (display name +
+    // country) so we reach /watchlist or /settings.
+    if (afterSignInUrl.includes("/onboarding")) {
+      console.log(`  [DEBUG] onboarding required; completing onboarding flow.`);
+      // Wait for onboarding form to fully mount
+      await page.waitForTimeout(1500);
+      // Fill display name
+      const displayNameInput = page.locator('input[placeholder*="What should we call you"], input[name="displayName"], input[id*="display"]').first();
+      if ((await displayNameInput.count()) > 0) {
+        await displayNameInput.waitFor({ state: "visible", timeout: 10_000 });
+        await displayNameInput.fill("E2E Tester");
+      }
+      // Select a country from the combobox - type to filter, then select
+      const countryInput = page.locator('input[placeholder*="Select your country"], input[id*="country"]').first();
+      if ((await countryInput.count()) > 0) {
+        await countryInput.waitFor({ state: "visible", timeout: 10_000 });
+        await countryInput.click();
+        await page.waitForTimeout(300);
+        // Type to filter options
+        await countryInput.type("United States", { delay: 30 });
+        await page.waitForTimeout(500);
+        // Select US from the dropdown options
+        const usOption = page.getByRole("option", { name: /United States/ }).first();
+        if ((await usOption.count()) > 0) {
+          await usOption.click();
+        } else {
+          // Press Enter to select the first filtered option
+          await countryInput.press("Enter");
+        }
+        await page.waitForTimeout(500);
+      }
+      // Click the submit button to complete onboarding
+      const submitBtn = page.locator('button[type="submit"], button:has-text("Enter Abhinayam"), button:has-text("Build your watchlist"), button:has-text("Complete onboarding")').first();
+      console.log(`  [DEBUG] submitBtn count: ${await submitBtn.count()}`);
+      await submitBtn.waitFor({ state: "visible", timeout: 10_000 });
+      await submitBtn.click();
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(1000);
+      console.log(`  [DEBUG] after onboarding submit url: ${page.url()}`);
+      // Check for error messages
+      const errorMsg = page.locator('role="alert"').first();
+      if ((await errorMsg.count()) > 0) {
+        console.log(`  [DEBUG] onboarding error: ${await errorMsg.textContent()}`);
+      }
+    }
+    const finalUrl = page.url();
+    console.log(`  [DEBUG] final url: ${finalUrl}`);
+    const onDashboard = finalUrl.includes("/watchlist") || finalUrl.includes("/settings") || finalUrl.includes("/dashboard");
     if (onDashboard) {
       console.log(`  [INFO] Authenticated session established for ${E2E_TEST_EMAIL}.`);
       return true;
     }
-    console.log(`  [WARN] Sign-in did not redirect to dashboard (url=${page.url()}).`);
+    console.log(`  [WARN] Sign-in did not redirect to dashboard (url=${finalUrl}).`);
     return false;
   } catch (err) {
     console.log(`  [WARN] Auth sign-in failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -216,7 +324,12 @@ async function ensureAuthenticated(page) {
   }
 }
 
-// Card links rendered by BrowsePage point at `/media/<ref>`.
+
+
+
+
+
+// Card links rendered by BrowsePage point at `/media/`.
 const CARD_LINK = 'a[href^="/media/"]';
 
 // ── Test suite (runs against a single page/browser) ─────────────────
@@ -487,15 +600,11 @@ async function runSuite(page, browserName) {
           platformsAbove = platformsBox.y + platformsBox.height <= trendingBox.y;
         }
       }
-      // Count visible platform logos (img OR svg inside platform buttons).
-      // On production, provider logos may be inline <svg> fallbacks when the
-      // TMDB logo URL isn't available; both count as valid logos.
+      // Count logos: each button must have either an  or an <svg>.
       // Every  logo that is present must have actually loaded
       // (complete && naturalWidth > 0) so a 404/invalid logo URL fails.
       const platformButtons = page.locator('[aria-label="Browse filters"] button');
       const buttonCount = await platformButtons.count();
-
-      // Count logos: each button must have either an  or an <svg>.
       let logoCount = 0;
       let totalImgCount = 0;
       let loadedImgCount = 0;
@@ -505,7 +614,6 @@ async function runSuite(page, browserName) {
         const hasSvg = (await btn.locator('svg:not([hidden])').count()) > 0;
         if (hasImg || hasSvg) logoCount++;
       }
-
       // Wait for every platform logo image to finish loading so we don't
       // flake on images still fetching from the TMDB CDN.
       const platformImgs = page.locator('[aria-label="Browse filters"] img:not([hidden])');
