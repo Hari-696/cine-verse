@@ -371,7 +371,7 @@ export async function searchAniList(
 }
 
 /** Fetch trending/popular anime from AniList (used for the anime shelf). */
-export async function trendingAniList(opts?: {
+export function trendingAniList(opts?: {
   page?: number;
   perPage?: number;
   genre?: string[];

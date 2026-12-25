@@ -295,7 +295,7 @@ async function addAniListDots(
   limit: number | null,
   seen: Set<string>,
   dots: GlobeDot[],
-  filters?: GlobeFilterParams,
+  _filters?: GlobeFilterParams,
 ): Promise<void> {
   if (category !== "all" && category !== "anime") return;
   if (limit !== null && dots.length >= limit) return;

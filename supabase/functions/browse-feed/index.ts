@@ -91,8 +91,7 @@ async function fetchWatchProviders(): Promise<Map<number, string>> {
       /* Fall back to empty map; provider logos fall back to inline SVGs. */
     }
 
-    const results =
-      (body?.results as Array<Record<string, unknown>>) ?? [];
+    const results = (body?.results as Array<Record<string, unknown>>) ?? [];
     for (const provider of results) {
       const id = provider.provider_id;
       const logoPath = provider.logo_path;
@@ -322,9 +321,7 @@ function toAniListItem(item: TrendingAnimeItem): TrendingItem {
     title: item.title?.english ?? item.title?.romaji ?? item.title?.native ?? null,
     posterUrl: item.coverImage?.extraLarge ?? item.coverImage?.large ?? null,
     year: item.startDate?.year ?? null,
-    rating: typeof item.averageScore === "number"
-      ? item.averageScore / 10
-      : null,
+    rating: typeof item.averageScore === "number" ? item.averageScore / 10 : null,
     kind: "anime",
     country: item.countryOfOrigin ?? null,
     source: "anilist",
@@ -416,7 +413,9 @@ Deno.serve(async (request) => {
       try {
         const animeResult = await fetchAnimeTrending(genre);
         anime = animeResult.items
-          .filter((item) => Boolean(item.coverImage?.extraLarge || item.coverImage?.large))
+          .filter((item) =>
+            Boolean(item.coverImage?.extraLarge || item.coverImage?.large)
+          )
           .slice(0, 20)
           .map((item) => toAniListItem(item));
       } catch (error) {
@@ -432,8 +431,9 @@ Deno.serve(async (request) => {
       }
     } else {
       /* ── Movies / Series / All: TMDB trending or discovery ───────────── */
-      const kinds: ("movie" | "tv")[] =
-        type === "all" ? ["movie", "tv"] : [type as "movie" | "tv"];
+      const kinds: ("movie" | "tv")[] = type === "all"
+        ? ["movie", "tv"]
+        : [type as "movie" | "tv"];
 
       for (const kind of kinds) {
         let result;
@@ -465,7 +465,9 @@ Deno.serve(async (request) => {
         try {
           const animeResult = await fetchAnimeTrending(genre);
           anime = animeResult.items
-            .filter((item) => Boolean(item.coverImage?.extraLarge || item.coverImage?.large))
+            .filter((item) =>
+              Boolean(item.coverImage?.extraLarge || item.coverImage?.large)
+            )
             .slice(0, 20)
             .map((item) => toAniListItem(item));
         } catch (error) {

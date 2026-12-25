@@ -201,6 +201,12 @@ npx pnpm test
 - Assertions cover the globe homepage (starfield/Aurora DOM, WebGL canvas, polaroid overlap, sidebar trigger/overlay + Escape, globe filter drawer with >50 countries), `/onboarding` body length, `/browse` (browse-feed 200, single `aria-label="Abhinayam home"` header, platforms above Trending Now with loaded logos, Top Anime distinct from Trending Now, platform filter `?platform=`, theme switch toggle/restore), navbar items/routes, motion breadcrumb on `/media/:id`, and `/auth` sidebar hidden.
 - External Supabase network-connectivity checks are reported as non-fatal `[WARN]` (they depend on remote Edge Function availability); DOM/navigation assertions are hard failures.
 
+### Day 5 — Global Command Menu (CMDK) (`apps/web/src/components/ui/command-menu.tsx` + `apps/web/src/components/search/GlobalCommandMenu.tsx`)
+- Base component `CommandMenu` with `CommandMenuItem`, `Kbd`, `SearchIcon`, `SparklesIcon`, and `useCommandShortcut` exported from `command-menu.tsx`. Portals to `document.body`, renders a `role="dialog"` panel with `aria-modal`, fuzzy subsequence scoring (`fuzzyScore`), matched-char highlighting (`highlightMatch`), keyboard navigation (`↑/↓/Home/End/Enter/Esc`), focus trap + restoration on close, and `prefers-reduced-motion` support (no entrance animation when enabled).
+- `CommandMenu` accepts optional `onQueryChange(query)` (fires on every input change so the parent can trigger debounced live search) and `isLoading` (shows a subtle inline loading indicator in the search bar).
+- `GlobalCommandMenu` mounts once globally in `AppShell` so `Ctrl+K` (Windows/Linux) / `⌘K` (macOS) toggles it from any route via `useCommandShortcut`. The Floating Navbar's `SearchPalette` focus handler calls `onOpenCommandMenu()` to open it as well. Items: live Media Results (debounced ~250ms via `media-search` Edge Function, title + media-type/year description, navigates to `/media/:id`), Navigation links (Globe `/`, Browse `/browse`, Watchlist `/watchlist`, Analytics `/analytics`, Settings `/settings`), and a Theme toggle action (uses `useTheme().toggleTheme()` so it persists via cookie). No placeholder "Ask AI" row is rendered (`showAskAI` omitted).
+- Full Light/Dark contrast uses the app's design tokens: glass/popover surface (`bg-card` / `dark:bg-zinc-950`), crisp border (`border-border` / `dark:border-zinc-800`), readable muted text (`text-muted-foreground` / `dark:text-zinc-400`).
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

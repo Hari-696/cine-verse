@@ -28,6 +28,8 @@ interface FloatingGlassmorphicNavbarProps {
   sidebarOpen?: boolean;
   /** Callback when navigation occurs */
   onNavigate?: (href: string) => void;
+  /** Callback to open the global command menu (Ctrl+K / ⌘K) */
+  onOpenCommandMenu?: () => void;
 }
 
 export function FloatingGlassmorphicNavbar({

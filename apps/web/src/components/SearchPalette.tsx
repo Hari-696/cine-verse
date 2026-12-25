@@ -113,7 +113,9 @@ function SearchResult({ item, close }: { item: MediaSummaryDTO; close: () => voi
   );
 }
 
-export function SearchPalette() {
+export function SearchPalette({
+  onOpenCommandMenu,
+}: { onOpenCommandMenu?: () => void } = {}) {
   const [input, setInput] = useState("");
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
@@ -163,7 +165,10 @@ export function SearchPalette() {
           aria-expanded={open && debouncedQuery.length >= 2}
           aria-controls="media-search-results"
           autoComplete="off"
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            setOpen(false);
+            onOpenCommandMenu?.();
+          }}
           onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
           onChange={(event) => {
             setInput(event.target.value);

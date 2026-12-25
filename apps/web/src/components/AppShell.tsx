@@ -10,6 +10,8 @@ import { FloatingGlassmorphicNavbar } from "./ui/floating-glassmorphic-navbar";
 import { LiquidGlassExpandableSidebar } from "./ui/liquid-glass-expandable-sidebar";
 import ThemeSwitch from "./ui/theme-switch";
 import { Globe, Compass, Film, Tv, Sparkles, Bookmark, BarChart } from "lucide-react";
+import { GlobalCommandMenu } from "./search/GlobalCommandMenu";
+import { useCommandShortcut } from "./ui/command-menu";
 
 const sidebarGroups = [
   {
@@ -49,6 +51,17 @@ export function AppShell() {
   const { session } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Global command menu state (Ctrl+K / ⌘K).
+  const [commandMenuOpen, setCommandMenuOpen] = useState(false);
+
+  const handleOpenCommandMenu = () => setCommandMenuOpen(true);
+  const handleCloseCommandMenu = () => setCommandMenuOpen(false);
+
+  // Global Ctrl+K / ⌘K shortcut to toggle the command menu.
+  useCommandShortcut({
+    onToggle: handleOpenCommandMenu,
+  });
 
   // Unknown routes render the 404 page publicly instead of being redirected
   // into onboarding by the profile-completeness gate.
@@ -140,6 +153,7 @@ export function AppShell() {
             onSidebarTriggerClick={handleSidebarTriggerClick}
             sidebarOpen={sidebarOpen}
             onNavigate={(href) => navigate(href)}
+            onOpenCommandMenu={handleOpenCommandMenu}
           />
         )}
 
@@ -187,6 +201,16 @@ export function AppShell() {
             focused shell with no global footer. */}
         {!isOnboarding && (
           <AttributionFooter className={location.pathname === "/" ? "pb-28" : undefined} />
+        )}
+
+        {/* Global command menu — mounted once here so it lives above all route
+            content and portals to document.body. Ctrl+K / ⌘K toggles it from
+            any route; search triggers in the navbar/sidebar open it as well. */}
+        {commandMenuOpen && (
+          <GlobalCommandMenu
+            open={commandMenuOpen}
+            onClose={handleCloseCommandMenu}
+          />
         )}
       </div>
     </ThemeProvider>
