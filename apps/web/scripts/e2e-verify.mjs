@@ -1152,6 +1152,93 @@ async function runSuite(page, browserName) {
     record(`[${browserName}] /browse: Featured Spotlight TiltCascadeCarousel visible with >= 5 slides and Next button advances active slide`, pass, msg);
   }
 
+  // 3m. Scry expanding search bar on /browse — expands on click, accepts input,
+  //     closes on Escape, and has zero horizontal overflow at 375px in Light & Dark themes.
+  {
+    let pass = false;
+    let msg = "";
+    const originalViewport = page.viewportSize() || { width: 1280, height: 800 };
+    try {
+      await page.goto(`${E2E_URL}/browse`, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForLoadState("networkidle");
+
+      const scryTrigger = page.getByRole("button", { name: "Filter browse titles" });
+      await scryTrigger.waitFor({ state: "visible", timeout: 15_000 });
+      const initiallyCollapsed = (await scryTrigger.getAttribute("aria-expanded")) === "false";
+
+      await scryTrigger.click();
+      const openButton = page.getByRole("button", { name: "Close search" });
+      await openButton.waitFor({ state: "visible", timeout: 5_000 });
+      const expanded = (await openButton.getAttribute("aria-expanded")) === "true";
+
+      const scryInput = page.locator(".scry-root input[type='search']").first();
+      await scryInput.waitFor({ state: "visible", timeout: 10_000 });
+      await scryInput.fill("Dune");
+      const acceptedInput = (await scryInput.inputValue()) === "Dune";
+
+      // Escape clears text first, then closes.
+      await scryInput.press("Escape");
+      const clearedText = (await scryInput.inputValue()) === "";
+      await scryInput.press("Escape");
+      const closedOnEscape = (await scryTrigger.getAttribute("aria-expanded")) === "false";
+
+      // Check 375px mobile viewport overflow in both dark and light themes.
+      await page.setViewportSize({ width: 375, height: 812 });
+      const originalTheme = await page.evaluate(() => {
+        const html = document.documentElement;
+        return html.classList.contains("light") ? "light" : "dark";
+      });
+
+      const checkNoOverflow = async (themeName) => {
+        await page.evaluate((t) => {
+          const html = document.documentElement;
+          html.classList.toggle("dark", t === "dark");
+          html.classList.toggle("light", t === "light");
+          html.setAttribute("data-theme", t);
+        }, themeName);
+        const collapsedOk = await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        );
+        await scryTrigger.click();
+        const expandedOk = await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        );
+        await page.getByRole("button", { name: "Close search" }).click();
+        return collapsedOk && expandedOk;
+      };
+
+      const darkNoOverflow = await checkNoOverflow("dark");
+      const lightNoOverflow = await checkNoOverflow("light");
+
+      // Restore original theme and desktop viewport.
+      await page.evaluate((t) => {
+        const html = document.documentElement;
+        html.classList.toggle("dark", t === "dark");
+        html.classList.toggle("light", t === "light");
+        html.setAttribute("data-theme", t);
+      }, originalTheme);
+      await page.setViewportSize(originalViewport);
+
+      pass =
+        initiallyCollapsed &&
+        expanded &&
+        acceptedInput &&
+        clearedText &&
+        closedOnEscape &&
+        darkNoOverflow &&
+        lightNoOverflow;
+      msg = `collapsed=${initiallyCollapsed}, expanded=${expanded}, input=${acceptedInput}, cleared=${clearedText}, closed=${closedOnEscape}, dark375Ok=${darkNoOverflow}, light375Ok=${lightNoOverflow}`;
+    } catch (err) {
+      await page.setViewportSize(originalViewport).catch(() => {});
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(
+      `[${browserName}] /browse: ScrySearch expands, accepts input, clears/closes via Escape, zero overflow at 375px (Light & Dark)`,
+      pass,
+      msg,
+    );
+  }
+
   // ==================================================================
   // TEST 6: /analytics — TiltGlowCard metric cards render with non-zero bounding boxes
   // ==================================================================
@@ -1314,12 +1401,36 @@ async function runSuite(page, browserName) {
           rendersContent = false;
         }
 
+        // Scry expanding search bar on /watchlist (when authenticated).
+        let scryWatchlistOk = false;
+        const originalViewport = page.viewportSize() || { width: 1280, height: 800 };
+        try {
+          const scryTrigger = page.getByRole("button", { name: "Filter watchlist" });
+          await scryTrigger.waitFor({ state: "visible", timeout: 10_000 });
+          await scryTrigger.click();
+          const scryInput = page.locator(".scry-root input[type='search']").first();
+          await scryInput.waitFor({ state: "visible", timeout: 5_000 });
+          await scryInput.fill("Test");
+          const inputOk = (await scryInput.inputValue()) === "Test";
+          await page.setViewportSize({ width: 375, height: 812 });
+          const noOverflow375 = await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          );
+          await scryInput.press("Escape");
+          await scryInput.press("Escape");
+          await page.setViewportSize(originalViewport);
+          scryWatchlistOk = inputOk && noOverflow375;
+        } catch {
+          await page.setViewportSize(originalViewport).catch(() => {});
+          scryWatchlistOk = false;
+        }
+
         // No console errors from watchlist mutations (basic add/update/remove path).
-        const pass = notRedirected && pillVisible && rendersContent;
+        const pass = notRedirected && pillVisible && rendersContent && scryWatchlistOk;
         record(
-          `[${browserName}] /watchlist: authenticated route loads, pill aligns, renders content`,
+          `[${browserName}] /watchlist: authenticated route loads, pill aligns, renders content, ScrySearch works with zero 375px overflow`,
           pass,
-          `notRedirected=${notRedirected}, pillVisible=${pillVisible}, rendersContent=${rendersContent}`
+          `notRedirected=${notRedirected}, pillVisible=${pillVisible}, rendersContent=${rendersContent}, scryWatchlistOk=${scryWatchlistOk}`
         );
       } catch (err) {
         record(

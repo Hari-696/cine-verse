@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { TiltCascadeCarousel } from "../components/ui/tilt-cascade-carousel";
 import { X } from "lucide-react";
 import { AppCombobox } from "../components/ui/combobox";
+import ScrySearch, { CINE_SCRY_SKINS } from "../components/ui/scry-flip-search-bar";
+import { useTheme } from "../lib/theme";
 
 interface TrendingItem {
   id: number;
@@ -166,6 +168,7 @@ function fetchBrowseFeed(params: {
 }
 
 export function BrowsePage() {
+  const { theme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
   const [items, setItems] = useState<TrendingItem[]>([]);
@@ -178,6 +181,18 @@ export function BrowsePage() {
   const urlType = search.get("type") as BrowseType | null;
   const urlGenre = search.get("genre") ?? null;
   const urlSort = search.get("sort") as BrowseSort | null;
+  const urlQuery = search.get("q") ?? "";
+
+  const [searchQuery, setSearchQuery] = useState(urlQuery);
+  const [debouncedSearch, setDebouncedSearch] = useState(urlQuery);
+  const [scryResetKey, setScryResetKey] = useState(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const type = urlType ?? "all";
   const genre = urlGenre;
@@ -226,9 +241,14 @@ export function BrowsePage() {
     window.scrollTo(0, 0);
   }, [urlPlatform, type, genre, sort]);
 
-  const animeItems = items.filter((item) => item.kind === "anime");
-  const otherItems = items.filter((item) => item.kind !== "anime");
-  const filteredByType = type === "all" ? items : items.filter((item) => item.kind === type);
+  const normalizedSearch = debouncedSearch.trim().toLowerCase();
+  const matchingItems = normalizedSearch
+    ? items.filter((item) => (item.title ?? "").toLowerCase().includes(normalizedSearch))
+    : items;
+  const animeItems = matchingItems.filter((item) => item.kind === "anime");
+  const otherItems = matchingItems.filter((item) => item.kind !== "anime");
+  const filteredByType =
+    type === "all" ? matchingItems : matchingItems.filter((item) => item.kind === type);
 
   const handlePlatformClick = (id: string) => {
     const next = new URLSearchParams(location.search);
@@ -266,9 +286,13 @@ export function BrowsePage() {
     genre && `genre=${genre}`,
     sort !== "trending" && `sort=${sort}`,
     urlPlatform && `platform=${urlPlatform}`,
+    debouncedSearch.trim() && `q=${debouncedSearch.trim()}`,
   ].filter(Boolean);
 
   const handleResetFilters = () => {
+    setSearchQuery("");
+    setDebouncedSearch("");
+    setScryResetKey((k) => k + 1);
     navigate("?", { replace: true });
   };
 
@@ -281,9 +305,31 @@ export function BrowsePage() {
   return (
     <div className="app-background min-h-screen w-full">
       <main className="mx-auto w-full max-w-[1480px] px-4 pb-20 sm:px-6 lg:px-8">
-        <h1 className="mt-4 mb-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Browse
-        </h1>
+        <div className="mt-4 mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Browse
+          </h1>
+          <div className="w-full sm:w-auto sm:min-w-[260px]">
+            <ScrySearch
+              key={scryResetKey}
+              size={48}
+              showEcho={false}
+              skin={CINE_SCRY_SKINS[theme]}
+              placeholder="Filter titles…"
+              label="Filter browse titles"
+              onQueryChange={setSearchQuery}
+              onSearch={(q) => {
+                setSearchQuery(q);
+                setDebouncedSearch(q);
+                const next = new URLSearchParams(location.search);
+                if (q) next.set("q", q);
+                else next.delete("q");
+                navigate(`?${next.toString()}`, { replace: true });
+              }}
+              className="sm:justify-items-end"
+            />
+          </div>
+        </div>
         {/* Filter controls: type, genre, sort, platform */}
         <section aria-label="Browse filters" className="mt-4 mb-6">
           <div className="flex flex-wrap items-center gap-3">

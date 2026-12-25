@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useWatchlist } from "../hooks/useWatchlist";
 import { WatchlistKanban } from "../components/WatchlistKanban";
 import { WatchlistPosterGrid } from "../components/WatchlistPosterGrid";
@@ -6,15 +7,23 @@ import { useUiPreferences } from "../store/ui";
 import { errorMessage } from "../lib/format";
 import { MotionBreadcrumb } from "../components/ui/motion-breadcrumb";
 import { PosterCardSkeleton } from "../components/ui/media-skeletons";
+import ScrySearch, { CINE_SCRY_SKINS } from "../components/ui/scry-flip-search-bar";
+import { useTheme } from "../lib/theme";
 import { Bookmark } from "lucide-react";
 
 export function WatchlistPage() {
+  const { theme } = useTheme();
   const watchlist = useWatchlist();
   const view = useUiPreferences((state) => state.watchlistView);
   const setView = useUiPreferences((state) => state.setWatchlistView);
+  const [searchQuery, setSearchQuery] = useState("");
   const items = watchlist.data ?? [];
-  const active = items.filter((item) => item.status === "active");
-  const watched = items.filter((item) => item.status === "watched");
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredItems = normalizedQuery
+    ? items.filter((item) => item.media.title.toLowerCase().includes(normalizedQuery))
+    : items;
+  const active = filteredItems.filter((item) => item.status === "active");
+  const watched = filteredItems.filter((item) => item.status === "watched");
 
   const breadcrumbItems = [
     {
@@ -38,6 +47,18 @@ export function WatchlistPage() {
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Rank 1 is highest. When a deadline arrives, <span className="font-semibold text-muted-foreground">priority drops</span> one level—Rank 5 stays put.</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="w-full sm:w-auto sm:min-w-[240px]">
+            <ScrySearch
+              size={48}
+              showEcho={false}
+              skin={CINE_SCRY_SKINS[theme]}
+              placeholder="Filter watchlist…"
+              label="Filter watchlist"
+              onQueryChange={setSearchQuery}
+              onSearch={setSearchQuery}
+              className="sm:justify-items-end"
+            />
+          </div>
           <span className="text-xs text-muted-foreground">{active.length} active · {watched.length} watched</span>
           <div className="flex rounded-lg border border-border bg-card p-1" role="group" aria-label="Watchlist view">
             <button
@@ -73,19 +94,25 @@ export function WatchlistPage() {
         <div className="panel p-8 text-center"><p className="text-sm text-destructive">{errorMessage(watchlist.error)}</p><button className="button-primary mt-4" onClick={() => void watchlist.refetch()}>Reload watchlist</button></div>
       ) : (
         <>
-          {active.length === 0 && watched.length === 0 && (
+          {items.length === 0 ? (
             <AppEmptyState
               title="Your watchlist is empty"
               description="Use the search bar above, then hover over or focus a result poster and select + to add it with its priority and watch details."
               onRetry={() => void watchlist.refetch()}
             />
-          )}
+          ) : filteredItems.length === 0 ? (
+            <div className="panel p-8 text-center">
+              <p className="text-sm text-muted-foreground">
+                No watchlist titles match &ldquo;{searchQuery.trim()}&rdquo;.
+              </p>
+            </div>
+          ) : null}
 
           <div className="space-y-10">
             {view === "kanban" ? (
               <WatchlistKanban items={active} />
             ) : (
-              <WatchlistPosterGrid items={items} />
+              <WatchlistPosterGrid items={filteredItems} />
             )}
           </div>
         </>
