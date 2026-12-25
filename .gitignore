@@ -11,6 +11,7 @@ coverage/
 *.tsbuildinfo
 playwright-report/
 test-results/
+.playwright/
 
 # Environment and secrets
 .env
