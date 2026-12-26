@@ -11,10 +11,9 @@ import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { RankSettingsFields, type RankDecayValues } from "../components/RankSettingsFields";
 import { useProfile, useRankSettings, useStreamingProviders, useUpdateProfile, useUserProviders } from "../hooks/useProfile";
-import { COUNTRIES } from "../lib/countries";
 import { errorMessage } from "../lib/format";
 import { supabase } from "../lib/supabase";
-import { AppCombobox } from "../components/ui/combobox";
+import { CountrySelect } from "../components/ui/country-select";
 import { AppInput } from "../components/ui/app-input";
 import { LiquidButton } from "../components/ui/liquid-glass-button";
 
@@ -100,13 +99,12 @@ function OnboardingForm({
             <label htmlFor="onboarding-country" className="text-sm font-medium leading-none">
               Country <span className="text-destructive">*</span>
             </label>
-            <AppCombobox
+            <CountrySelect
               id="onboarding-country"
-              items={COUNTRIES.map(([code, name]) => ({ label: name, value: code }))}
               value={country || null}
-              onValueChange={setCountry}
+              onValueChange={(code) => setCountry(code)}
               placeholder="Select your country"
-              searchable
+              showName
             />
           </div>
         </div>

@@ -7,10 +7,9 @@ import { RankSettingsFields, type RankDecayValues } from "../components/RankSett
 import { useAuth } from "../hooks/useAuth";
 import { useProfile, useRankSettings, useStreamingProviders, useUpdateProfile, useUserProviders } from "../hooks/useProfile";
 import { useDismissedMedia, useWatchlistAction } from "../hooks/useWatchlist";
-import { COUNTRIES } from "../lib/countries";
 import { errorMessage } from "../lib/format";
 import { supabase } from "../lib/supabase";
-import { AppCombobox } from "../components/ui/combobox";
+import { CountrySelect } from "../components/ui/country-select";
 import { AppInput } from "../components/ui/app-input";
 import { MotionBreadcrumb } from "../components/ui/motion-breadcrumb";
 import { Settings as SettingsIcon } from "lucide-react";
@@ -44,13 +43,12 @@ function ProfileSettings({ profile }: { profile: ProfileDTO }) {
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor="settings-country" className="text-sm font-medium leading-none">Country</label>
-          <AppCombobox
+          <CountrySelect
             id="settings-country"
-            items={COUNTRIES.map(([code, name]) => ({ label: name, value: code }))}
             value={country || null}
-            onValueChange={setCountry}
+            onValueChange={(code) => setCountry(code)}
             placeholder="Select your country"
-            searchable
+            showName
           />
         </div>
       </div>

@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "pnpm --filter @cine-verse/contracts build && tsx --test src/lib/format.test.ts src/lib/mappers.test.ts src/lib/watchlist-entry.test.ts src/lib/theme.test.tsx src/components/ui/scry-flip-search-bar.test.tsx src/components/ui/globe-live-badge.test.tsx src/components/ui/number-ticker-05.test.tsx src/App.test.tsx"
+    "test": "pnpm --filter @cine-verse/contracts build && tsx --test src/lib/format.test.ts src/lib/mappers.test.ts src/lib/watchlist-entry.test.ts src/lib/theme.test.tsx src/components/ui/scry-flip-search-bar.test.tsx src/components/ui/globe-live-badge.test.tsx src/components/ui/number-ticker-05.test.tsx src/components/ui/country-select.test.tsx src/App.test.tsx"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

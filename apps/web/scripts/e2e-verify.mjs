@@ -326,18 +326,19 @@ async function ensureAuthenticated(page) {
         await displayNameInput.waitFor({ state: "visible", timeout: 10_000 });
         await displayNameInput.fill("E2E Tester");
       }
-      const countryInput = page.locator('input[placeholder*="Select your country"], input[id*="country"]').first();
+      const countryInput = page.locator('[data-slot="country-select"], input[id*="country"]').first();
       if ((await countryInput.count()) > 0) {
         await countryInput.waitFor({ state: "visible", timeout: 10_000 });
         await countryInput.click();
-        await page.waitForTimeout(300);
-        await countryInput.type("United States", { delay: 30 });
         await page.waitForTimeout(500);
+        // CountrySelect opens a dialog with role="option" list items.
         const usOption = page.getByRole("option", { name: /United States/ }).first();
         if ((await usOption.count()) > 0) {
           await usOption.click();
         } else {
-          await countryInput.press("Enter");
+          await countryInput.type("United States", { delay: 30 });
+          await page.waitForTimeout(500);
+          await page.keyboard.press("Enter");
         }
         await page.waitForTimeout(500);
       }
@@ -1455,12 +1456,12 @@ async function runSuite(page, browserName) {
         await page.waitForLoadState("networkidle");
         await page.waitForTimeout(1000);
         const notRedirected = !page.url().includes("/onboarding") && !page.url().includes("/auth");
-        const countryCombobox = page.locator('[aria-label="Select your country"], [aria-label*="Country"]').first();
-        let comboboxOpens = false;
-        if ((await countryCombobox.count()) > 0) {
-          await countryCombobox.click();
+        const countryTrigger = page.locator('[data-slot="country-select"]').first();
+        let countryOpens = false;
+        if ((await countryTrigger.count()) > 0) {
+          await countryTrigger.click();
           await page.waitForTimeout(500);
-          comboboxOpens = (await page.locator('[role="listbox"], [role="option"]').count()) > 0;
+          countryOpens = (await page.locator('[role="listbox"], [role="option"]').count()) > 0;
           await page.keyboard.press("Escape");
         }
         const pill = page.locator('[class*="morphing"][class*="pill"], [class*="absolute"][class*="bg-primary"]').first();
@@ -1469,11 +1470,11 @@ async function runSuite(page, browserName) {
           const box = await pill.boundingBox();
           pillVisible = box ? box.width > 0 && box.height > 0 : false;
         }
-        const pass = notRedirected && comboboxOpens && pillVisible;
+        const pass = notRedirected && countryOpens && pillVisible;
         record(
-          `[${browserName}] /settings: authenticated route loads, AppCombobox opens, pill aligns`,
+          `[${browserName}] /settings: authenticated route loads, CountrySelect opens, pill aligns`,
           pass,
-          `notRedirected=${notRedirected}, comboboxOpens=${comboboxOpens}, pillVisible=${pillVisible}`
+          `notRedirected=${notRedirected}, countryOpens=${countryOpens}, pillVisible=${pillVisible}`
         );
       } catch (err) {
         record(
