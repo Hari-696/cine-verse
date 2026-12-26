@@ -170,7 +170,7 @@ export function FloatingGlassmorphicNavbar({
             <nav
               ref={navRef}
               className={cn(
-                "flex items-center gap-1 z-10 pointer-events-auto",
+                "flex items-center gap-1 z-10 pointer-events-auto min-w-0",
                 // Desktop-only: on mobile the sidebar trigger + bottom dock
                 // handle navigation so the brand and nav items never collide
                 // on narrow viewports.
@@ -179,6 +179,7 @@ export function FloatingGlassmorphicNavbar({
               aria-label="Main navigation"
               role="navigation"
             >
+              <div className="flex items-center gap-1 min-w-0 overflow-hidden">
               {NAV_ITEMS.map((item) => (
                 <NavLink
                   key={item.id}
@@ -198,6 +199,7 @@ export function FloatingGlassmorphicNavbar({
                   <span>{item.label}</span>
                 </NavLink>
               ))}
+              </div>
             </nav>
           </div>
 

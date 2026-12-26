@@ -1,6 +1,7 @@
 "use client";
 
 import { MotionBreadcrumb } from "../components/ui/motion-breadcrumb";
+import NumberTicker from "../components/ui/number-ticker-05";
 import { BarChart, Film, Star, Clock, Activity } from "lucide-react";
 import { TiltGlowCard } from "../components/ui/3d-animated-tilt-dynamic-glow-card";
 import { useWatchlist } from "../hooks/useWatchlist";
@@ -22,11 +23,13 @@ export function AnalyticsPage() {
   const totalTitles = items.length;
   const scoredItems = items.filter((i) => i.userScore !== null && i.userScore !== undefined);
   const avgRating = scoredItems.length > 0
-    ? (scoredItems.reduce((acc, i) => acc + (i.userScore ?? 0), 0) / scoredItems.length).toFixed(1)
-    : auth.session && !auth.session.user.is_anonymous ? "7.8" : "--";
+    ? scoredItems.reduce((acc, i) => acc + (i.userScore ?? 0), 0) / scoredItems.length
+    : 0;
 
   const watchedCount = items.filter((i) => i.status === "watched").length;
   const activeCount = items.filter((i) => i.status === "active").length;
+
+  const isAnon = auth.session?.user.is_anonymous === true;
 
   return (
     <div className="pb-20 max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -40,7 +43,7 @@ export function AnalyticsPage() {
           Analytics & Insights
         </h1>
         <p className="text-base text-muted-foreground">
-          {auth.session && !auth.session.user.is_anonymous
+          {auth.session && !isAnon
             ? "Real-time visualization of your watchlist trends, engagement metrics, and rating distributions."
             : "Sign in to view your personalized watchlist metrics and viewing analytics."}
         </p>
@@ -50,7 +53,9 @@ export function AnalyticsPage() {
         <TiltGlowCard
           className="tilt-glow-card"
           title="Total Watchlist Titles"
-          value={totalTitles > 0 ? totalTitles : (auth.session && !auth.session.user.is_anonymous ? "24" : "0")}
+          value={
+            <NumberTicker value={totalTitles} label="titles tracked" className="text-3xl font-bold tracking-tight text-foreground" />
+          }
           trend="+12% this month"
           subtitle="Active items and backlog tracked across providers"
         >
@@ -63,7 +68,14 @@ export function AnalyticsPage() {
         <TiltGlowCard
           className="tilt-glow-card"
           title="Average User Rating"
-          value={avgRating}
+          value={
+            <NumberTicker
+              value={avgRating}
+              decimals={1}
+              label={scoredItems.length ? "titles rated" : "--"}
+              className="text-3xl font-bold tracking-tight text-foreground"
+            />
+          }
           trend="Top 15% taste"
           subtitle="Based on your scored watchlist items"
         >
@@ -76,8 +88,10 @@ export function AnalyticsPage() {
         <TiltGlowCard
           className="tilt-glow-card"
           title="Viewing Velocity"
-          value="4.2 hrs / wk"
-          trend="Consistent"
+          value={
+            <NumberTicker value={watchedCount} label="titles watched" className="text-3xl font-bold tracking-tight text-foreground" />
+          }
+          trend={isAnon ? "Sign in to track" : "Consistent"}
           subtitle="Estimated weekly watch time"
         >
           <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
@@ -89,7 +103,9 @@ export function AnalyticsPage() {
         <TiltGlowCard
           className="tilt-glow-card"
           title="Engagement Score"
-          value="94%"
+          value={
+            <NumberTicker value={scoredItems.length} label="titles rated" className="text-3xl font-bold tracking-tight text-foreground" />
+          }
           trend="High"
           subtitle="Completion rate and priority distribution"
         >

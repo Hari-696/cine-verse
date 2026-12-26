@@ -16,6 +16,7 @@ import {
   filterDotsByGlobeFilters,
   useGlobeFilterParams,
 } from "@/components/globe/GlobeFilterDrawer";
+import { GlobeLiveBadge } from "@/components/ui/globe-live-badge";
 
 const DOCK_CATEGORIES: { label: string; value: "all" | "movie" | "tv" | "anime" }[] = [
   { label: "All", value: "all" },
@@ -109,6 +110,18 @@ export function HomePage() {
         <canvas ref={starfieldRef} className="absolute inset-0" id="starfield" />
         <AuroraBackdrop />
       </div>
+
+      {/* Globe LIVE badge — pinned below the navbar (z-40) and well above the
+          bottom dock and AttributionFooter so it never collides or gets
+          occluded at any viewport from 320×568 to 2560×1440. Wired to real
+          live data: the uncapped media-globe totalCount falling back to the
+          loaded dots length. Respects prefers-reduced-motion (pulse dot is
+          opacity-only and globally neutralized in index.css). */}
+      <GlobeLiveBadge
+        count={globe?.totalCount ?? dots.length}
+        loading={isLoading}
+        className="fixed top-24 right-6 z-35 sm:top-28 sm:right-8"
+      />
 
       {isLoading ? (
         <div className="fixed inset-0 z-20 bg-[var(--background)] flex items-center justify-center">

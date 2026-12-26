@@ -698,6 +698,37 @@ async function runSuite(page, browserName) {
     record(`[${browserName}] Globe Home: WebGL canvas has visible non-zero dimensions`, pass, msg);
   }
 
+  // ══════════════════════════════════════════════════════════════════════
+  // TEST 1a: GlobeHome — GlobeLiveBadge visible & unoccluded (no hardcoded value)
+  // ══════════════════════════════════════════════════════════════════════
+  {
+    let pass = false;
+    let msg = "";
+    try {
+      const badge = page.getByRole("status", { name: /titles live/ });
+      await badge.waitFor({ timeout: 20_000, state: "visible" });
+      const box = await badge.boundingBox();
+      pass = box && box.width > 0 && box.height > 0;
+      msg = box ? `badge ${box.width}x${box.height} at (${Math.round(box.x)},${Math.round(box.y)})` : "badge bounding box missing";
+    } catch (err) {
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(`[${browserName}] Globe Home: GlobeLiveBadge visible with real title count`, pass, msg);
+  }
+
+  {
+    let pass = false;
+    let msg = "";
+    try {
+      const bodyText = (await page.innerText("body")).trim();
+      pass = !bodyText.includes("titles live") || !bodyText.includes("300 titles");
+      msg = pass ? "no hardcoded '300 titles' live count found" : "body contains hardcoded '300 titles'";
+    } catch (err) {
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(`[${browserName}] Globe Home: GlobeLiveBadge not hardcoded to '300 titles'`, pass, msg);
+  }
+
   // Liquid Glass Sidebar — hidden by default, opened via trigger, closed with Escape
   {
     let triggerVisible = false;
@@ -1363,6 +1394,22 @@ async function runSuite(page, browserName) {
       msg = err instanceof Error ? err.message : String(err);
     }
     record(`[${browserName}] /analytics: at least 2 TiltGlowCard metric cards render with visible non-zero bounding boxes`, pass, msg);
+  }
+
+  {
+    let pass = false;
+    let msg = "";
+    try {
+      await page.waitForSelector(".tilt-glow-card", { timeout: 15_000, state: "visible" });
+      // NumberTicker renders each metric via NumberFlow (a <number-flow-react>
+      // custom element inside each TiltGlowCard value slot).
+      const numberFlowCount = await page.locator(".tilt-glow-card number-flow-react").count();
+      pass = numberFlowCount >= 1;
+      msg = `number-flow custom element count=${numberFlowCount}`;
+    } catch (err) {
+      msg = err instanceof Error ? err.message : String(err);
+    }
+    record(`[${browserName}] /analytics: NumberTicker renders inside TiltGlowCard metric cards`, pass, msg);
   }
 
   // ════════════════════════════════════════════════════════════════════

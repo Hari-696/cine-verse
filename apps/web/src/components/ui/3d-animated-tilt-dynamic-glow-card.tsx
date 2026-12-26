@@ -8,7 +8,7 @@ export interface TiltGlowCardProps extends React.HTMLAttributes<HTMLDivElement> 
   children?: React.ReactNode;
   layout?: "default" | "split";
   title?: string;
-  value?: string | number;
+  value?: string | number | React.ReactNode;
   subtitle?: string;
   trend?: string;
 }
