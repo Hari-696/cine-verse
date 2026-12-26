@@ -13,9 +13,24 @@ export function AttributionFooter({ className }: { className?: string | undefine
     >
       <p>
         This product uses the{" "}
-        <a className="text-soft underline decoration-line underline-offset-2 hover:text-foreground" href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB API</a>{" "}
+        <a
+          className="text-soft underline decoration-line underline-offset-2 hover:text-foreground inline-block min-h-[24px] align-middle"
+          href="https://www.themoviedb.org/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          TMDB API
+        </a>{" "}
         but is not endorsed or certified by TMDB. Anime metadata by{" "}
-        <a className="text-soft underline decoration-line underline-offset-2 hover:text-foreground" href="https://anilist.co/" target="_blank" rel="noreferrer">AniList</a>.
+        <a
+          className="text-soft underline decoration-line underline-offset-2 hover:text-foreground inline-block min-h-[24px] align-middle"
+          href="https://anilist.co/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          AniList
+        </a>
+        .
       </p>
       <p className="mt-1">Availability information is provided by JustWatch via TMDB. No video is hosted by Abhinayam.</p>
     </footer>

@@ -28,11 +28,25 @@ Run the full manual daily testing automation for Cine-Verse. This is a **manual-
    - `/watchlist` & `/settings` (`AppCombobox`, auth-gated route behavior)
    - Code-split route transitions (0 console/chunk errors)
 
-4. **Theme & viewport matrix** — Light & Dark themes × Desktop (1440×900) & Mobile (375×812) viewports
+4. **Full viewport × theme matrix** — `e2e-verify.mjs` audits every device class in both Light & Dark themes:
+   - `320×568`, `360×800`, `375×812`, `390×844`, `430×932` (mobile)
+   - `768×1024`, `1024×768` (tablet)
+   - `1280×720`, `1440×900`, `1920×1080`, `2560×1440` (desktop / ultrawide)
+   - Routes: `/`, `/browse`, `/media/:id`, `/analytics`, `/watchlist`, `/settings`
+
+5. **Programmatic geometry audit** — at every viewport × theme, verifies no button occlusion (center-point hit test), no unintended sibling overlap (>4px²), no horizontal overflow/off-screen clipping, and touch-target ≥24×24px (WCAG 2.5.8) on mobile.
+
+6. **Visual screenshot capture** — representative viewports (`320px`, `390px`, `768px`, `1280px`, `1920px`, `2560px`) × Light & Dark across `/`, `/browse`, `/media/1` into `apps/web/test-results/visual/` (gitignored). Inspect with `visual-testing`, `ui-design`, and `emil-design-eng` skills; fix any real layout/overlap/responsive bugs found.
 
 ## Usage
 
 Type `/daily-test` in the chat to run the full daily test suite manually.
+
+Or run the E2E script directly:
+```
+E2E_URL=https://abhinayam-app.vercel.app pnpm test:e2e
+E2E_URL=http://localhost:5173 E2E_BROWSER=chromium pnpm test:e2e
+```
 
 ## Exit criteria
 

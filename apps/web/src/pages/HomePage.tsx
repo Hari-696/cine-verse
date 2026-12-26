@@ -124,11 +124,17 @@ export function HomePage() {
           />
 
           {/* Bottom-center: Category dock with the filter trigger at its left
-              end, separated from the category chips by a hairline divider. All
-              five items stay on one row (no clipping) from 375px up. */}
+              end, separated from the category chips by a hairline divider.
+              Kept to a single compact row so it never collides with the
+              attribution footer on small screens. */}
           <div className="fixed bottom-10 left-1/2 z-50 flex w-full max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col items-center gap-3">
             <div
-              className="panel flex max-w-full flex-wrap items-center justify-center gap-1.5 px-2.5 py-2 text-xs"
+              className={cn(
+                "panel flex max-w-full items-center justify-center gap-1 px-2 py-1 text-xs",
+                // Single row on all viewports; shrinkable chips so nothing clips
+                // even at 320px. Compact height keeps it above the footer.
+                "flex-nowrap",
+              )}
               aria-label="Category dock"
             >
               <button
@@ -140,21 +146,19 @@ export function HomePage() {
                 }
                 title="Filters"
                 onClick={() => setFilterDrawerOpen(true)}
-                className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
               >
                 <Filter className="h-4 w-4" />
                 {activeFilterCount > 0 && (
                   <span
                     aria-hidden="true"
-                    className="absolute -top-1 -right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-[9px] font-bold text-primary-foreground"
+                    className="absolute -top-1 -right-1 flex h-3 min-w-3 items-center justify-center rounded-full bg-primary px-0.5 text-[9px] font-bold text-primary-foreground"
                   >
                     {activeFilterCount}
                   </span>
                 )}
               </button>
-              {/* Hairline divider: bg-[var(--border)] rather than bg-border —
-                  bare @theme tokens generate no Tailwind v4 color utilities in
-                  this app (same var() pattern AppShell uses for --glass-bg). */}
+              {/* Hairline divider */}
               <span aria-hidden="true" className="h-5 w-px shrink-0 bg-[var(--border)]" />
               {DOCK_CATEGORIES.map((item) => (
                 <button
@@ -163,7 +167,7 @@ export function HomePage() {
                   aria-pressed={activeCategory === item.value}
                   onClick={() => setActiveCategory(item.value)}
                   className={cn(
-                    "inline-flex min-h-11 items-center justify-center rounded-xl border px-3 text-xs font-medium transition-colors",
+                    "inline-flex min-h-9 items-center justify-center rounded-lg border px-2 text-xs font-medium transition-colors shrink-0",
                     activeCategory === item.value
                       ? "bg-primary text-primary-foreground border-primary"
                       : "border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground",

@@ -149,55 +149,66 @@ export function FloatingGlassmorphicNavbar({
             </button>
           )}
 
-          {/* Brand Logo */}
-          <NavLink
-            to="/"
-            className="relative flex min-h-11 shrink-0 items-center z-10 pointer-events-auto"
-            aria-label="Abhinayam home"
-            onClick={() => handleNavClick("/")}
-          >
-            <AbhinayamLogo variant="icon" className="h-7 w-7" />
-            <span className="hidden sm:block ml-2 font-semibold text-lg tracking-tight">
-              Abhinayam
-            </span>
-          </NavLink>
+          {/* Center group: Brand + Navigation flow left-to-right so the brand
+              lockup and nav pills never collide, even at tablet-landscape
+              widths where the search field is hidden. */}
+          <div className="flex flex-1 items-center gap-3 min-w-0">
+            {/* Brand Logo */}
+            <NavLink
+              to="/"
+              className="relative flex min-h-11 shrink-0 items-center z-10 pointer-events-auto"
+              aria-label="Abhinayam home"
+              onClick={() => handleNavClick("/")}
+            >
+              <AbhinayamLogo variant="icon" className="h-7 w-7" />
+              <span className="hidden sm:block ml-2 font-semibold text-lg tracking-tight">
+                Abhinayam
+              </span>
+            </NavLink>
 
-          {/* Navigation Items */}
-          <nav
-            ref={navRef}
-            className="relative flex-1 flex items-center justify-center gap-1 z-10 pointer-events-auto"
-            aria-label="Main navigation"
-            role="navigation"
-          >
-            {NAV_ITEMS.map((item) => (
-              <NavLink
-                key={item.id}
-                to={item.href}
-                className={({ isActive }) =>
-                  cn(
-                    "relative flex h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-200",
-                    "text-muted-foreground hover:text-foreground",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                    isActive && "text-foreground"
-                  )
-                }
-                onClick={() => handleNavClick(item.href)}
-                data-nav-id={item.id}
-              >
-                <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </NavLink>
-            ))}
-          </nav>
+            {/* Navigation Items */}
+            <nav
+              ref={navRef}
+              className={cn(
+                "flex items-center gap-1 z-10 pointer-events-auto",
+                // Desktop-only: on mobile the sidebar trigger + bottom dock
+                // handle navigation so the brand and nav items never collide
+                // on narrow viewports.
+                "hidden lg:flex",
+              )}
+              aria-label="Main navigation"
+              role="navigation"
+            >
+              {NAV_ITEMS.map((item) => (
+                <NavLink
+                  key={item.id}
+                  to={item.href}
+                  className={({ isActive }) =>
+                    cn(
+                      "relative flex h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-200",
+                      "text-muted-foreground hover:text-foreground",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                      isActive && "text-foreground"
+                    )
+                  }
+                  onClick={() => handleNavClick(item.href)}
+                  data-nav-id={item.id}
+                >
+                  <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </nav>
+          </div>
 
-          {/* Search + Theme Switch + User */}
+          {/* Right group: Search + Theme Switch + Mobile Menu */}
           <div className="relative flex items-center gap-3 shrink-0 z-10 overflow-visible pointer-events-auto">
             {/* Search */}
-            <div className="hidden lg:block w-[280px]">
+            <div className="hidden lg:block w-[200px] xl:w-[280px]">
               <SearchPalette />
             </div>
 
-            {/* Theme Switch - popover target uses fixed positioning so it should escape */}
+            {/* Theme Switch */}
             <ThemeSwitch
               variant="menu"
               compact
