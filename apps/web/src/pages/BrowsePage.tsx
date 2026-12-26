@@ -1,12 +1,21 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { edgeGet } from "../lib/edge";
-import { cn } from "@/lib/utils";
 import { TiltCascadeCarousel } from "../components/ui/tilt-cascade-carousel";
-import { X } from "lucide-react";
-import { AppCombobox } from "../components/ui/combobox";
 import ScrySearch, { CINE_SCRY_SKINS } from "../components/ui/scry-flip-search-bar";
 import { useTheme } from "../lib/theme";
+import { FilterBar } from "../components/ui/filter-token-bar";
+import type {
+  FilterFieldDef,
+  FilterOperatorDef,
+  FilterOption,
+  FilterSegment,
+} from "../components/ui/filter-token-bar";
+import {
+  DEFAULT_FIELDS,
+  DEFAULT_OPERATORS,
+  newSegment,
+} from "../components/ui/filter-token-bar";
 
 interface TrendingItem {
   id: number;
@@ -66,77 +75,18 @@ const SORT_OPTIONS: { value: BrowseSort; label: string }[] = [
   { value: "newest", label: "Newest" },
 ];
 
-function platformSvg(id: string): React.ReactNode {
-  switch (id) {
-    case "netflix":
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-          <path d="M2 12h20M12 2v20" />
-        </svg>
-      );
-    case "primevideo":
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 2l4 16h-8z" />
-        </svg>
-      );
-    case "appletv":
-      return (
-        <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
-          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8-8z" />
-          <path d="M12 4c-4.41 0-8 3.59-8 8s3.59 8 8 8 8-3.59 8-8-3.59-8-8-8zm0 14c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z" />
-          <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 10c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" />
-        </svg>
-      );
-    case "hotstar":
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-        </svg>
-      );
-    case "jiocinema":
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-          <path d="M4 4h16v16H4zM8 8l8 8M16 8l-8 8" />
-        </svg>
-      );
-    case "crunchyroll":
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-          <path d="M12 2L2 7l10 5 10-5-10-5z" />
-        </svg>
-      );
-    case "mubi":
-      return (
-        <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M8 8l8 8M16 8l-8 8" />
-        </svg>
-      );
-    case "sonyliv":
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-          <path d="M4 4h16v16H4zM8 8l8 8M16 8l-8 8" />
-        </svg>
-      );
-    case "zee5":
-      return (
-        <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
-          <path d="M12 2L2 7l10 5 10-5-10-5z" />
-          <circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
-        </svg>
-      );
-    case "aha":
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-          <path d="M12 2L2 7l10 5 10-5-10-5zM12 12l2 4M12 12l-2 4" />
-        </svg>
-      );
-    default:
-      return null;
-  }
-}
+const GENRE_OPTIONS: FilterOption[] = [
+  { value: "28", label: "Action" },
+  { value: "35", label: "Comedy" },
+  { value: "18", label: "Drama" },
+  { value: "27", label: "Horror" },
+  { value: "878", label: "Sci-Fi" },
+  { value: "10749", label: "Romance" },
+  { value: "16", label: "Animation" },
+  { value: "anime", label: "Anime" },
+];
+
+const PLATFORM_OPTIONS: FilterOption[] = PLATFORMS.map((p) => ({ value: p.id, label: p.name }));
 
 function mediaRef(item: TrendingItem): string {
   if (item.source === "anilist") return `anilist:${item.id}`;
@@ -172,9 +122,6 @@ export function BrowsePage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [items, setItems] = useState<TrendingItem[]>([]);
-  const [platforms, setPlatforms] = useState<Map<string, PlatformItem>>(
-    new Map(),
-  );
 
   const search = new URLSearchParams(location.search);
   const urlPlatform = search.get("platform") ?? null;
@@ -194,16 +141,70 @@ export function BrowsePage() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const type = urlType ?? "all";
-  const genre = urlGenre;
-  const sort = urlSort ?? "trending";
+  const initialFilters: FilterSegment[] = [];
+  if (urlType && urlType !== "all") {
+    initialFilters.push({
+      id: "type",
+      field: { key: "type", label: "Media Type", options: TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label })) },
+      operator: { key: "is", label: "is" },
+      values: [urlType],
+    });
+  }
+  if (urlGenre) {
+    initialFilters.push({
+      id: "genre",
+      field: { key: "genre", label: "Genre", options: GENRE_OPTIONS },
+      operator: { key: "is", label: "is" },
+      values: [urlGenre],
+    });
+  }
+  if (urlSort && urlSort !== "trending") {
+    initialFilters.push({
+      id: "sort",
+      field: { key: "sort", label: "Sort", options: SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label })) },
+      operator: { key: "is", label: "is" },
+      values: [urlSort],
+    });
+  }
+  if (urlPlatform) {
+    initialFilters.push({
+      id: "platform",
+      field: { key: "platform", label: "Platform", options: PLATFORM_OPTIONS },
+      operator: { key: "is", label: "is" },
+      values: [urlPlatform],
+    });
+  }
+
+  const [browseFilters, setBrowseFilters] = useState<FilterSegment[]>(
+    initialFilters.length ? initialFilters : [newSegment([...DEFAULT_FIELDS], [...DEFAULT_OPERATORS])],
+  );
+
+  const browseFields: FilterFieldDef[] = useMemo(
+    () => [
+      { key: "type", label: "Media Type", options: TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label })) },
+      { key: "genre", label: "Genre", options: GENRE_OPTIONS },
+      { key: "sort", label: "Sort", options: SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label })) },
+      { key: "platform", label: "Platform", options: PLATFORM_OPTIONS },
+    ],
+    [],
+  );
+
+  const browseOperators: FilterOperatorDef[] = useMemo(
+    () => [{ key: "is", label: "is" }, { key: "is_any_of", label: "is any of", multiple: true }, { key: "is_not", label: "is not" }],
+    [],
+  );
+
+  const type = (browseFilters.find((f) => f.field.key === "type")?.values[0] ?? "all") as BrowseType | null;
+  const genre = browseFilters.find((f) => f.field.key === "genre")?.values[0] ?? null;
+  const sort = (browseFilters.find((f) => f.field.key === "sort")?.values[0] ?? "trending") as BrowseSort | null;
+  const platform = browseFilters.find((f) => f.field.key === "platform")?.values[0] ?? null;
 
   const fetchFeed = useCallback(() => {
     let active = true;
     (async () => {
       try {
         const response = await fetchBrowseFeed({
-          platform: urlPlatform,
+          platform,
           type,
           genre,
           sort,
@@ -214,24 +215,18 @@ export function BrowsePage() {
             ...response.series,
             ...response.anime,
           ]);
-          const bySlug = new Map<string, PlatformItem>();
-          for (const p of response.platforms ?? []) {
-            bySlug.set(p.slug, p);
-          }
-          setPlatforms(bySlug);
         }
       } catch (error) {
         if (active) {
           console.error("browse-feed error:", error);
           setItems([]);
-          setPlatforms(new Map());
         }
       }
     })();
     return () => {
       active = false;
     };
-  }, [urlPlatform, type, genre, sort]);
+  }, [platform, type, genre, sort]);
 
   useEffect(() => {
     fetchFeed();
@@ -239,7 +234,7 @@ export function BrowsePage() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [urlPlatform, type, genre, sort]);
+  }, [platform, type, genre, sort]);
 
   const normalizedSearch = debouncedSearch.trim().toLowerCase();
   const matchingItems = normalizedSearch
@@ -250,57 +245,51 @@ export function BrowsePage() {
   const filteredByType =
     type === "all" ? matchingItems : matchingItems.filter((item) => item.kind === type);
 
-  const handlePlatformClick = (id: string) => {
-    const next = new URLSearchParams(location.search);
-    if (urlPlatform === id) {
-      next.delete("platform");
-    } else {
-      next.set("platform", id);
-    }
-    navigate(`?${next.toString()}`, { replace: true });
-  };
-
-  const handleTypeChange = (value: string) => {
-    const next = new URLSearchParams(location.search);
-    next.set("type", value as BrowseType);
-    // Clear platform when switching media type so filters don't conflict.
-    next.delete("platform");
-    navigate(`?${next.toString()}`, { replace: true });
-  };
-
-  const handleGenreChange = (value: string) => {
-    const next = new URLSearchParams(location.search);
-    if (value === "") next.delete("genre");
-    else next.set("genre", value);
-    navigate(`?${next.toString()}`, { replace: true });
-  };
-
-  const handleSortChange = (value: string) => {
-    const next = new URLSearchParams(location.search);
-    next.set("sort", value as BrowseSort);
-    navigate(`?${next.toString()}`, { replace: true });
-  };
-
   const activeFilters = [
     type !== "all" && `type=${type}`,
     genre && `genre=${genre}`,
     sort !== "trending" && `sort=${sort}`,
-    urlPlatform && `platform=${urlPlatform}`,
+    platform && `platform=${platform}`,
     debouncedSearch.trim() && `q=${debouncedSearch.trim()}`,
   ].filter(Boolean);
 
-  const handleResetFilters = () => {
+  const handleBrowseFiltersChange = useCallback(
+    (next: FilterSegment[]) => {
+      setBrowseFilters(next);
+      const params = new URLSearchParams(location.search);
+      const typeSeg = next.find((f) => f.field.key === "type");
+      const genreSeg = next.find((f) => f.field.key === "genre");
+      const sortSeg = next.find((f) => f.field.key === "sort");
+      const platSeg = next.find((f) => f.field.key === "platform");
+
+      const typeVal = typeSeg?.values[0];
+      if (typeVal && typeVal !== "all") params.set("type", typeVal);
+      else params.delete("type");
+
+      const genreVal = genreSeg?.values[0];
+      if (genreVal) params.set("genre", genreVal);
+      else params.delete("genre");
+
+      const sortVal = sortSeg?.values[0];
+      if (sortVal && sortVal !== "trending") params.set("sort", sortVal);
+      else params.delete("sort");
+
+      const platVal = platSeg?.values[0];
+      if (platVal) params.set("platform", platVal);
+      else params.delete("platform");
+
+      navigate(`?${params.toString()}`, { replace: true });
+    },
+    [location.search, navigate],
+  );
+
+  const handleResetBrowseFilters = useCallback(() => {
     setSearchQuery("");
     setDebouncedSearch("");
     setScryResetKey((k) => k + 1);
+    setBrowseFilters([newSegment([...browseFields], [...browseOperators])]);
     navigate("?", { replace: true });
-  };
-
-  const platformButtons = PLATFORMS.map((p) => {
-    const server = platforms.get(p.id);
-    const logoUrl = server?.logoUrl ?? null;
-    return { ...p, logoUrl };
-  });
+  }, [browseFields, browseOperators, navigate]);
 
   return (
     <div className="app-background min-h-screen w-full">
@@ -332,80 +321,16 @@ export function BrowsePage() {
         </div>
         {/* Filter controls: type, genre, sort, platform */}
         <section aria-label="Browse filters" className="mt-4 mb-6">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Filter
-            </span>
-            <AppCombobox
-              id="browse-type-filter"
-              items={TYPE_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
-              value={type}
-              onValueChange={handleTypeChange}
-              placeholder="Media type"
-              searchable
-            />
-            <AppCombobox
-              id="browse-sort-filter"
-              items={SORT_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
-              value={sort}
-              onValueChange={handleSortChange}
-              placeholder="Sort"
-              searchable
-            />
-            <AppCombobox
-              id="browse-genre-filter"
-              items={[
-                { label: "Any", value: "" },
-                { label: "Action", value: "28" },
-                { label: "Comedy", value: "35" },
-                { label: "Drama", value: "18" },
-                { label: "Horror", value: "27" },
-                { label: "Sci-Fi", value: "878" },
-                { label: "Romance", value: "10749" },
-                { label: "Animation", value: "16" },
-                { label: "Anime", value: "anime" },
-              ]}
-              value={genre ?? ""}
-              onValueChange={handleGenreChange}
-              placeholder="Genre"
-              searchable
-            />
-            {platformButtons.map((p) => (
-              <button
-                key={p.id}
-                onClick={() => handlePlatformClick(p.id)}
-                className={cn(
-                  "flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium transition-colors",
-                  urlPlatform === p.id
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:border-primary hover:text-primary",
-                )}
-                aria-pressed={urlPlatform === p.id}
-              >
-                {p.logoUrl ? (
-                  <img
-                    src={p.logoUrl}
-                    alt={p.name}
-                    className="h-5 w-5 object-contain"
-                    onError={(event) => {
-                      event.currentTarget.className = "hidden";
-                    }}
-                  />
-                ) : (
-                  platformSvg(p.id)
-                )}
-                <span className="truncate max-w-[120px]">{p.name}</span>
-              </button>
-            ))}
-            {activeFilters.length > 0 && (
-              <button
-                onClick={handleResetFilters}
-                className="flex items-center gap-1.5 rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/20"
-              >
-                <X className="h-4 w-4" /> Reset filters
-              </button>
-            )}
-          </div>
+          <FilterBar
+            fields={browseFields}
+            operators={browseOperators}
+            filters={browseFilters}
+            onChange={handleBrowseFiltersChange}
+            onClear={handleResetBrowseFilters}
+            addLabel="Add filter"
+            clearLabel="Clear filters"
+            maxSegments={6}
+          />
           {activeFilters.length > 0 && (
             <p className="mt-2 text-xs text-muted-foreground">
               Active: {activeFilters.join(", ")}

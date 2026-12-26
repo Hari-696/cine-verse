@@ -530,3 +530,11 @@ button:focus-visible {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* ── FilterBar flash ─────────────────────────────────────────────────────────
+   Subtle flash animation on the FilterBar token bar when filters are added,
+   removed, or cleared. Neutralized by prefers-reduced-motion above. */
+@keyframes fb-flash {
+  0% { box-shadow: 0 0 0 0px oklch(from var(--accent) l c h / 40%); }
+  100% { box-shadow: 0 0 0 6px oklch(from var(--accent) l c h / 0%); }
+}
